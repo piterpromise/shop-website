@@ -645,7 +645,7 @@ export default function Catalog() {
               <span>Retour à la Maison</span>
             </button>
 
-            <Link to="/home" className="catalog-logo">
+            <Link to="/home" className="catalog-logo" title="Maison Incandescence — Accueil" aria-label="Maison Incandescence — Accueil">
               <div className="catalog-logo-icon">
                 <img
                   src="/logo7.jpg"
@@ -653,7 +653,6 @@ export default function Catalog() {
                   className="home-logo-img"
                 />
               </div>
-              <span className="catalog-logo-text">Maison Incandescence</span>
             </Link>
           </div>
 

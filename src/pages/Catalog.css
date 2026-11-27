@@ -97,13 +97,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
+  gap: 1rem;
+  min-width: 0;
 }
 
 .catalog-nav-left {
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.9rem;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .catalog-back-btn {
@@ -164,6 +167,8 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  min-width: 0;
+  flex-shrink: 0;
 }
 
 .catalog-nav-btn {
@@ -1491,11 +1496,59 @@
     max-width: 95%;
   }
 
-  .catalog-nav .catalog-logo-text {
+  .catalog-nav-inner {
+    height: 3.75rem;
+    gap: 0.5rem;
+  }
+
+  .catalog-nav-left,
+  .catalog-nav-right {
+    gap: 0.45rem;
+  }
+
+  .catalog-navbar .catalog-logo-text {
     display: none;
   }
 
+  .catalog-logo-icon {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+
+  .catalog-back-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0;
+    justify-content: center;
+  }
+
   .catalog-back-btn span {
+    display: none;
+  }
+
+  .catalog-nav-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+    flex-shrink: 0;
+  }
+
+  .catalog-page .home-nav-pill-btn {
+    width: 2.2rem;
+    min-width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .catalog-page .home-nav-pill-btn .circle {
+    width: 100%;
+  }
+
+  .catalog-page .home-nav-pill-btn .icon-wrap,
+  .catalog-page .home-nav-pill-btn:hover .icon-wrap {
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+
+  .catalog-page .home-nav-pill-btn .button-text {
     display: none;
   }
 
