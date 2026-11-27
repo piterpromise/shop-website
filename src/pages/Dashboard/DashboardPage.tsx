@@ -610,14 +610,9 @@ export default function DashboardPage() {
               <Link to="/home" className="cd-brand" title="Maison Incandescence — Retour à la vitrine" aria-label="Maison Incandescence — Retour à la vitrine">
                 <span className="cd-brand-mark" style={{ overflow: "hidden", padding: 0, borderRadius: "50%" }}>
                   <img
-                    src={theme === "dark" ? "/logo7-bg.png" : "/logo7-nobg.png"}
+                    src="/logo7.jpg"
                     alt="Maison Incandescence"
-                    style={{
-                      width: "100%",
-                      height: "100%",
-                      objectFit: theme === "dark" ? "cover" : "contain",
-                      padding: theme === "dark" ? 0 : "5px",
-                    }}
+                    style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   />
                 </span>
               </Link>

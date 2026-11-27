@@ -5213,11 +5213,14 @@ export default function Home() {
       <nav className="home-navbar">
         <div className="home-nav-content">
           <div className="home-logo">
-            <img
-              src={theme === "light" ? "/logo1-bg.png" : "/logo1-nobg.png"}
-              alt="Maison Incandescence — Haute couture pour toutes les familles"
-              className="home-logo-lockup"
-            />
+            <div className="home-logo-icon">
+              <img
+                src="/logo7.jpg"
+                alt="Logo Maison Incandescence"
+                className="home-logo-img"
+              />
+            </div>
+            <span className="home-logo-text">Maison Incandescence</span>
           </div>
 
           <div className="home-nav-actions" ref={headerActionsContainerRef}>
@@ -7151,11 +7154,14 @@ export default function Home() {
           {/* Column 1: Maison Identity */}
           <div className="footer-brand-col">
             <div className="footer-brand-logo">
-              <img
-                src="/logo1-nobg.png"
-                alt="Maison Incandescence — Haute couture pour toutes les familles"
-                className="footer-logo-lockup"
-              />
+              <div className="footer-logo-square">
+                <img
+                  src="/logo7.jpg"
+                  alt="Logo Maison Incandescence"
+                  className="home-logo-img"
+                />
+              </div>
+              <span className="footer-brand-name">Maison Incandescence</span>
             </div>
             <p className="footer-brand-desc">
               Maison de confection dédiée aux robes de mariée, silhouettes de gala et pièces de cérémonie façonnées à la main avec les plus nobles soieries de Côme, dentelles de Calais et lins peignés.
