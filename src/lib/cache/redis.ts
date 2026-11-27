@@ -41,7 +41,8 @@ class ResilientRedisCache implements CacheClient {
     // Only attempt native ioredis in Node.js runtime (not in pure browser)
     if (typeof window === "undefined") {
       try {
-        const Redis = (await import("ioredis")).default;
+        const redisPkg = "ioredis";
+        const Redis = (await import(/* @vite-ignore */ redisPkg)).default;
         const redisUrl = process.env.REDIS_URL || "redis://localhost:6379";
         this.redisInstance = new Redis(redisUrl, {
           lazyConnect: true,

@@ -50,7 +50,7 @@ export default function CoutureTransitionVeil({
           <div className="veil-crest-ring-inner" />
           <div className="veil-crest-core" style={{ overflow: "hidden", padding: 0 }}>
             <img
-              src="/logo-maison-incandescence.png"
+              src="/logo7-nobg.png"
               alt="Logo Maison Incandescence"
               className="home-logo-img"
             />

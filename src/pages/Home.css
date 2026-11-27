@@ -117,6 +117,19 @@
   display: block;
 }
 
+.home-logo-lockup {
+  height: 46px;
+  width: auto;
+  max-width: 185px;
+  object-fit: contain;
+  display: block;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.home-logo:hover .home-logo-lockup {
+  transform: scale(1.02);
+}
+
 .home-logo-text {
   font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
   font-weight: 600;
@@ -8427,6 +8440,11 @@
     flex: 1 1 auto;
   }
 
+  .home-logo-lockup {
+    height: 36px;
+    max-width: 120px;
+  }
+
   .home-logo-icon {
     width: 1.95rem;
     height: 1.95rem;
@@ -10965,6 +10983,14 @@
   margin-bottom: 1rem;
 }
 
+.footer-logo-lockup {
+  height: 62px;
+  width: auto;
+  max-width: 240px;
+  object-fit: contain;
+  display: block;
+}
+
 .footer-logo-square {
   width: 36px;
   height: 36px;
@@ -12315,6 +12341,15 @@
 .home-page[data-theme="light"] .home-navbar {
   background-color: rgba(246, 242, 237, 0.88);
   border-bottom-color: rgba(116, 99, 79, 0.16);
+}
+
+.home-page[data-theme="light"] .home-logo-lockup {
+  height: 44px;
+  padding: 3px 6px;
+  border-radius: 10px;
+  background-color: #35121e;
+  border: 1px solid rgba(197, 168, 128, 0.45);
+  box-shadow: 0 4px 14px rgba(42, 14, 24, 0.22);
 }
 
 .home-page[data-theme="light"] .home-logo-icon {

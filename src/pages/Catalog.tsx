@@ -648,7 +648,7 @@ export default function Catalog() {
             <Link to="/home" className="catalog-logo">
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo-maison-incandescence.png"
+                  src="/logo7-nobg.png"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />
@@ -937,7 +937,7 @@ export default function Catalog() {
             <div className="catalog-logo" style={{ marginBottom: "0.5rem" }}>
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo-maison-incandescence.png"
+                  src="/logo7-nobg.png"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />

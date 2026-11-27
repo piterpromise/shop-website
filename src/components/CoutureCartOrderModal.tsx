@@ -747,7 +747,7 @@ export default function CoutureCartOrderModal({
           <div className="cart-modal-brand-block cart-gsap-head-item">
             <div className="cart-modal-logo-badge">
               <img
-                src="/logo-maison-incandescence.png"
+                src="/logo7-nobg.png"
                 alt="Maison Incandescence"
               />
             </div>

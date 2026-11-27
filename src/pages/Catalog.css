@@ -153,6 +153,11 @@
   flex-shrink: 0;
 }
 
+.catalog-logo-icon .home-logo-img {
+  padding: 5px;
+  object-fit: contain;
+}
+
 .catalog-logo-text {
   font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
   font-size: 1.45rem;
@@ -1346,6 +1351,11 @@
   box-shadow: 0 0 30px rgba(216, 200, 184, 0.35);
 }
 
+.veil-crest-core .home-logo-img {
+  padding: 6px;
+  object-fit: contain;
+}
+
 .veil-eyebrow {
   font-family: 'Quicksand', sans-serif;
   font-style: normal;
@@ -1597,7 +1607,8 @@
 .cart-modal-logo-badge img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 5px;
+  object-fit: contain;
   display: block;
 }
 
