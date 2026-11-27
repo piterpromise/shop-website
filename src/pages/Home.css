@@ -8424,12 +8424,12 @@
     align-items: center;
     gap: 0.45rem;
     min-width: 0;
-    flex: 1 1 auto;
+    flex: 0 0 auto;
   }
 
   .home-logo-icon {
-    width: 1.95rem;
-    height: 1.95rem;
+    width: 2.1rem;
+    height: 2.1rem;
     flex-shrink: 0;
   }
 
@@ -8439,12 +8439,7 @@
   }
 
   .home-logo-text {
-    font-size: clamp(0.92rem, 4.1vw, 1.08rem);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    display: none;
   }
 
   .home-nav-actions {
@@ -11887,9 +11882,15 @@
   }
 }
 
+@media (max-width: 900px) {
+  .home-logo-text {
+    display: none;
+  }
+}
+
 @media (max-width: 420px) {
   .home-logo-text {
-    font-size: 0.86rem;
+    display: none;
   }
 
   .home-nav-actions {

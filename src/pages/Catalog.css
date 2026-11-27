@@ -1491,8 +1491,8 @@
     max-width: 95%;
   }
 
-  .catalog-logo-text {
-    font-size: 1.15rem;
+  .catalog-nav .catalog-logo-text {
+    display: none;
   }
 
   .catalog-back-btn span {
