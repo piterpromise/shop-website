@@ -1,10 +1,27 @@
 import { useEffect, useRef, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import "../carousel.css"
 import "./Home.css"
+import "./Catalog.css"
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useGSAP } from "@gsap/react"
+import GsapCoutureCard from "@/components/GsapCoutureCard"
+import CoutureTransitionVeil from "@/components/CoutureTransitionVeil"
+import CoutureCartOrderModal from "@/components/CoutureCartOrderModal"
+import { QuantityStepper } from "@/components/QuantityStepper"
+import {
+  getSharedCart,
+  saveSharedCart,
+  addToSharedCart,
+  getCatalogCategories,
+  type DressCategoryTab,
+} from "@/data/catalog"
+import {
+  EVENTS_VISIBILITY_EVENT,
+  getEventsSectionVisible,
+} from "@/pages/Dashboard/store"
 import {
   Search,
   ShoppingBag,
@@ -29,6 +46,7 @@ import {
   Sun,
   Moon,
   Trash2,
+  LayoutDashboard,
 } from "lucide-react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
@@ -279,23 +297,7 @@ interface ColorOption {
   hex: string
 }
 
-export type DressCategoryKey =
-  | "wedding"
-  | "party"
-  | "cocktail"
-  | "bespoke"
-  | "veil"
-  | "henna"
-  | "cortege"
-  | "corsetry"
-
-interface DressCategoryTab {
-  key: DressCategoryKey
-  label: string
-  subtitle: string
-  accent: string
-  count: number
-}
+export type DressCategoryKey = string
 
 const DRESS_CATEGORIES: DressCategoryTab[] = [
   {
@@ -1340,9 +1342,9 @@ interface CarouselShoe {
 
 const CAROUSEL_SHOES: CarouselShoe[] = [
   {
-    name: "Mariée Royale",
+    name: "Mariée Exquise",
     image: "/couture/wedding4.webp",
-    desc: "Dentelle & Traîne Cathédrale",
+    desc: "Dans la tradition chrétienne, une femme qui se marie est une femme qui a gardé sa virginité, a servi le Seigneur et sa communauté. En ce sens, elle porte en elle l’abondance spirituelle, toutes les qualités de la femme vertueuse. Elle est exquise parce qu’elle reflète la plus haute qualité de saveur sociale, spirituelle, et humaine.",
     a: -12,
     bg: "#29251c",
     accentLight: "#f4ece1",
@@ -1351,9 +1353,9 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     paletteLabel: "Ivoire & Olive Oscuro",
   },
   {
-    name: "Gala Étoilé",
+    name: "Présence enivrante",
     image: "/couture/party-dress3.webp",
-    desc: "Fourreau Perlé Main",
+    desc: "C’est la parure de cette femme qui arrive à un gala. Sa démarche, sa prestance font parler d’elle sans qu’elle n’ouvre la bouche. Les gens ne peuvent s’empêcher de la regarder, de la déchiffrer, de tenter de la comprendre, de l’admirer et de savoir d’où elle vient. Elle est difficile à catégoriser, difficile à cadrer, mais elle dégage le pouvoir, l’autorité, le succès, la discipline, toutes les valeurs positives. Elle est enivrante par ses accomplissements, par les affirmations qu’elle fait sans ouvrir la bouche : dans sa façon de s’asseoir, de tenir son verre, de regarder, de se mouvoir et de porter sa tenue.",
     a: -6,
     bg: "#74634f",
     accentLight: "#fbf6ef",
@@ -1362,9 +1364,9 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     paletteLabel: "Champagne & Moss Taupe",
   },
   {
-    name: "Drapé Couture",
+    name: "Motif souverain",
     image: "/couture/other-robes3.webp",
-    desc: "Soie Sauvage Sur-Mesure",
+    desc: "Un modèle réalisé avec l’un de nos pagnes traditionnels ou culturels, qui représente la créativité d’un peuple et l’originalité d’une culture. Ce modèle montre la souveraineté d’une culture, celle du Cameroun. Il s’impose comme ayant la liberté et l’autorité d’exister sans avoir à demander l’autorisation de l’Occident, de l’Est ou de la modernité. C’est un motif souverain qui se moque des changements du temps, de la vitesse de la modernité et de la dégradation des richesses que Dieu nous a données en tant que peuple, en tant qu’humains, en tant que chrétiens.",
     a: 0,
     bg: "#3f2028",
     accentLight: "#faeef1",
@@ -1373,9 +1375,9 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     paletteLabel: "Nacre Poudrée & Mulberry",
   },
   {
-    name: "Dentelle d'Or",
+    name: "Éthérée",
     image: "/couture/wedding6.webp",
-    desc: "Création Mariage Impérial",
+    desc: "Un modèle en mousseline ou en organza, qui permet à la grande dame qui le porte de se mouvoir sans porter les fardeaux de sa journée, de son travail et de ses ambitions. La tenue lui donne l’autorisation de rire un peu plus follement, de se permettre des écarts, des plaisanteries, mesurés, bien sûr. Elle lui donne la liberté de mouvements de hanches plus prononcés, d’une démarche un peu plus osée, d’un esprit d’insouciance. Derrière cette robe se trouve une femme qui a traversé des mois, voire des années, très difficiles, et qui a simplement envie de laisser tomber le poids de la vie et de se plaire dans la beauté, la souplesse, la blancheur et les motifs élégants de cette robe.",
     a: 6,
     bg: "#111312",
     accentLight: "#f3f0ea",
@@ -1384,9 +1386,9 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     paletteLabel: "Soie Pure & Noir Earth",
   },
   {
-    name: "Soirée Velours",
+    name: "Silence noir",
     image: "/couture/party-dress4.webp",
-    desc: "Silhouette Haute Couture",
+    desc: "Une tenue noire, portée dans les situations graves. On a perdu un être cher. Il y a un drame national. Il y a une injustice qui nous outrage. Il y a un changement dans le cours de notre vie. On est à une étape où l’on pleure. On enterre certaines ambitions, certains désirs. On dit au revoir à des êtres chers. On est au seuil d’une époque, d’une étape, et on ne peut se permettre la légèreté d’esprit. On doit se recueillir, et on le fait dans un silence noir.",
     a: 12,
     bg: "#3f3d30",
     accentLight: "#f5f4eb",
@@ -1902,6 +1904,7 @@ class MzaCarousel {
   slideW: number = 0
   ro: ResizeObserver | null = null
   dots: HTMLButtonElement[] = []
+  _cleanups: (() => void)[] = []
 
   constructor(root: HTMLElement, opts = {}) {
     this.root = root
@@ -1994,7 +1997,10 @@ class MzaCarousel {
 
   destroy() {
     if (this.state.rafId) cancelAnimationFrame(this.state.rafId)
+    if (this._tiltRaf) cancelAnimationFrame(this._tiltRaf)
     if (this.ro) this.ro.disconnect()
+    this._cleanups.forEach((fn) => fn())
+    this._cleanups = []
   }
 
   _init() {
@@ -2136,6 +2142,10 @@ class MzaCarousel {
   }
 
   _onDragStart(e: PointerEvent) {
+    const target = e.target as HTMLElement | null
+    if (target && target.closest("button, a, input, select, textarea")) {
+      return
+    }
     if (e.pointerType === "mouse" && e.button !== 0) return
     e.preventDefault()
     this.state.dragging = true
@@ -2310,6 +2320,7 @@ class MzaCarousel {
 }
 
 export default function Home() {
+  const navigate = useNavigate()
   const container = useRef<HTMLDivElement>(null)
   const productGridRef = useRef<HTMLDivElement>(null)
   const segmentedNavRef = useRef<HTMLDivElement>(null)
@@ -2340,7 +2351,18 @@ export default function Home() {
   const [activeHeaderMenu, setActiveHeaderMenu] = useState<HeaderMenuType | null>(null)
   const [searchQuery, setSearchQuery] = useState<string>("")
   const [hasUnreadNotifications, setHasUnreadNotifications] = useState<boolean>(true)
-  const [cartItems, setCartItems] = useState<CartItem[]>([])
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => getSharedCart())
+  const [isCartOrderModalOpen, setIsCartOrderModalOpen] = useState<boolean>(false)
+
+  useEffect(() => {
+    const syncCart = () => setCartItems(getSharedCart())
+    window.addEventListener("maison-cart-updated", syncCart)
+    window.addEventListener("storage", syncCart)
+    return () => {
+      window.removeEventListener("maison-cart-updated", syncCart)
+      window.removeEventListener("storage", syncCart)
+    }
+  }, [])
 
   const headerActionsContainerRef = useRef<HTMLDivElement>(null)
   const headerPopoverRef = useRef<HTMLDivElement>(null)
@@ -2379,8 +2401,33 @@ export default function Home() {
   const [activeExclusiveIdx, setActiveExclusiveIdx] = useState<number>(0)
   const [touchStartX, setTouchStartX] = useState<number | null>(null)
 
+  // Catégories dynamiques partagées entre le Dashboard, la page Catalogue et le Carrousel 3D d'accueil
+  const [carouselCategories, setCarouselCategories] = useState<DressCategoryTab[]>(() =>
+    getCatalogCategories()
+  )
+
+  useEffect(() => {
+    const sync = () => setCarouselCategories(getCatalogCategories())
+    window.addEventListener("catalog-categories-updated", sync)
+    window.addEventListener("storage", sync)
+    return () => {
+      window.removeEventListener("catalog-categories-updated", sync)
+      window.removeEventListener("storage", sync)
+    }
+  }, [])
+
+  const goToCatalogCategory = (categoryKey?: string) => {
+    if (!categoryKey || categoryKey === "all") {
+      navigate("/catalogue")
+    } else {
+      navigate(`/catalogue?category=${encodeURIComponent(categoryKey)}`)
+    }
+  }
+
   const currentCategory = DRESS_CATEGORIES[activeCategoryIdx] || DRESS_CATEGORIES[0]
   const activeTrendingTab = showAllProducts ? DRESS_CATEGORIES.length : activeCategoryIdx
+  // 4 créations phares sélectionnées pour la page d'accueil (Collection Capsule)
+  const homeFeaturedProducts = products.slice(0, 4)
   const normalizedSearch = searchQuery.trim().toLowerCase()
   const displayedProducts = normalizedSearch
     ? products.filter(
@@ -2393,6 +2440,20 @@ export default function Home() {
     : showAllProducts
       ? products
       : products.filter((p) => p.categoryKey === currentCategory.key)
+
+  const [showEventsSection, setShowEventsSection] = useState<boolean>(() =>
+    getEventsSectionVisible()
+  )
+
+  useEffect(() => {
+    const syncVisibility = () => setShowEventsSection(getEventsSectionVisible())
+    window.addEventListener("storage", syncVisibility)
+    window.addEventListener(EVENTS_VISIBILITY_EVENT, syncVisibility)
+    return () => {
+      window.removeEventListener("storage", syncVisibility)
+      window.removeEventListener(EVENTS_VISIBILITY_EVENT, syncVisibility)
+    }
+  }, [])
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null)
   const [eventModalOrigin, setEventModalOrigin] = useState<{
@@ -2544,31 +2605,394 @@ export default function Home() {
     setActiveHeaderMenu(target)
   }
 
-  const addToCart = (product: Product, colorName: string, size: string) => {
-    const itemId = `${product.id}-${colorName}-${size}`
-    setCartItems((prev) => {
-      const existing = prev.find((item) => item.id === itemId)
-      if (existing) {
-        return prev.map((item) =>
-          item.id === itemId ? { ...item, qty: item.qty + 1 } : item
-        )
+  const [isHeroStoryOpen, setIsHeroStoryOpen] = useState(false)
+  const heroStoryWrapRef = useRef<HTMLDivElement>(null)
+  const heroStoryPanelRef = useRef<HTMLDivElement>(null)
+  const heroStoryInnerRef = useRef<HTMLDivElement>(null)
+
+  const openHeroStoryWithGsap = () => {
+    const panel = heroStoryPanelRef.current
+    const inner = heroStoryInnerRef.current
+    setIsHeroStoryOpen(true)
+    if (!panel) return
+
+    gsap.killTweensOf([panel, inner].filter(Boolean))
+    gsap.set(panel, { display: "block", pointerEvents: "auto" })
+    gsap.fromTo(
+      panel,
+      { opacity: 0, y: -12, scale: 0.94 },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        duration: 0.38,
+        ease: "power3.out",
       }
-      return [...prev, { id: itemId, product, colorName, size, qty: 1 }]
+    )
+
+    if (inner) {
+      const items = inner.querySelectorAll(".story-gsap-item")
+      gsap.fromTo(
+        items.length ? items : inner,
+        { opacity: 0, y: 10 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.32,
+          stagger: 0.05,
+          delay: 0.05,
+          ease: "power2.out",
+        }
+      )
+    }
+  }
+
+  const closeHeroStoryWithGsap = () => {
+    const panel = heroStoryPanelRef.current
+    const inner = heroStoryInnerRef.current
+    if (!panel) {
+      setIsHeroStoryOpen(false)
+      return
+    }
+
+    gsap.killTweensOf([panel, inner].filter(Boolean))
+    gsap.to(panel, {
+      opacity: 0,
+      y: -10,
+      scale: 0.95,
+      duration: 0.28,
+      ease: "power2.in",
+      onComplete: () => {
+        gsap.set(panel, { display: "none", pointerEvents: "none" })
+        setIsHeroStoryOpen(false)
+      },
     })
   }
 
+  const toggleHeroStory = () => {
+    if (isHeroStoryOpen) {
+      closeHeroStoryWithGsap()
+    } else {
+      openHeroStoryWithGsap()
+    }
+  }
+
+  // Fermeture au clic extérieur et touche Échap pour le popup de l'histoire (comme les avis témoignages)
+  useEffect(() => {
+    if (!isHeroStoryOpen) return
+
+    const handleOutsideOrEsc = (e: MouseEvent | TouchEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent) {
+        if (e.key === "Escape") {
+          closeHeroStoryWithGsap()
+        }
+        return
+      }
+      if (
+        heroStoryWrapRef.current &&
+        !heroStoryWrapRef.current.contains(e.target as Node)
+      ) {
+        closeHeroStoryWithGsap()
+      }
+    }
+
+    document.addEventListener("mousedown", handleOutsideOrEsc)
+    document.addEventListener("touchstart", handleOutsideOrEsc)
+    document.addEventListener("keydown", handleOutsideOrEsc)
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideOrEsc)
+      document.removeEventListener("touchstart", handleOutsideOrEsc)
+      document.removeEventListener("keydown", handleOutsideOrEsc)
+    }
+  }, [isHeroStoryOpen])
+
+  // Transition GSAP fluide du texte de l'histoire lorsqu'on change de photo alors que le panneau est ouvert
+  useEffect(() => {
+    if (!isHeroStoryOpen) return
+    const inner = heroStoryInnerRef.current
+    if (!inner) return
+    const items = inner.querySelectorAll(".story-gsap-item")
+    gsap.killTweensOf(items.length ? items : inner)
+    gsap.fromTo(
+      items.length ? items : inner,
+      { opacity: 0, y: 8 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.34,
+        stagger: 0.05,
+        ease: "power2.out",
+      }
+    )
+  }, [k, isHeroStoryOpen])
+
+  const isCatalogTransitioningRef = useRef(false)
+  const catalogSeeMoreBtnRef = useRef<HTMLButtonElement>(null)
+
+  // Chorégraphie GSAP unifiée : chargement bref du bouton puis rideau du catalogue de 5 secondes
+  const goToCatalogPage = (e?: React.MouseEvent<HTMLElement>) => {
+    if (isCatalogTransitioningRef.current) return
+    isCatalogTransitioningRef.current = true
+
+    const BUTTON_PHASE_SECONDS = 1.0
+    const CURTAIN_DURATION_SECONDS = 3.0
+    const TOTAL_TRANSITION_SECONDS = BUTTON_PHASE_SECONDS + CURTAIN_DURATION_SECONDS
+    const clickedTarget = e?.currentTarget as HTMLElement | undefined
+    const btnEl = clickedTarget?.classList?.contains("home-catalog-see-more-btn")
+      ? clickedTarget
+      : catalogSeeMoreBtnRef.current
+    const curtain = document.getElementById("home-curtain-transition")
+
+    if (!curtain) {
+      navigate("/catalogue")
+      return
+    }
+
+    // Coordonnées du centre exact du bouton pour que le voile émerge du bouton comme un seul corps
+    let originX = window.innerWidth / 2
+    let originY = window.innerHeight * 0.82
+    if (btnEl) {
+      const rect = btnEl.getBoundingClientRect()
+      if (rect.width > 0 && rect.height > 0) {
+        originX = rect.left + rect.width / 2
+        originY = rect.top + rect.height / 2
+      }
+      btnEl.classList.add("is-loading-catalog")
+    }
+
+    const btnFill = btnEl?.querySelector(".btn-gsap-progress-fill")
+    const btnIdle = btnEl?.querySelector(".btn-idle-content")
+    const btnLoading = btnEl?.querySelector(".btn-loading-content")
+    const btnLoadingText = btnEl?.querySelector(".btn-loading-text")
+    const btnLoadingCounter = btnEl?.querySelector(".btn-loading-counter-pill")
+    const btnArrow = btnEl?.querySelector(".btn-arrow-icon")
+
+    const veilFrame = curtain.querySelector(".veil-atelier-frame")
+    const veilStageItems = curtain.querySelectorAll(
+      ".veil-crest-wrap, .veil-eyebrow, .veil-main-title, .veil-ornament-divider, .veil-subtitle, .veil-progress-block"
+    )
+    const veilProgressFill = curtain.querySelector(".veil-progress-fill")
+    const veilCounterNum = curtain.querySelector(".veil-counter-num")
+    const veilStatusLabel = curtain.querySelector(".veil-status-label")
+
+    const progressState = { count: 1 }
+
+    const tl = gsap.timeline({
+      onComplete: () => {
+        try {
+          window.sessionStorage.setItem("couture-veil-handoff", "active")
+        } catch {
+          // Ignorer
+        }
+        navigate("/catalogue")
+      },
+    })
+
+    // Compteur continu 01 -> 32 synchronisé entre le bouton et les 5 secondes du rideau
+    tl.to(
+      progressState,
+      {
+        count: 32,
+        duration: TOTAL_TRANSITION_SECONDS - 0.15,
+        ease: "power1.inOut",
+        onUpdate: () => {
+          const val = String(Math.round(progressState.count)).padStart(2, "0")
+          if (btnLoadingCounter) {
+            btnLoadingCounter.textContent = `${val} / 32`
+          }
+          if (veilCounterNum) {
+            veilCounterNum.textContent = val
+          }
+          if (btnLoadingText && progressState.count > 6) {
+            btnLoadingText.textContent = "Ouverture du Salon Privé..."
+          }
+          if (veilStatusLabel) {
+            if (progressState.count < 14) {
+              veilStatusLabel.textContent =
+                "Sélection des soies naturelles de Côme & dentelles de Calais..."
+            } else if (progressState.count < 25) {
+              veilStatusLabel.textContent =
+                "Assemblage des 32 silhouettes Haute Couture en atelier..."
+            } else {
+              veilStatusLabel.textContent =
+                "Ouverture des portes du Salon Privé Haute Couture..."
+            }
+          }
+        },
+      },
+      0
+    )
+
+    // PHASE 1 (0.00s -> 1.00s) : Transformation GSAP du bouton & chargement bref
+    if (btnEl) {
+      tl.fromTo(
+        btnEl,
+        { scale: 1 },
+        {
+          scale: 1.03,
+          duration: 0.38,
+          ease: "back.out(1.7)",
+        },
+        0
+      )
+
+      if (btnIdle) {
+        tl.to(
+          btnIdle,
+          {
+            y: -22,
+            opacity: 0,
+            duration: 0.3,
+            ease: "power3.inOut",
+          },
+          0
+        )
+      }
+
+      if (btnLoading) {
+        tl.fromTo(
+          btnLoading,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.36,
+            ease: "power3.out",
+          },
+          0.08
+        )
+      }
+
+      if (btnArrow) {
+        tl.to(
+          btnArrow,
+          {
+            rotation: 180,
+            scale: 1.1,
+            backgroundColor: "#f4ece1",
+            duration: 0.6,
+            ease: "power3.inOut",
+          },
+          0
+        )
+      }
+
+      if (btnFill) {
+        tl.fromTo(
+          btnFill,
+          { width: "0%" },
+          {
+            width: "100%",
+            duration: BUTTON_PHASE_SECONDS,
+            ease: "power2.inOut",
+          },
+          0
+        )
+      }
+    }
+
+    // PHASE 2 (1.00s -> 6.00s, soit 5 secondes pleines pour le rideau du catalogue)
+    if (btnEl) {
+      tl.to(
+        btnEl,
+        {
+          scale: 1.14,
+          opacity: 0,
+          duration: 0.55,
+          ease: "power3.inOut",
+        },
+        BUTTON_PHASE_SECONDS - 0.05
+      )
+    }
+
+    tl.fromTo(
+      curtain,
+      {
+        opacity: 1,
+        pointerEvents: "all",
+        clipPath: `circle(24px at ${originX}px ${originY}px)`,
+      },
+      {
+        opacity: 1,
+        clipPath: `circle(150vmax at ${originX}px ${originY}px)`,
+        duration: 0.95,
+        ease: "expo.inOut",
+      },
+      BUTTON_PHASE_SECONDS
+    )
+
+    if (veilFrame) {
+      tl.fromTo(
+        veilFrame,
+        { opacity: 0, scale: 0.95 },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.75,
+          ease: "power3.out",
+        },
+        BUTTON_PHASE_SECONDS + 0.3
+      )
+    }
+
+    if (veilStageItems.length > 0) {
+      tl.fromTo(
+        veilStageItems,
+        { opacity: 0, y: -24 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.09,
+          ease: "power3.out",
+        },
+        BUTTON_PHASE_SECONDS + 0.35
+      )
+    }
+
+    if (veilProgressFill) {
+      tl.fromTo(
+        veilProgressFill,
+        { width: "18%" },
+        {
+          width: "100%",
+          duration: CURTAIN_DURATION_SECONDS - 0.4,
+          ease: "power1.inOut",
+        },
+        BUTTON_PHASE_SECONDS + 0.4
+      )
+    }
+  }
+
+  const addToCart = (product: Product, colorName: string, size: string) => {
+    const next = addToSharedCart(product, colorName, size)
+    setCartItems(next)
+  }
+
   const updateCartQty = (itemId: string, delta: number) => {
-    setCartItems((prev) =>
-      prev
+    setCartItems((prev) => {
+      const next = prev
         .map((item) =>
           item.id === itemId ? { ...item, qty: item.qty + delta } : item
         )
         .filter((item) => item.qty > 0)
-    )
+      saveSharedCart(next)
+      return next
+    })
   }
 
   const removeFromCart = (itemId: string) => {
-    setCartItems((prev) => prev.filter((item) => item.id !== itemId))
+    setCartItems((prev) => {
+      const next = prev.filter((item) => item.id !== itemId)
+      saveSharedCart(next)
+      return next
+    })
+  }
+
+  const clearCart = () => {
+    setCartItems([])
+    saveSharedCart([])
   }
 
   const totalCartCount = cartItems.reduce((sum, item) => sum + item.qty, 0)
@@ -3540,7 +3964,7 @@ export default function Home() {
     return () => {
       carouselInstance.destroy()
     }
-  }, [])
+  }, [carouselCategories])
 
   const getProductCoutureSpecs = (product: Product) => {
     switch (product.categoryKey) {
@@ -3944,134 +4368,6 @@ export default function Home() {
     }
   }, [selectedProduct, productModalOrigin])
 
-  // Mesure dynamique du bouton actif pour faire glisser de façon fluide le fond coloré et centrer l'onglet dans la barre scrollable
-  useEffect(() => {
-    const updateGlider = () => {
-      const activeBtn = trendingTabRefs.current[activeTrendingTab]
-      const navEl = segmentedNavRef.current
-      if (activeBtn) {
-        setTrendingGlider({
-          left: activeBtn.offsetLeft,
-          width: activeBtn.offsetWidth,
-        })
-        if (navEl) {
-          const targetScrollLeft =
-            activeBtn.offsetLeft - navEl.clientWidth / 2 + activeBtn.offsetWidth / 2
-          navEl.scrollTo({
-            left: Math.max(0, targetScrollLeft),
-            behavior: "smooth",
-          })
-        }
-      }
-    }
-    updateGlider()
-    const timer = setTimeout(updateGlider, 60)
-    window.addEventListener("resize", updateGlider)
-    return () => {
-      clearTimeout(timer)
-      window.removeEventListener("resize", updateGlider)
-    }
-  }, [activeTrendingTab])
-
-  // Animation GSAP ScrollTrigger des cartes Trending Now — dissociée Desktop (>= 769px) vs Mobile (<= 768px)
-  useEffect(() => {
-    const gridEl = productGridRef.current
-    if (!gridEl) return
-    const cards = Array.from(gridEl.querySelectorAll<HTMLElement>(".product-card"))
-
-    const mm = gsap.matchMedia()
-
-    const animateCards = (isCompact: boolean) => {
-      const createdTimelines: gsap.core.Timeline[] = []
-
-      cards.forEach((cardEl, idx) => {
-        const imgEl = cardEl.querySelector<HTMLElement>(".product-image")
-        const overlayEl = cardEl.querySelector<HTMLElement>(".product-overlay-info")
-        const colStagger = isCompact ? (idx % 2) * 0.07 : (idx % 4) * 0.08
-
-        gsap.killTweensOf([cardEl, imgEl, overlayEl].filter(Boolean))
-
-        const tl = gsap.timeline({
-          scrollTrigger: {
-            trigger: cardEl,
-            start: isCompact ? "top 92%" : "top 88%",
-            end: "bottom 10%",
-            toggleActions: "play reverse play reverse",
-          },
-        })
-
-        tl.fromTo(
-          cardEl,
-          {
-            opacity: 0,
-            y: isCompact ? 34 : 56,
-            scale: isCompact ? 0.95 : 0.92,
-          },
-          {
-            opacity: 1,
-            y: 0,
-            scale: 1,
-            duration: isCompact ? 0.62 : 0.72,
-            delay: colStagger,
-            ease: isCompact ? "power3.out" : "back.out(1.4)",
-          },
-          0
-        )
-
-        if (imgEl) {
-          tl.fromTo(
-            imgEl,
-            { scale: isCompact ? 1.1 : 1.18 },
-            {
-              scale: 1,
-              duration: isCompact ? 0.7 : 0.85,
-              delay: colStagger,
-              ease: "power3.out",
-              clearProps: "transform",
-            },
-            0
-          )
-        }
-
-        if (overlayEl) {
-          tl.fromTo(
-            overlayEl,
-            { opacity: 0, y: isCompact ? 12 : 16 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.48,
-              delay: colStagger + 0.08,
-              ease: "power2.out",
-            },
-            0
-          )
-        }
-
-        createdTimelines.push(tl)
-      })
-
-      return () => {
-        createdTimelines.forEach((tl) => {
-          if (tl.scrollTrigger) tl.scrollTrigger.kill()
-          tl.kill()
-        })
-      }
-    }
-
-    mm.add("(min-width: 769px)", () => animateCards(false))
-    mm.add("(max-width: 768px)", () => animateCards(true))
-
-    const refreshTimer = setTimeout(() => {
-      ScrollTrigger.refresh()
-    }, 90)
-
-    return () => {
-      clearTimeout(refreshTimer)
-      mm.revert()
-    }
-  }, [activeCategoryIdx, showAllProducts])
-
   // Recalibrage automatique des triggers GSAP après chargement d'images ou changement de layout
   useEffect(() => {
     const rootEl = container.current
@@ -4410,17 +4706,39 @@ export default function Home() {
         if (trendingHeader) {
           gsap.fromTo(
             trendingHeader,
-            { opacity: 0, y: 35 },
+            { opacity: 0, y: -35 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.7,
+              duration: 0.75,
               ease: "power3.out",
               scrollTrigger: {
                 trigger: trendingHeader,
                 start: "top 88%",
                 end: "bottom 12%",
                 toggleActions: "play reverse play reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
+        const homeCatalogCta = document.querySelector(".home-catalog-cta-wrap")
+        if (homeCatalogCta) {
+          gsap.fromTo(
+            homeCatalogCta,
+            { opacity: 0, y: -28 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.72,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: homeCatalogCta,
+                start: "top 90%",
+                end: "bottom 10%",
+                toggleActions: "play reverse play reverse",
+                invalidateOnRefresh: true,
               },
             }
           )
@@ -4644,7 +4962,7 @@ export default function Home() {
         if (trendingHeader) {
           gsap.fromTo(
             trendingHeader,
-            { opacity: 0, y: 26 },
+            { opacity: 0, y: -26 },
             {
               opacity: 1,
               y: 0,
@@ -4655,26 +4973,28 @@ export default function Home() {
                 start: "top 90%",
                 end: "bottom 10%",
                 toggleActions: "play reverse play reverse",
+                invalidateOnRefresh: true,
               },
             }
           )
         }
 
-        const catBar = document.querySelector(".trending-categories")
-        if (catBar) {
+        const homeCatalogCta = document.querySelector(".home-catalog-cta-wrap")
+        if (homeCatalogCta) {
           gsap.fromTo(
-            catBar,
-            { opacity: 0, y: 18 },
+            homeCatalogCta,
+            { opacity: 0, y: -22 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.55,
+              duration: 0.65,
               ease: "power3.out",
               scrollTrigger: {
-                trigger: catBar,
+                trigger: homeCatalogCta,
                 start: "top 92%",
                 end: "bottom 10%",
                 toggleActions: "play reverse play reverse",
+                invalidateOnRefresh: true,
               },
             }
           )
@@ -4865,7 +5185,7 @@ export default function Home() {
         mm.revert()
       }
     },
-    { scope: container },
+    { scope: container, dependencies: [showEventsSection], revertOnUpdate: true },
   )
 
   return (
@@ -4881,14 +5201,26 @@ export default function Home() {
         "--hero-contrast-text": CAROUSEL_SHOES[k].contrastText,
       } as React.CSSProperties}
     >
+      {/* Voile Haute Couture personnalisé (3s) pour navigation fluide vers le catalogue */}
+      <CoutureTransitionVeil
+        id="home-curtain-transition"
+        initiallyVisible={false}
+        statusText="Assemblage des 32 silhouettes d'atelier..."
+        counterValue={1}
+        totalCount={32}
+      />
       {/* Navbar (Fixed) */}
       <nav className="home-navbar">
         <div className="home-nav-content">
           <div className="home-logo">
             <div className="home-logo-icon">
-              <Sparkles size={18} />
+              <img
+                src="/logo-maison-incandescence.png"
+                alt="Logo Maison Incandescence"
+                className="home-logo-img"
+              />
             </div>
-            <span className="home-logo-text">Maison Soie &amp; Couture</span>
+            <span className="home-logo-text">Maison Incandescence</span>
           </div>
 
           <div className="home-nav-actions" ref={headerActionsContainerRef}>
@@ -4930,13 +5262,30 @@ export default function Home() {
             <button
               ref={bagBtnRef}
               type="button"
-              className={`home-nav-btn ${activeHeaderMenu === "bag" ? "active" : ""}`}
-              onClick={() => toggleHeaderMenu("bag")}
-              aria-label="Sélection et panier Atelier"
-              aria-expanded={activeHeaderMenu === "bag"}
+              className="home-nav-btn"
+              onClick={() => {
+                setActiveHeaderMenu(null)
+                navigate("/panier")
+              }}
+              aria-label="Accéder à la page Panier & Dossier de Commande"
+              title="Panier & Dossier de Commande"
             >
               <ShoppingBag size={21} />
               {totalCartCount > 0 && <span className="home-bag-count">{totalCartCount}</span>}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => (window.location.href = "/dashboard")}
+              className="home-nav-pill-btn home-dashboard-btn"
+              aria-label="Tableau de Bord Atelier"
+            >
+              <span className="circle" aria-hidden="true">
+                <span className="icon-wrap">
+                  <LayoutDashboard size={14} />
+                </span>
+              </span>
+              <span className="button-text hidden sm:inline">Dashboard</span>
             </button>
 
             <button
@@ -5011,7 +5360,9 @@ export default function Home() {
                 {activeHeaderMenu === "notifications" && (
                   <div className="header-bubble-inner">
                     <div className="header-bubble-stagger header-bubble-top-row">
-                      <span className="header-bubble-kicker">Alertes &amp; Salons Privés</span>
+                      <span className="header-bubble-kicker">
+                        {showEventsSection ? "Alertes & Salons Privés" : "Alertes de l'Atelier"}
+                      </span>
                       <span className="header-bubble-pill-status">À jour</span>
                     </div>
 
@@ -5031,20 +5382,22 @@ export default function Home() {
                         </div>
                       </button>
 
-                      <button
-                        type="button"
-                        className="header-bubble-stagger header-notif-item"
-                        onClick={() => {
-                          setActiveHeaderMenu(null)
-                          scrollToSection("salons-prives")
-                        }}
-                      >
-                        <span className="header-notif-dot" />
-                        <div className="header-notif-body">
-                          <strong>Salon Privé des Futures Mariées</strong>
-                          <span>18 Novembre 2026 • Dernières places sur rendez-vous.</span>
-                        </div>
-                      </button>
+                      {showEventsSection && (
+                        <button
+                          type="button"
+                          className="header-bubble-stagger header-notif-item"
+                          onClick={() => {
+                            setActiveHeaderMenu(null)
+                            scrollToSection("salons-prives")
+                          }}
+                        >
+                          <span className="header-notif-dot" />
+                          <div className="header-notif-body">
+                            <strong>Salon Privé des Futures Mariées</strong>
+                            <span>18 Novembre 2026 • Dernières places sur rendez-vous.</span>
+                          </div>
+                        </button>
+                      )}
 
                       {bookedFittingIds.length > 0 && (
                         <button
@@ -5126,23 +5479,13 @@ export default function Home() {
                                 <span className="header-bag-unit-price">{entry.product.price}</span>
                               </div>
                               <div className="header-bag-controls">
-                                <button
-                                  type="button"
-                                  className="header-bag-qty-btn"
-                                  onClick={() => updateCartQty(entry.id, -1)}
-                                  aria-label="Diminuer la quantité"
-                                >
-                                  <Minus size={12} />
-                                </button>
-                                <span className="header-bag-qty-val">{entry.qty}</span>
-                                <button
-                                  type="button"
-                                  className="header-bag-qty-btn"
-                                  onClick={() => updateCartQty(entry.id, 1)}
-                                  aria-label="Augmenter la quantité"
-                                >
-                                  <Plus size={12} />
-                                </button>
+                                <QuantityStepper
+                                  value={entry.qty}
+                                  size="sm"
+                                  onDecrement={() => updateCartQty(entry.id, -1)}
+                                  onIncrement={() => updateCartQty(entry.id, 1)}
+                                  min={1}
+                                />
                                 <button
                                   type="button"
                                   className="header-bag-remove-btn"
@@ -5190,16 +5533,16 @@ export default function Home() {
       <div className="home-marquee">
         <div className="marquee-inner">
           <span><FontAwesomeIcon icon={faFireFlameSimple} /> Prise de Mesures Privée Offerte sur Rendez-Vous en Salon</span>
-          <span><FontAwesomeIcon icon={faCircle} style={{ fontSize: '0.75em' }} /></span>
-          <span><FontAwesomeIcon icon={faTruck} /> Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
-          <span><FontAwesomeIcon icon={faCircle} style={{ fontSize: '0.75em' }} /></span>
+          <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
+          <span>Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
+          <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
           <span><FontAwesomeIcon icon={faFireFlameSimple} /> Création Sur-Mesure : Robes de Mariée, Gala &amp; Cérémonie</span>
-          <span><FontAwesomeIcon icon={faCircle} style={{ fontSize: '0.75em' }} /></span>
-          <span><FontAwesomeIcon icon={faTruck} /> Accompagnement Personnalisé jusqu'au Jour J</span>
-          <span><FontAwesomeIcon icon={faCircle} style={{ fontSize: '0.75em' }} /></span>
+          <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
+          <span>Accompagnement Personnalisé jusqu'au Jour J</span>
+          <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
           <span><FontAwesomeIcon icon={faFireFlameSimple} style={{ color: '#d8c8b8' }} /> Prise de Mesures Privée Offerte sur Rendez-Vous en Salon</span>
-          <span><FontAwesomeIcon icon={faCircle} style={{ fontSize: '0.75em' }} /></span>
-          <span><FontAwesomeIcon icon={faTruck} /> Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
+          <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
+          <span>Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
         </div>
       </div>
 
@@ -5208,15 +5551,14 @@ export default function Home() {
         <section id="hero-accueil" className="home-hero" style={{ backgroundColor: CAROUSEL_SHOES[k].bg }}>
           <div className="home-hero-left">
             <span className="hero-element home-tag">
-              Haute Couture &amp; Sur-Mesure
+              Atelier de couture à Yaoundé, Cameroun
             </span>
             <h1 className="hero-element home-hero-title">
-              Sublimez Votre <br />{" "}
-              <span className="home-hero-title-light">Allure Unique.</span>
+              Vos ambitions <br />{" "}
+              <span className="home-hero-title-light">encouturées</span>
             </h1>
             <p className="hero-element home-hero-desc">
-              Des robes de mariée, de gala et de cérémonie dessinées et cousues
-              main pour célébrer chaque instant d'exception avec grâce.
+              Les principes de la haute couture au service de toutes les familles.
             </p>
             <button type="button" onClick={() => scrollToSection("catalogue-creations")} className="hero-element home-hero-btn">
               Découvrir l'Atelier <TrendingUp size={20} className="animate-draw-arrow" />
@@ -5257,8 +5599,7 @@ export default function Home() {
                   style={{ '--i': i, '--a': `${shoe.a}deg`, cursor: i !== k ? 'pointer' : 'default' } as React.CSSProperties}
                 >
                   <h2>{shoe.name}</h2>
-                  <em>{shoe.desc}</em>
-                  <img src={shoe.image} alt={shoe.desc} />
+                  <img src={shoe.image} alt={shoe.name} />
                 </article>
               ))}
               <div className="carousel-dots-container">
@@ -5285,117 +5626,137 @@ export default function Home() {
                   <ChevronRight size={16} />
                 </button>
               </div>
+
+              {/* Bouton & Popup pour révéler l'histoire de la tenue sans étirer la hero section (style popover témoignages) */}
+              <div ref={heroStoryWrapRef} className="carousel-story-trigger-wrap">
+                <button
+                  type="button"
+                  className={`carousel-story-toggle-btn ${isHeroStoryOpen ? "active" : ""}`}
+                  onClick={toggleHeroStory}
+                  aria-expanded={isHeroStoryOpen}
+                >
+                  <Sparkles size={13} className="story-btn-sparkle" />
+                  <span>
+                    {isHeroStoryOpen
+                      ? "Masquer l'histoire de la tenue"
+                      : "Découvrir l'histoire de la tenue"}
+                  </span>
+                </button>
+
+                {/* Popup Flottant Absolu — Ne modifie JAMAIS la hauteur ni le flux de la hero section */}
+                <div
+                  ref={heroStoryPanelRef}
+                  className="carousel-story-popover-card"
+                  style={{ display: "none", opacity: 0 }}
+                  role="dialog"
+                  aria-label="Histoire de la création"
+                >
+                  {/* Flèche orientée vers le bouton (comme les avis témoignages) */}
+                  <div className="carousel-story-popover-arrow" aria-hidden="true" />
+
+                  <div ref={heroStoryInnerRef} className="carousel-story-popover-inner">
+                    <div className="carousel-story-header story-gsap-item">
+                      <span className="carousel-story-kicker">
+                        Histoire de la création · {CAROUSEL_SHOES[k].name}
+                      </span>
+                      <button
+                        type="button"
+                        className="carousel-story-close-btn"
+                        onClick={closeHeroStoryWithGsap}
+                        aria-label="Fermer l'histoire"
+                      >
+                        <X size={13} />
+                      </button>
+                    </div>
+                    <p className="carousel-story-body story-gsap-item">
+                      {CAROUSEL_SHOES[k].desc}
+                    </p>
+                  </div>
+                </div>
+              </div>
             </section>
           </div>
         </section>
 
-        {/* Product Grid — Trending Now with Unified Segmented Pill Bar & Sliding Background Glider */}
+        {/* Product Grid — Trending Now: 4 Pièces Phares avec Nouveau Composant GSAP & Bouton Voir Plus Bien en Évidence */}
         <section id="catalogue-creations" className="trending-now-section">
-          <div className="home-section-header trending-header-upgraded">
-            <h2 className="home-section-title">
-              Catalogue <span className="calligraphy-title-accent">Couture</span>
-            </h2>
-
-            <div
-              ref={segmentedNavRef}
-              className="trending-segmented-nav"
-              role="tablist"
-              aria-label="Catégories de modèles de robes"
-              onWheel={(e) => {
-                if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                  e.currentTarget.scrollLeft += e.deltaY
-                }
-              }}
-            >
-              <span
-                className="trending-segmented-glider"
+          <div className="home-section-header trending-header-upgraded" style={{ marginBottom: "2.5rem" }}>
+            <div style={{ textAlign: "center", width: "100%" }}>
+              <div className="home-catalog-eyebrow-pill">
+                <Sparkles size={13} />
+                <span>Sélection d'Exception · Collection Phare</span>
+              </div>
+              <h2 className="home-section-title" style={{ margin: "0 auto 0.5rem" }}>
+                Catalogue <span className="calligraphy-title-accent">Couture</span>
+              </h2>
+              <p
                 style={{
-                  transform: `translate3d(${trendingGlider.left}px, 0, 0)`,
-                  width: `${trendingGlider.width}px`,
-                }}
-              />
-              {DRESS_CATEGORIES.map((cat, idx) => {
-                const isActiveCat = !showAllProducts && idx === activeCategoryIdx
-                return (
-                  <button
-                    key={cat.key}
-                    ref={(el) => {
-                      trendingTabRefs.current[idx] = el
-                    }}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActiveCat}
-                    className={`trending-segmented-tab ${isActiveCat ? "active" : ""}`}
-                    onClick={() => {
-                      setShowAllProducts(false)
-                      setActiveCategoryIdx(idx)
-                    }}
-                  >
-                    {cat.label}
-                  </button>
-                )
-              })}
-              <button
-                ref={(el) => {
-                  trendingTabRefs.current[DRESS_CATEGORIES.length] = el
-                }}
-                type="button"
-                role="tab"
-                aria-selected={showAllProducts}
-                className={`trending-segmented-tab ${showAllProducts ? "active" : ""}`}
-                onClick={() => {
-                  setShowAllProducts(true)
+                  fontSize: "0.95rem",
+                  opacity: 0.78,
+                  maxWidth: "580px",
+                  margin: "0 auto",
+                  lineHeight: 1.6,
                 }}
               >
-                Tout Voir
-              </button>
+                Découvrez la collection des tenues réalisées par notre atelier. Et si l’envie vous prend, commandez celle qui vous parle le mieux. Le modèle que vous choisirez sera repensé et réalisé d’après vos exigences à vous.
+              </p>
             </div>
           </div>
 
+          {/* Grille des 4 images avec le Nouveau Composant GSAP */}
           <div ref={productGridRef} className="product-grid">
-            {displayedProducts.map((product) => (
-              <div
+            {homeFeaturedProducts.map((product, idx) => (
+              <GsapCoutureCard
                 key={product.id}
-                className="product-card"
-                onClick={(e) => openProductModal(product, e)}
-              >
-                <div
-                  className={`product-image-container ${product.color}`}
-                >
-                  {product.badge && (
-                    <span className="product-badge">
-                      {product.badge}
-                    </span>
-                  )}
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="product-image"
-                  />
-
-                  {/* Gradient Overlay and Animated Product Details (Category, Name, Price) */}
-                  <div className="product-image-overlay">
-                    <div className="product-overlay-info">
-                      <p className="product-overlay-category">{product.category}</p>
-                      <h3 className="product-overlay-name">{product.name}</h3>
-                      <p className="product-overlay-price">{product.price}</p>
-                    </div>
-                  </div>
-
-                  {/* Quick Add Button overlay */}
-                  <button
-                    className="product-add-btn"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      openProductModal(product, e)
-                    }}
-                    title="Voir les détails"
-                  >
-                    <ShoppingBag size={20} />
-                  </button>
-                </div>
-              </div>
+                product={product}
+                index={idx}
+                onOpenModal={openProductModal}
+                onAddToCart={(prod) => {
+                  const defaultColor = prod.colors[0]?.name || "Sur-Mesure"
+                  const defaultSize = prod.sizes[0] || "Sur-Mesure"
+                  addToCart(prod, defaultColor, defaultSize)
+                }}
+              />
             ))}
+          </div>
+
+          {/* Bouton Voir Plus Bien en Évidence avec Transformation GSAP & Voile Unifié (3s) */}
+          <div className="home-catalog-cta-wrap">
+            <button
+              ref={catalogSeeMoreBtnRef}
+              type="button"
+              className="home-catalog-see-more-btn"
+              onClick={goToCatalogPage}
+              aria-label="Découvrir l'intégralité du catalogue (32 créations)"
+            >
+              {/* Jauge interne de chargement GSAP */}
+              <span className="btn-gsap-progress-fill" aria-hidden="true" />
+
+              <span className="btn-gsap-stage-wrap">
+                {/* État initial du bouton */}
+                <span className="btn-idle-content">
+                  <Sparkles size={21} className="btn-sparkle-icon" />
+                  <span className="btn-main-label">Explorer Tout le Catalogue</span>
+                  <span className="btn-badge-count">32 Créations</span>
+                </span>
+
+                {/* État de chargement bref GSAP */}
+                <span className="btn-loading-content" aria-hidden="true">
+                  <span className="btn-loading-spinner-ring" />
+                  <span className="btn-loading-text">
+                    Préparation de l'Atelier...
+                  </span>
+                  <span className="btn-loading-counter-pill">01 / 32</span>
+                </span>
+              </span>
+
+              <span className="btn-arrow-icon">
+                <ArrowUpRight size={18} />
+              </span>
+            </button>
+            <p className="home-catalog-cta-subtext">
+              Robes de mariée, silhouettes de gala, cocktail, voiles brodés main &amp; corseterie sur-mesure.
+            </p>
           </div>
         </section>
 
@@ -5646,30 +6007,41 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Featured 3D Parallax Coverflow Carousel (Customized & Unbridled 90vw width) */}
+        {/* Featured 3D Parallax Coverflow Carousel (Catégories du Catalogue Synchronisées) */}
         <section id="collections-exclusives" className="featured-carousel-section">
           <div className="featured-carousel-header">
-            <span className="testimonials-pill-badge carousel-badge">Défilé &amp; Pièces Uniques</span>
+            <span className="testimonials-pill-badge carousel-badge">Défilé &amp; Lignes d'Atelier</span>
             <h2 className="featured-carousel-title">
-              Collections <span className="calligraphy-title-accent">Exclusives</span>
+              Collections &amp; <span className="calligraphy-title-accent">Catégories</span>
             </h2>
             <p className="featured-carousel-subtitle">
-              Explorez nos robes d'apparat et silhouettes couture façonnées à la main dans nos étoffes les plus précieuses.
+              Explorez nos univers haute couture : chaque catégorie regroupe les créations façonnées sur-mesure dans nos étoffes les plus précieuses.
             </p>
           </div>
 
           {/* Desktop 3D Coverflow Original Carousel */}
-          <div className="mzaCarousel desktop-only" id="mzaCarousel" aria-roledescription="carousel" aria-label="Featured cards">
+          <div className="mzaCarousel desktop-only" id="mzaCarousel" aria-roledescription="carousel" aria-label="Catégories du catalogue">
             <div className="mzaCarousel-viewport" tabIndex={0}>
               <div className="mzaCarousel-track">
-                {EXCLUSIVE_COLLECTIONS.map((col, idx) => (
-                  <article key={col.id} className="mzaCarousel-slide" role="group" aria-roledescription="slide" aria-label={`${idx + 1} of ${EXCLUSIVE_COLLECTIONS.length}`}>
-                    <div className="mzaCard" style={{ "--mzaCard-bg": `url('${col.bg}')` } as React.CSSProperties}>
+                {carouselCategories.map((col, idx) => (
+                  <article key={col.key} className="mzaCarousel-slide" role="group" aria-roledescription="slide" aria-label={`${idx + 1} of ${carouselCategories.length}`}>
+                    <div className="mzaCard" style={{ "--mzaCard-bg": `url('${col.image || "/couture/wedding8.webp"}')` } as React.CSSProperties}>
                       <header className="mzaCard-head mzaPar-1">
-                        <h2 className="mzaCard-title">{col.title}</h2>
-                        <p className="mzaCard-kicker">{col.kicker}</p>
+                        <h2 className="mzaCard-title">{col.label}</h2>
+                        <p className="mzaCard-kicker">{col.kicker || "Ligne Haute Couture"}</p>
                       </header>
-                      <p className="mzaCard-text mzaPar-2">{col.text}</p>
+                      <p className="mzaCard-text mzaPar-2">{col.subtitle}</p>
+                      <div className="mzaCard-actions">
+                        <button
+                          type="button"
+                          className="mzaBtn"
+                          onClick={() => goToCatalogCategory(col.key)}
+                          aria-label={`Explorer la catégorie ${col.label} dans le catalogue`}
+                        >
+                          <span>{col.btnText || `Explorer « ${col.label} »`}</span>
+                          <ArrowUpRight size={17} />
+                        </button>
+                      </div>
                     </div>
                   </article>
                 ))}
@@ -5696,20 +6068,21 @@ export default function Home() {
               if (touchStartX === null) return
               const diff = e.changedTouches[0].clientX - touchStartX
               if (diff > 45) {
-                setActiveExclusiveIdx((prev) => (prev > 0 ? prev - 1 : EXCLUSIVE_COLLECTIONS.length - 1))
+                setActiveExclusiveIdx((prev) => (prev > 0 ? prev - 1 : carouselCategories.length - 1))
               } else if (diff < -45) {
-                setActiveExclusiveIdx((prev) => (prev < EXCLUSIVE_COLLECTIONS.length - 1 ? prev + 1 : 0))
+                setActiveExclusiveIdx((prev) => (prev < carouselCategories.length - 1 ? prev + 1 : 0))
               }
               setTouchStartX(null)
             }}
           >
             {(() => {
-              const currentEx = EXCLUSIVE_COLLECTIONS[activeExclusiveIdx] || EXCLUSIVE_COLLECTIONS[0]
+              const currentEx = carouselCategories[activeExclusiveIdx] || carouselCategories[0]
+              if (!currentEx) return null
               return (
                 <>
                   <AnimatePresence mode="wait">
                     <motion.div
-                      key={currentEx.title}
+                      key={currentEx.key}
                       className="exclusive-mobile-card"
                       initial={{ opacity: 0, y: 14, scale: 0.97 }}
                       animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -5717,18 +6090,26 @@ export default function Home() {
                       transition={{ duration: 0.34, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <img
-                        src={currentEx.bg}
-                        alt={currentEx.title}
+                        src={currentEx.image || "/couture/wedding8.webp"}
+                        alt={currentEx.label}
                         className="exclusive-mobile-card-img"
                       />
                       <div className="exclusive-mobile-badge">
-                        PIÈCE D'ATELIER 0{activeExclusiveIdx + 1} / {EXCLUSIVE_COLLECTIONS.length}
+                        CATÉGORIE 0{activeExclusiveIdx + 1} / {carouselCategories.length}
                       </div>
                       <div className="exclusive-mobile-scrim" />
                       <div className="exclusive-mobile-content">
-                        <span className="exclusive-mobile-kicker">{currentEx.kicker}</span>
-                        <h3 className="exclusive-mobile-title">{currentEx.title}</h3>
-                        <p className="exclusive-mobile-desc">{currentEx.text}</p>
+                        <span className="exclusive-mobile-kicker">{currentEx.kicker || "Ligne Haute Couture"}</span>
+                        <h3 className="exclusive-mobile-title">{currentEx.label}</h3>
+                        <p className="exclusive-mobile-desc">{currentEx.subtitle}</p>
+                        <button
+                          type="button"
+                          className="exclusive-mobile-btn"
+                          onClick={() => goToCatalogCategory(currentEx.key)}
+                        >
+                          <span>{currentEx.btnText || `Explorer « ${currentEx.label} »`}</span>
+                          <ArrowUpRight size={17} />
+                        </button>
                       </div>
                     </motion.div>
                   </AnimatePresence>
@@ -5739,22 +6120,22 @@ export default function Home() {
                       className="exclusive-mobile-arrow-btn"
                       onClick={() =>
                         setActiveExclusiveIdx((prev) =>
-                          prev > 0 ? prev - 1 : EXCLUSIVE_COLLECTIONS.length - 1
+                          prev > 0 ? prev - 1 : carouselCategories.length - 1
                         )
                       }
-                      aria-label="Modèle précédent"
+                      aria-label="Catégorie précédente"
                     >
                       <ChevronLeft size={20} />
                     </button>
 
                     <div className="exclusive-mobile-dots">
-                      {EXCLUSIVE_COLLECTIONS.map((_, dotIdx) => (
+                      {carouselCategories.map((_, dotIdx) => (
                         <button
                           key={dotIdx}
                           type="button"
                           className={`exclusive-mobile-dot ${dotIdx === activeExclusiveIdx ? "active" : ""}`}
                           onClick={() => setActiveExclusiveIdx(dotIdx)}
-                          aria-label={`Aller au modèle ${dotIdx + 1}`}
+                          aria-label={`Aller à la catégorie ${dotIdx + 1}`}
                         />
                       ))}
                     </div>
@@ -5764,10 +6145,10 @@ export default function Home() {
                       className="exclusive-mobile-arrow-btn"
                       onClick={() =>
                         setActiveExclusiveIdx((prev) =>
-                          prev < EXCLUSIVE_COLLECTIONS.length - 1 ? prev + 1 : 0
+                          prev < carouselCategories.length - 1 ? prev + 1 : 0
                         )
                       }
-                      aria-label="Modèle suivant"
+                      aria-label="Catégorie suivante"
                     >
                       <ChevronRight size={20} />
                     </button>
@@ -5778,78 +6159,80 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Events & Masterclasses Section (GSAP Pinned Horizontal Scroll) */}
-        <section id="salons-prives" className="events-pinned-section">
-          <div className="events-pinned-container">
-            {/* Left Info Panel (Fades out when cards glide over it) */}
-            <div className="events-left-panel">
-              <span className="testimonials-pill-badge">Salons Privés &amp; Défilés</span>
-              <h2 className="events-left-title">
-                Rendez-Vous &amp; <br />
-                <span className="home-hero-title-light">Créations.</span>
-              </h2>
-              <p className="events-left-subtitle">
-                Participez à nos présentations privées, trunk shows nuptiaux, ateliers de broderie et essayages sur-mesure au salon.
-              </p>
-              <div className="events-left-scroll-hint">
-                <span>Défilez vers le bas</span>
-                <div className="events-scroll-indicator-line">
-                  <span className="indicator-seg seg-1"></span>
-                  <span className="indicator-seg seg-2"></span>
-                  <span className="indicator-seg seg-3"></span>
+        {/* Section Salons privés & défilés — construite, masquée par défaut, activable depuis Paramètres du Dashboard */}
+        {showEventsSection && (
+          <section id="salons-prives" className="events-pinned-section">
+            <div className="events-pinned-container">
+              {/* Left Info Panel (Fades out when cards glide over it) */}
+              <div className="events-left-panel">
+                <span className="testimonials-pill-badge">Événements de la Maison</span>
+                <h2 className="events-left-title">
+                  Salons privés &amp; <br />
+                  <span className="home-hero-title-light">défilés.</span>
+                </h2>
+                <p className="events-left-subtitle">
+                  Participez à nos présentations privées, trunk shows nuptiaux, ateliers de broderie et essayages sur-mesure au salon.
+                </p>
+                <div className="events-left-scroll-hint">
+                  <span>Défilez vers le bas</span>
+                  <div className="events-scroll-indicator-line">
+                    <span className="indicator-seg seg-1"></span>
+                    <span className="indicator-seg seg-2"></span>
+                    <span className="indicator-seg seg-3"></span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Cards Layer Gliding Over Text Area */}
+              <div className="events-cards-viewport">
+                <div className="events-cards-track">
+                  {eventsData.map((evt) => {
+                    const isRegistered = registeredEvents.includes(evt.id)
+                    return (
+                      <div
+                        key={evt.id}
+                        className="event-card"
+                        onClick={(e) => openEventModal(evt, e)}
+                      >
+                        <img src={evt.image} alt={evt.title} className="event-card-img" />
+
+                        {/* Dark Translucent Gradient Overlay (Fades in on hover) */}
+                        <div className="event-card-overlay" />
+
+                        {/* Top Header Text (Drops down from top -40px on hover) */}
+                        <div className="event-card-header">
+                          <span className="event-card-category">{evt.category}</span>
+                          <h3 className="event-card-title">{evt.title}</h3>
+                          <p className="event-card-date">
+                            <Calendar size={14} /> {evt.date}
+                          </p>
+                        </div>
+
+                        {/* Bottom Footer Button (Slides up from bottom +40px on hover) */}
+                        <div className="event-card-footer">
+                          <button
+                            className={`event-card-btn ${isRegistered ? "registered" : ""}`}
+                            onClick={(e) => openEventModal(evt, e)}
+                          >
+                            {isRegistered ? "Inscrit ✓" : "S'inscrire à l'événement"}
+                            <ArrowRight size={16} />
+                          </button>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Real-time Scroll Progress Bar at Bottom Right of Section */}
+              <div className="events-progress-bar-container">
+                <div className="events-progress-bar-track">
+                  <div className="events-progress-bar-fill"></div>
                 </div>
               </div>
             </div>
-
-            {/* Cards Layer Gliding Over Text Area */}
-            <div className="events-cards-viewport">
-              <div className="events-cards-track">
-                {eventsData.map((evt) => {
-                  const isRegistered = registeredEvents.includes(evt.id)
-                  return (
-                    <div
-                      key={evt.id}
-                      className="event-card"
-                      onClick={(e) => openEventModal(evt, e)}
-                    >
-                      <img src={evt.image} alt={evt.title} className="event-card-img" />
-
-                      {/* Dark Translucent Gradient Overlay (Fades in on hover) */}
-                      <div className="event-card-overlay" />
-
-                      {/* Top Header Text (Drops down from top -40px on hover) */}
-                      <div className="event-card-header">
-                        <span className="event-card-category">{evt.category}</span>
-                        <h3 className="event-card-title">{evt.title}</h3>
-                        <p className="event-card-date">
-                          <Calendar size={14} /> {evt.date}
-                        </p>
-                      </div>
-
-                      {/* Bottom Footer Button (Slides up from bottom +40px on hover) */}
-                      <div className="event-card-footer">
-                        <button
-                          className={`event-card-btn ${isRegistered ? "registered" : ""}`}
-                          onClick={(e) => openEventModal(evt, e)}
-                        >
-                          {isRegistered ? "Inscrit ✓" : "S'inscrire à l'événement"}
-                          <ArrowRight size={16} />
-                        </button>
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-
-            {/* Real-time Scroll Progress Bar at Bottom Right of Section */}
-            <div className="events-progress-bar-container">
-              <div className="events-progress-bar-track">
-                <div className="events-progress-bar-fill"></div>
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* Why Choose Atelier Section (Reverse Pinned Horizontal Scroll: Left to Right, Text on Right) */}
         <section id="excellence-sur-mesure" className="why-choose-section">
@@ -5997,19 +6380,19 @@ export default function Home() {
           </div>
         </section>
 
-        {/* SECTION 2: PARCOURS DE CRÉATION & EXPÉRIENCE ATELIER — "DE L'ESQUISSE À LA ROBE RÊVÉE" */}
+        {/* SECTION 2: PARCOURS DE CRÉATION & EXPÉRIENCE — "À QUOI S'ATTENDRE ? DE LA CONSULTATION À L'APRÈS-LIVRAISON" */}
         <section id="parcours-atelier" className="flagship-studios-section">
           <div className="flagship-studios-container">
             {/* Editorial Section Header */}
             <div className="flagship-header-bar">
               <div className="flagship-header-left flagship-reveal-header">
                 <div className="lookbook-kicker-row">
-                  <span className="lookbook-kicker-num">INDEX 06</span>
+                  <span className="lookbook-kicker-label">PARCOURS DE CRÉATION &amp; EXPÉRIENCE</span>
                   <span className="lookbook-kicker-line" />
-                  <span className="lookbook-kicker-label">PARCOURS DE CRÉATION &amp; EXPÉRIENCE ATELIER</span>
                 </div>
                 <h2 className="flagship-main-title">
-                  De l'Esquisse <span className="lookbook-serif-italic">à la Robe Rêvée.</span>
+                  À quoi s&apos;attendre ?{" "}
+                  <span className="lookbook-serif-italic">De la consultation à l&apos;après-livraison.</span>
                 </h2>
               </div>
 
@@ -6248,16 +6631,19 @@ export default function Home() {
                     </div>
                   </a>
 
-                  <div className="contact-coord-card">
+                  <a
+                    href="mailto:maisonincandescence@gmail.com"
+                    className="contact-coord-card contact-coord-link"
+                  >
                     <div className="contact-coord-icon">
                       <FontAwesomeIcon icon={faEnvelope} />
                     </div>
                     <div className="contact-coord-text">
                       <span className="contact-coord-label">CORRESPONDANCE DIRECTE</span>
-                      <strong className="contact-coord-val">atelier@maisonsoiecouture.com</strong>
+                      <strong className="contact-coord-val">maisonincandescence@gmail.com</strong>
                       <span className="contact-coord-sub">Réponse dédiée de la Première d'Atelier sous 24h</span>
                     </div>
-                  </div>
+                  </a>
 
                   <div className="contact-coord-card">
                     <div className="contact-coord-icon">
@@ -6268,6 +6654,94 @@ export default function Home() {
                       <strong className="contact-coord-val">Mardi au Samedi · 10:00 — 19:30</strong>
                       <span className="contact-coord-sub">Séances individuelles d'1h30 sur rendez-vous</span>
                     </div>
+                  </div>
+
+                  {/* Réseaux Sociaux de la Maison sous Salon Privé & Cabine d'Essayage */}
+                  <div className="contact-socials-bar" aria-label="Réseaux sociaux Maison Incandescence">
+                    <span className="contact-socials-label">SUIVRE LA MAISON</span>
+                    <div className="contact-socials-icons">
+                      <a
+                        href="https://www.facebook.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="contact-social-btn"
+                        aria-label="Facebook Maison Incandescence"
+                        title="Facebook"
+                      >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+                          <path d="M13.5 21v-7.5h2.5l.4-3h-2.9V8.6c0-.87.24-1.46 1.5-1.46h1.6V4.45c-.28-.04-1.23-.12-2.34-.12-2.32 0-3.9 1.41-3.9 4.01v2.16H7.8v3h2.56V21h3.14z" />
+                        </svg>
+                      </a>
+                      <a
+                        href="https://www.instagram.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="contact-social-btn"
+                        aria-label="Instagram Maison Incandescence"
+                        title="Instagram"
+                      >
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                          <circle cx="12" cy="12" r="4" />
+                          <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                        </svg>
+                      </a>
+                      <a
+                        href="https://x.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="contact-social-btn"
+                        aria-label="X (Twitter) Maison Incandescence"
+                        title="X (Twitter)"
+                      >
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                        </svg>
+                      </a>
+                      <a
+                        href="https://www.tiktok.com"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="contact-social-btn"
+                        aria-label="TikTok Maison Incandescence"
+                        title="TikTok"
+                      >
+                        <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
+                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V9.01a6.32 6.32 0 0 0-.79-.05 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.69a8.18 8.18 0 0 0 4.78 1.52V6.76a4.85 4.85 0 0 1-1.01-.07z" />
+                        </svg>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Badge Signature Central — Sceau & filigrane Haute Couture très sobre */}
+              <div className="contact-spine-badge contact-reveal" aria-hidden="true">
+                <div className="contact-spine-frame" />
+                <div className="contact-spine-inner">
+                  <div className="contact-spine-head">
+                    <span className="contact-spine-top-ico">
+                      <FontAwesomeIcon icon={faScissors} />
+                    </span>
+                    <span className="contact-spine-micro">ATELIER PRIVÉ</span>
+                  </div>
+
+                  <span className="contact-spine-seam" />
+
+                  <div className="contact-spine-crest">
+                    <div className="contact-spine-seal">
+                      <span className="contact-spine-seal-ring" />
+                      <span className="contact-spine-monogram">MI</span>
+                    </div>
+                    <span className="contact-spine-mood">{CAROUSEL_SHOES[k].name}</span>
+                    <span className="contact-spine-dot" />
+                  </div>
+
+                  <span className="contact-spine-seam contact-spine-seam-bottom" />
+
+                  <div className="contact-spine-foot">
+                    <span className="contact-spine-pill">Sur-Mesure</span>
+                    <span className="contact-spine-micro-muted">100% Fait Main</span>
                   </div>
                 </div>
               </div>
@@ -6681,9 +7155,13 @@ export default function Home() {
           <div className="footer-brand-col">
             <div className="footer-brand-logo">
               <div className="footer-logo-square">
-                <Sparkles size={17} />
+                <img
+                  src="/logo-maison-incandescence.png"
+                  alt="Logo Maison Incandescence"
+                  className="home-logo-img"
+                />
               </div>
-              <span className="footer-brand-name">Maison Soie &amp; Couture</span>
+              <span className="footer-brand-name">Maison Incandescence</span>
             </div>
             <p className="footer-brand-desc">
               Maison de confection dédiée aux robes de mariée, silhouettes de gala et pièces de cérémonie façonnées à la main avec les plus nobles soieries de Côme, dentelles de Calais et lins peignés.
@@ -6704,7 +7182,12 @@ export default function Home() {
               </li>
               <li>
                 <button type="button" onClick={() => scrollToSection("catalogue-creations")}>
-                  Catalogue &amp; Pièces Phares
+                  Aperçu des 4 Pièces Phares
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={goToCatalogPage}>
+                  Grand Catalogue Complet (32 Pièces)
                 </button>
               </li>
               <li>
@@ -6724,11 +7207,13 @@ export default function Home() {
           <div className="footer-nav-col">
             <h4 className="footer-col-title">SAVOIR-FAIRE &amp; SALONS</h4>
             <ul className="footer-links-list">
-              <li>
-                <button type="button" onClick={() => scrollToSection("salons-prives")}>
-                  Salons Privés &amp; Défilés
-                </button>
-              </li>
+              {showEventsSection && (
+                <li>
+                  <button type="button" onClick={() => scrollToSection("salons-prives")}>
+                    Salons Privés &amp; Défilés
+                  </button>
+                </li>
+              )}
               <li>
                 <button type="button" onClick={() => scrollToSection("excellence-sur-mesure")}>
                   L'Excellence du Sur-Mesure
@@ -6736,7 +7221,7 @@ export default function Home() {
               </li>
               <li>
                 <button type="button" onClick={() => scrollToSection("parcours-atelier")}>
-                  De l'Esquisse à la Robe Rêvée
+                  À quoi s&apos;attendre ? Consultation &amp; suivi
                 </button>
               </li>
               <li>
@@ -6764,7 +7249,9 @@ export default function Home() {
                 </div>
                 <div className="footer-contact-line">
                   <FontAwesomeIcon icon={faEnvelope} className="footer-contact-ic" />
-                  <span>atelier@maisonsoiecouture.com</span>
+                  <a href="mailto:maisonincandescence@gmail.com" className="footer-contact-link">
+                    maisonincandescence@gmail.com
+                  </a>
                 </div>
                 <div className="footer-contact-line">
                   <FontAwesomeIcon icon={faClock} className="footer-contact-ic" />
@@ -6781,7 +7268,7 @@ export default function Home() {
         {/* Bottom Copyright Bar */}
         <div className="footer-bottom-bar">
           <div className="footer-copyright">
-            © 2026 Maison Soie &amp; Couture · Tous droits réservés · Haute Couture &amp; Sur-Mesure Artisanal.
+            © 2026 Maison Incandescence · Tous droits réservés · Atelier de Couture à Yaoundé, Cameroun.
           </div>
           <div className="footer-bottom-tags">
             <span className="footer-bottom-tag">100% FAIT MAIN</span>
@@ -6996,6 +7483,7 @@ export default function Home() {
                         }, 360)
                       }}
                     >
+                      <ShoppingBag size={15} style={{ marginRight: "6px", verticalAlign: "middle", flexShrink: 0 }} />
                       <span>Ajouter à ma sélection • {selectedProduct.price}</span>
                     </button>
 
@@ -7010,7 +7498,7 @@ export default function Home() {
                         )
                       }}
                     >
-                      <Calendar size={16} />
+                      <Calendar size={15} style={{ flexShrink: 0 }} />
                       <span>
                         {isFittingBooked ? "Essayage Privé Réservé ✓" : "Réserver un Essayage"}
                       </span>

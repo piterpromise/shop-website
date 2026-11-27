@@ -19,7 +19,8 @@
 	--v: var(--k);
 	--abs-v: abs(var(--v) - var(--p));
 	--prg: calc(var(--abs-v)/(1 - var(--end) + var(--end)*(var(--n) - 1)));
-	grid-gap: 0.5em;
+	grid-gap: 0.35rem;
+	row-gap: 0.35rem;
 	grid-template:
 		340px
 		/* Row 1: Image stack */
@@ -28,7 +29,7 @@
 		max-content
 		/* Row 3: Dots */
 		max-content / 1fr;
-	/* Row 4: Description */
+	/* Row 4: Story Button & GSAP Drawer */
 	place-self: center;
 	color: #ffffff;
 	font: 1em poppins, sans-serif;
@@ -60,7 +61,7 @@
 	--abs-mov: abs(var(--val-mov));
 	--not-mov: min(1, var(--abs-mov));
 	--mov: calc(1 - var(--not-mov));
-	grid-area: 1/ 1/ -1/ -1;
+	grid-area: 1/ 1/ 4/ -1;
 	grid-template: subgrid/ subgrid;
 	display: grid;
 	z-index: mod(calc(var(--n) - 1 + var(--i) - var(--k)), var(--n));
@@ -91,18 +92,8 @@
 	letter-spacing: 0.02em;
 	color: #d8c8b8;
 	margin-top: 12rem;
-	line-height: 1.1;
-}
-
-.carousel-section em {
-	grid-area: 4/ 1;
-	font-family: var(--font-wedding-serif, 'Cormorant Garamond', serif);
-	font-style: normal;
-	font-size: 1.05rem;
-	font-weight: 600;
-	letter-spacing: 0.22em;
-	text-transform: uppercase;
-	color: rgba(216, 200, 184, 0.85);
+	margin-bottom: 0;
+	line-height: 1.05;
 }
 
 .carousel-section img {
@@ -126,7 +117,7 @@
 	justify-content: center;
 	align-items: center;
 	z-index: calc((1 - min(1, var(--abs-p)))*var(--n) + 10);
-	margin: 1rem 0 0.5rem 0;
+	margin: 0.15rem 0 0.45rem 0;
 }
 
 .carousel-dot-btn {
@@ -175,6 +166,150 @@
 	transform: scale(0.92);
 }
 
+/* Bouton & Popup Flottant pour l'histoire de la tenue sous les photos (Style Popover Témoignages) */
+.carousel-story-trigger-wrap {
+	grid-area: 4 / 1;
+	z-index: 100;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 100%;
+	margin-top: 0.35rem;
+	position: relative; /* Point d'ancrage du popup absolu */
+}
+
+.carousel-story-toggle-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	padding: 0.48rem 1.25rem;
+	border-radius: 9999px;
+	background-color: rgba(216, 200, 184, 0.14);
+	border: 1px solid rgba(216, 200, 184, 0.38);
+	color: #f4ece1;
+	font-family: 'Quicksand', sans-serif;
+	font-size: 0.78rem;
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+	position: relative;
+	z-index: 42;
+	transition:
+		background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+		color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+		border-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+		transform 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+		box-shadow 0.3s ease;
+}
+
+.carousel-story-toggle-btn:hover,
+.carousel-story-toggle-btn.active {
+	background-color: #d8c8b8;
+	color: #181512;
+	border-color: #d8c8b8;
+	transform: translateY(-1px);
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.story-btn-sparkle {
+	flex-shrink: 0;
+	transition: transform 0.35s ease;
+}
+
+.carousel-story-toggle-btn:hover .story-btn-sparkle,
+.carousel-story-toggle-btn.active .story-btn-sparkle {
+	transform: rotate(18deg) scale(1.1);
+}
+
+/* POPUP FLOTTANT (STYLE POPOVER TÉMOIGNAGE) - N'ÉTIRE JAMAIS LA SECTION HERO */
+.carousel-story-popover-card {
+	position: absolute;
+	top: calc(100% + 14px);
+	left: 50%;
+	transform: translateX(-50%);
+	width: min(92vw, 440px);
+	background-color: #24201a;
+	color: #f6f2ed;
+	padding: 1.15rem 1.35rem;
+	border-radius: 1.35rem;
+	box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75), 0 10px 25px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(216, 200, 184, 0.32);
+	border: 1px solid rgba(216, 200, 184, 0.32);
+	z-index: 9999 !important;
+	pointer-events: auto;
+	backdrop-filter: blur(20px);
+	-webkit-backdrop-filter: blur(20px);
+	text-align: left;
+	will-change: transform, opacity;
+}
+
+/* Flèche du popover orientée vers le bouton au-dessus (comme les avis témoignages) */
+.carousel-story-popover-arrow {
+	position: absolute;
+	top: -9px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 0;
+	height: 0;
+	border-left: 9px solid transparent;
+	border-right: 9px solid transparent;
+	border-bottom: 9px solid #24201a;
+}
+
+.carousel-story-popover-inner {
+	width: 100%;
+}
+
+.carousel-story-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.55rem;
+	padding-bottom: 0.45rem;
+	border-bottom: 1px solid rgba(216, 200, 184, 0.18);
+}
+
+.carousel-story-kicker {
+	font-family: 'Quicksand', sans-serif;
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #d8c8b8;
+}
+
+.carousel-story-close-btn {
+	width: 24px;
+	height: 24px;
+	border-radius: 50%;
+	border: 1px solid rgba(216, 200, 184, 0.28);
+	background: rgba(216, 200, 184, 0.1);
+	color: #f4ece1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	padding: 0;
+	flex-shrink: 0;
+	transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s ease;
+}
+
+.carousel-story-close-btn:hover {
+	background-color: #d8c8b8;
+	color: #181512;
+	transform: scale(1.08);
+}
+
+.carousel-story-body {
+	font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+	font-size: 0.94rem;
+	font-weight: 500;
+	line-height: 1.62;
+	color: rgba(246, 242, 237, 0.94);
+	margin: 0;
+}
+
 @media (max-width: 1180px) and (min-width: 769px) {
 	.carousel-section {
 		grid-template:
@@ -182,7 +317,8 @@
 			max-content
 			max-content
 			max-content / 1fr;
-		grid-gap: 0.9rem;
+		grid-gap: 0.45rem;
+		row-gap: 0.4rem;
 	}
 
 	.carousel-section img {
@@ -191,6 +327,7 @@
 
 	.carousel-section h2 {
 		font-size: clamp(2.05rem, 3.6vw, 3.1rem);
+		margin-bottom: 0;
 	}
 }
 
@@ -201,7 +338,8 @@
 			max-content
 			max-content
 			max-content / 1fr;
-		grid-gap: 0.95rem;
+		grid-gap: 0.45rem;
+		row-gap: 0.35rem;
 		max-width: 100%;
 		margin-top: 0.5rem;
 		padding-top: 0.25rem;
@@ -221,14 +359,8 @@
 		margin-bottom: 0;
 	}
 
-	.carousel-section em {
-		font-size: 0.84rem;
-		letter-spacing: 0.16em;
-		margin-top: 0.12rem;
-	}
-
 	.carousel-dots-container {
 		gap: 0.55rem;
-		margin: 0.35rem 0;
+		margin: 0.15rem 0 0.35rem 0;
 	}
 }

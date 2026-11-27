@@ -1,0 +1,360 @@
+/* =====================================================================
+   MAISON INCANDESCENCE — SYSTEME UNIFIE EFFECT-21 (INPUT & TEXTAREA)
+   ---------------------------------------------------------------------
+   Animation séquentielle de contouring dans le sens inverse des aiguilles
+   d'une montre (1 trait unique qui parcourt les 4 côtés) :
+     1. GAUCHE : Haut vers Bas      (0.0s -> 0.2s)
+     2. BAS    : Gauche vers Droite (0.2s -> 0.4s)
+     3. DROITE : Bas vers Haut      (0.4s -> 0.6s)
+     4. HAUT   : Droite vers Gauche (0.6s -> 0.8s)
+   ===================================================================== */
+
+:root {
+  --effect-21-accent: #74634f;
+  --effect-21-border-base: rgba(116, 99, 79, 0.32);
+  --effect-21-bg: transparent;
+  --effect-21-text: #1c1915;
+  --effect-21-label: #7c7062;
+  --effect-21-icon: #74634f;
+}
+
+[data-theme="dark"] {
+  --effect-21-accent: #d8c8b8;
+  --effect-21-border-base: rgba(216, 200, 184, 0.28);
+  --effect-21-bg: rgba(216, 200, 184, 0.03);
+  --effect-21-text: #f6f2ed;
+  --effect-21-label: #a89a8a;
+  --effect-21-icon: #d8c8b8;
+}
+
+/* Conteneur global du champ */
+.effect-21-wrap,
+.input-effect-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+.effect-21-wrap.is-textarea,
+.input-effect-wrap.textarea-effect-wrap {
+  align-items: flex-start;
+}
+
+/* Icône du champ */
+.effect-21-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--effect-21-icon);
+  pointer-events: none;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.effect-21-wrap.is-textarea .effect-21-icon,
+.input-effect-wrap.textarea-effect-wrap .effect-21-icon {
+  top: 15px;
+  transform: none;
+}
+
+.effect-21-wrap:focus-within .effect-21-icon,
+.input-effect-wrap:focus-within .effect-21-icon {
+  color: var(--effect-21-accent);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.effect-21-wrap.is-textarea:focus-within .effect-21-icon,
+.input-effect-wrap.textarea-effect-wrap:focus-within .effect-21-icon {
+  transform: scale(1.08);
+}
+
+/* Zone d'effet interne */
+.effect-21-box,
+.input-effect {
+  position: relative;
+  width: 100%;
+}
+
+/* Input & Textarea */
+.effect-21 {
+  display: block;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--effect-21-bg);
+  color: var(--effect-21-text);
+  border: 1px solid var(--effect-21-border-base);
+  border-radius: 0 !important;
+  font-family: 'Poppins', 'Quicksand', -apple-system, sans-serif;
+  font-size: 0.88rem;
+  line-height: 22px;
+  padding: 12px 14px 12px 42px;
+  outline: none;
+  box-shadow: none !important;
+  transition: border-color 0.4s ease, color 0.3s ease, background-color 0.3s ease;
+}
+
+.effect-21.effect-21-no-icon {
+  padding-left: 14px;
+}
+
+.effect-21-textarea {
+  min-height: 86px;
+  resize: vertical;
+  line-height: 1.5;
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+/* Badge pays / code téléphone */
+.effect-21.has-country-tag {
+  padding-right: 92px;
+}
+
+/* Élément droit (ex: bouton effacer ou action) */
+.effect-21-right-element {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------------
+   LES 4 BORDURES ANIMEES (FOCUS-BORDER)
+   ---------------------------------------------------------------------
+   focus-border i:before = GAUCHE (Haut -> Bas)
+   focus-border:after    = BAS    (Gauche -> Droite)
+   focus-border i:after  = DROITE (Bas -> Haut)
+   focus-border:before   = HAUT   (Droite -> Gauche)
+   --------------------------------------------------------------------- */
+.focus-border,
+.focus-border i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: block;
+}
+
+/* 1. GAUCHE (i:before) */
+.focus-border i:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 0;
+  background-color: var(--effect-21-accent);
+  transition: height 0.2s ease 0.6s; /* retour unfocus */
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 2. BAS (focus-border:after) */
+.focus-border:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--effect-21-accent);
+  transition: width 0.2s ease 0.4s; /* retour unfocus */
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 3. DROITE (i:after) */
+.focus-border i:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 2px;
+  height: 0;
+  background-color: var(--effect-21-accent);
+  transition: height 0.2s ease 0.2s; /* retour unfocus */
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* 4. HAUT (focus-border:before) */
+.focus-border:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--effect-21-accent);
+  transition: width 0.2s ease 0s; /* retour unfocus */
+  pointer-events: none;
+  z-index: 5;
+}
+
+/* ---------------------------------------------------------------------
+   ANIMATION AU FOCUS OU QUAND LE CHAMP CONTIENT DU TEXTE (HAS-CONTENT)
+   Ordre séquentiel strict sans chevauchement :
+     0.0s -> 0.2s : GAUCHE
+     0.2s -> 0.4s : BAS
+     0.4s -> 0.6s : DROITE
+     0.6s -> 0.8s : HAUT
+   --------------------------------------------------------------------- */
+
+/* 1. GAUCHE */
+.effect-21:focus ~ .focus-border i:before,
+.has-content.effect-21 ~ .focus-border i:before {
+  height: 100%;
+  transition: height 0.2s ease 0s;
+}
+
+/* 2. BAS */
+.effect-21:focus ~ .focus-border:after,
+.has-content.effect-21 ~ .focus-border:after {
+  width: 100%;
+  transition: width 0.2s ease 0.2s;
+}
+
+/* 3. DROITE */
+.effect-21:focus ~ .focus-border i:after,
+.has-content.effect-21 ~ .focus-border i:after {
+  height: 100%;
+  transition: height 0.2s ease 0.4s;
+}
+
+/* 4. HAUT */
+.effect-21:focus ~ .focus-border:before,
+.has-content.effect-21 ~ .focus-border:before {
+  width: 100%;
+  transition: width 0.2s ease 0.6s;
+}
+
+/* ---------------------------------------------------------------------
+   LABEL FLOTTANT
+   - Repos : centré verticalement, aligné à 42px (après l'icône)
+   - Flottant : posé au-dessus de la bordure supérieure (top: -20px, left: 0)
+   --------------------------------------------------------------------- */
+.effect-21 ~ label {
+  position: absolute;
+  left: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--effect-21-label);
+  font-size: 0.84rem;
+  font-weight: 500;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 4;
+  line-height: 1;
+  transition:
+    top 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    left 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    font-size 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease;
+}
+
+.effect-21.effect-21-no-icon ~ label {
+  left: 14px;
+}
+
+/* Repos pour textarea (SEULEMENT quand non focalisé et sans texte) */
+.effect-21-wrap.is-textarea:not(:focus-within) .effect-21:not(.has-content):not(:focus) ~ label,
+.input-effect-wrap.textarea-effect-wrap:not(:focus-within) .effect-21:not(.has-content):not(:focus) ~ label {
+  top: 18px;
+  transform: none;
+}
+
+/* Flottant pour TOUS les inputs et textareas quand focalisé ou rempli */
+.effect-21:focus ~ label,
+.has-content.effect-21 ~ label,
+.effect-21-wrap.is-textarea .effect-21:focus ~ label,
+.effect-21-wrap.is-textarea .has-content.effect-21 ~ label,
+.input-effect-wrap.textarea-effect-wrap .effect-21:focus ~ label,
+.input-effect-wrap.textarea-effect-wrap .has-content.effect-21 ~ label {
+  top: -20px !important;
+  left: 0 !important;
+  transform: translateY(0) !important;
+  background: transparent;
+  padding: 0;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--effect-21-accent) !important;
+  max-width: 100%;
+}
+
+/* ---------------------------------------------------------------------
+   VARIANTES DE THEME
+   --------------------------------------------------------------------- */
+
+/* Variante Dashboard Atelier */
+.effect-21-dashboard,
+.cd-field .effect-21-box,
+.cd-modal-overlay .effect-21-box,
+.cd-root .effect-21-box {
+  --effect-21-accent: #74634f;
+  --effect-21-border-base: rgba(116, 99, 79, 0.32);
+  --effect-21-label: #8c8275;
+}
+
+/* Variante Hero Adaptative */
+.effect-21-hero,
+.contact-form-card,
+.contact-form-card .input-effect-wrap,
+.contact-form-card .effect-21-wrap {
+  --effect-21-accent: var(--hero-accent-light, #f4ece1);
+  --effect-21-border-base: color-mix(in srgb, var(--hero-accent-glow, #d8c8b8) 32%, transparent);
+  --effect-21-bg: color-mix(in srgb, var(--hero-accent-light, #f4ece1) 5%, transparent);
+  --effect-21-text: var(--hero-accent-light, #f4ece1);
+  --effect-21-label: color-mix(in srgb, var(--hero-accent-glow, #d8c8b8) 84%, transparent);
+  --effect-21-icon: var(--hero-accent-glow, #d8c8b8);
+}
+
+/* Variante Page de Paiement & Dossier Panier */
+.effect-21-payment,
+.cart-dedicated-page .effect-21-wrap,
+.couture-cart-modal-shell .effect-21-wrap {
+  --effect-21-accent: #1c1915;
+  --effect-21-border-base: rgba(116, 99, 79, 0.35);
+  --effect-21-bg: transparent;
+  --effect-21-text: #1c1915;
+  --effect-21-label: #7c7062;
+  --effect-21-icon: #74634f;
+}
+
+[data-theme="dark"] .cart-dedicated-page .effect-21-wrap,
+[data-theme="dark"] .couture-cart-modal-shell .effect-21-wrap {
+  --effect-21-accent: #d8c8b8;
+  --effect-21-border-base: rgba(216, 200, 184, 0.3);
+  --effect-21-bg: transparent;
+  --effect-21-text: #f6f2ed;
+  --effect-21-label: #a89a8a;
+  --effect-21-icon: #d8c8b8;
+}
+
+/* Hauteur augmentée de +20px (de 46px à 66px) exclusivement pour les 4 champs coordonnées client de la commande/panier */
+.cart-form-two-cols .effect-21 {
+  height: 55px !important;
+  min-height: 55px !important;
+  padding-top: 18px !important;
+  padding-bottom: 18px !important;
+  padding-left: 42px !important;
+  line-height: 28px !important;
+  font-size: 0.94rem !important;
+}
+
+.cart-form-two-cols .effect-21-wrap,
+.cart-form-two-cols .input-effect-wrap {
+  min-height: 66px;
+}

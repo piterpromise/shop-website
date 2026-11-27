@@ -3,7 +3,10 @@ import ReactDOM from "react-dom/client"
 import { BrowserRouter, Routes, Route } from "react-router-dom"
 import Onboarding from "./pages/Onboarding.tsx"
 import Home from "./pages/Home.tsx"
+import Catalog from "./pages/Catalog.tsx"
+import CartOrderPage from "./pages/CartOrderPage.tsx"
 import Auth from "./pages/Auth.tsx"
+import DashboardPage from "./pages/Dashboard/DashboardPage.tsx"
 import "./index.css"
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
@@ -12,7 +15,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
       <Routes>
         <Route path="/" element={<Onboarding />} />
         <Route path="/home" element={<Home />} />
+        <Route path="/catalogue" element={<Catalog />} />
+        <Route path="/catalog" element={<Catalog />} />
+        <Route path="/panier" element={<CartOrderPage />} />
+        <Route path="/cart" element={<CartOrderPage />} />
         <Route path="/auth" element={<Auth />} />
+        <Route path="/dashboard" element={<DashboardPage />} />
+        <Route path="/dashboard/*" element={<DashboardPage />} />
         <Route path="*" element={<div style={{color: 'red', fontSize: '24px', padding: '20px'}}>404 Not Found. Current path is: {window.location.pathname}</div>} />
       </Routes>
     </BrowserRouter>

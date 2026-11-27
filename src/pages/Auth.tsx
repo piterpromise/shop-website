@@ -410,7 +410,7 @@ export default function Auth() {
                     <div className="auth-toggle-text">
                       <span className="auth-toggle-title">Accept Terms &amp; Privacy Policy</span>
                       <span className="auth-toggle-sub">
-                        Agree to Maison Soie &amp; Couture member guidelines &amp; data protection
+                        Agree to Maison Incandescence member guidelines &amp; data protection
                       </span>
                     </div>
                     <span className={`auth-switch-track ${acceptedTerms ? "active" : ""}`}>

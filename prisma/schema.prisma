@@ -1,0 +1,239 @@
+// Prisma Schema for Maison Soie & Couture (Haute Couture Sur-Mesure)
+// Database: PostgreSQL with optimized B-tree indexes & relational integrity
+// Cache Layer: Redis read-through and write-invalidation
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  STYLIST
+  ARTISAN
+  CLIENT
+}
+
+enum CreationCategory {
+  MARIEE
+  GALA
+  CEREMONIE
+  CORSETERIE
+}
+
+enum AppointmentType {
+  ESSAYAGE_MARIEE
+  CONSULTATION_STYLE
+  PRISE_MESURES
+  RETOUCHE_FINALE
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum ConfectionStep {
+  ESQUISSE
+  MESURES
+  COUPE_MOULAGE
+  PERLAGE
+  ESSAYAGE_FINAL
+  LIVRAISON
+}
+
+enum OrderStatus {
+  IN_PROGRESS
+  AWAITING_FITTING
+  READY
+  DELIVERED
+  CANCELLED
+}
+
+// ----------------------------------------------------------------------
+// User Model (Membres de l'atelier, stylistes, clientes VIP)
+// ----------------------------------------------------------------------
+model User {
+  id           String        @id @default(cuid())
+  email        String        @unique
+  passwordHash String
+  name         String
+  role         Role          @default(CLIENT)
+  phone        String?
+  avatar       String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  // Relations
+  appointments Appointment[]
+  customOrders CustomOrder[]
+  inquiries    ConciergeMessage[]
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+  @@map("users")
+}
+
+// ----------------------------------------------------------------------
+// Creation Model (Catalogue des pièces d'exception Haute Couture)
+// Cached in Redis: "couture:creations:all", "couture:creations:cat:*"
+// ----------------------------------------------------------------------
+model Creation {
+  id           String           @id @default(cuid())
+  title        String
+  slug         String           @unique
+  category     CreationCategory
+  price        Decimal          @db.Decimal(10, 2)
+  description  String           @db.Text
+  fabricDetails String          // ex: "Dentelle de Calais, Organza de Soie, Tulle vaporeux"
+  hoursOfWork  Int              @default(120)
+  imageUrl     String
+  gallery      String[]         @default([])
+  isFeatured   Boolean          @default(false)
+  isAvailable  Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  // Relations
+  customOrders CustomOrder[]
+
+  @@index([category])
+  @@index([isFeatured])
+  @@index([isAvailable])
+  @@index([createdAt])
+  @@map("creations")
+}
+
+// ----------------------------------------------------------------------
+// Appointment Model (Séances d'essayage privé & Salons boudoir)
+// Cached in Redis: "couture:appointments:date:*"
+// ----------------------------------------------------------------------
+model Appointment {
+  id            String            @id @default(cuid())
+  clientName    String
+  clientEmail   String
+  clientPhone   String?
+  date          DateTime          @db.Date
+  startTime     String            // Format "10:30"
+  endTime       String?           // Format "12:00"
+  serviceType   AppointmentType   @default(ESSAYAGE_MARIEE)
+  salonLocation String            @default("Salon Privé Vendôme, Paris")
+  stylistName   String?           // ex: "Éléonore de Valois"
+  notes         String?           @db.Text
+  status        AppointmentStatus @default(CONFIRMED)
+  
+  userId        String?
+  user          User?             @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([date])
+  @@index([status])
+  @@index([clientEmail])
+  @@index([userId])
+  @@map("appointments")
+}
+
+// ----------------------------------------------------------------------
+// CustomOrder Model (Commandes et confection sur-mesure)
+// ----------------------------------------------------------------------
+model CustomOrder {
+  id            String         @id @default(cuid())
+  orderNumber   String         @unique // ex: "CMD-2026-042"
+  clientName    String
+  clientEmail   String
+  clientPhone   String?
+  creationTitle String
+  creationId    String?
+  creation      Creation?      @relation(fields: [creationId], references: [id], onDelete: SetNull)
+  totalPrice    Decimal        @db.Decimal(10, 2)
+  depositPaid   Decimal        @default(0) @db.Decimal(10, 2)
+  currentStep   ConfectionStep @default(ESQUISSE)
+  measurements  Json?          // { tourPoitrine, tourTaille, tourHanches, stature, dos }
+  targetDate    DateTime?
+  notes         String?        @db.Text
+  status        OrderStatus    @default(IN_PROGRESS)
+
+  userId        String?
+  user          User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([orderNumber])
+  @@index([status])
+  @@index([currentStep])
+  @@index([clientEmail])
+  @@map("custom_orders")
+}
+
+// ----------------------------------------------------------------------
+// ConciergeMessage Model (Messages reçus de la conciergerie privée)
+// ----------------------------------------------------------------------
+model ConciergeMessage {
+  id               String    @id @default(cuid())
+  firstName        String
+  lastName         String
+  email            String
+  phone            String?
+  eventDate        DateTime?
+  creationInterest String?
+  message          String    @db.Text
+  read             Boolean   @default(false)
+  replied          Boolean   @default(false)
+
+  userId           String?
+  user             User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([read])
+  @@index([createdAt])
+  @@index([email])
+  @@map("concierge_messages")
+}
+
+// ----------------------------------------------------------------------
+// Testimonial Model (Témoignages & avis vérifiés de clientes mariées)
+// ----------------------------------------------------------------------
+model Testimonial {
+  id          String   @id @default(cuid())
+  clientName  String
+  title       String   // ex: "Mariée · Collection Céleste"
+  content     String   @db.Text
+  rating      Int      @default(5)
+  dressModel  String   // ex: "Robe Princesse Éternité"
+  avatarUrl   String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isPublished])
+  @@index([rating])
+  @@map("testimonials")
+}
+
+// ----------------------------------------------------------------------
+// AuditLog Model (Traçabilité des modifications & sécurité)
+// ----------------------------------------------------------------------
+model AuditLog {
+  id          String   @id @default(cuid())
+  action      String   // "CREATE", "UPDATE", "DELETE", "STATUS_CHANGE"
+  entity      String   // "Creation", "Appointment", "CustomOrder"
+  entityId    String?
+  performedBy String   // user email / id
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

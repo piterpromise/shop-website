@@ -1,0 +1,254 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { CalendarDays, ChevronRight, Euro, Gem, Hash, Mail, Pencil, Plus, Scissors, Search, Trash2, User, Wallet, Workflow } from "lucide-react";
+import { Chips, Confirm, Empty, Field20, Field21, Modal, PageHead, Select21, cx } from "../ui";
+import { STATUS_LABEL, STEPS, STEP_LABEL, daysUntil, euro, fmtDay, isoDay, uid, useDash, type Order, type OrderStatus, type Step } from "../store";
+
+type Filter = "ALL" | OrderStatus;
+
+export default function Orders() {
+  const { data, update, intent, clearIntent, notify, privateMode } = useDash();
+  const money = (n: number) => (privateMode ? "•••" : `${euro(n)} €`);
+  const [filter, setFilter] = useState<Filter>("ALL");
+  const [query, setQuery] = useState("");
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<Order | null>(null);
+  const [toDelete, setToDelete] = useState<Order | null>(null);
+
+  const nextRef = () => {
+    const max = data.orders.reduce((m, o) => Math.max(m, Number(o.ref.split("-").pop()) || 0), 100);
+    return `CMD-${new Date().getFullYear()}-${max + 1}`;
+  };
+  const blank = (): Omit<Order, "id"> => {
+    const d = new Date();
+    d.setDate(d.getDate() + 60);
+    return { ref: nextRef(), client: "", email: "", creation: data.creations[0]?.title ?? "", total: data.creations[0]?.price ?? 0, deposit: 0, step: "ESQUISSE", status: "EN_CONFECTION", dueDate: isoDay(d), notes: "" };
+  };
+  const [form, setForm] = useState(blank);
+  const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
+
+  const openCreate = () => {
+    setEditing(null);
+    setForm(blank());
+    setOpen(true);
+  };
+  const openEdit = (o: Order) => {
+    setEditing(o);
+    const { id: _id, ...rest } = o;
+    setForm(rest);
+    setOpen(true);
+  };
+
+  useEffect(() => {
+    if (!intent) return;
+    if (intent === "create") openCreate();
+    else if (intent.startsWith("search:")) setQuery(intent.slice(7));
+    else if (intent.startsWith("open:")) {
+      const o = data.orders.find((x) => x.id === intent.slice(5));
+      if (o) openEdit(o);
+    }
+    clearIntent();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [intent]);
+
+  const list = useMemo(() => {
+    const lq = query.trim().toLowerCase();
+    return data.orders
+      .filter((o) => (filter === "ALL" || o.status === filter) && `${o.ref} ${o.client} ${o.creation} ${o.email}`.toLowerCase().includes(lq))
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
+  }, [data.orders, filter, query]);
+
+  const save = () => {
+    if (!form.client.trim()) return notify("Le nom de la cliente est requis", "warn");
+    if (form.deposit > form.total) return notify("L'acompte ne peut pas dépasser le montant total", "warn");
+    if (editing) {
+      update("orders", (l) => l.map((o) => (o.id === editing.id ? { ...editing, ...form } : o)));
+      notify(`Dossier ${form.ref} mis à jour`);
+    } else {
+      update("orders", (l) => [{ id: uid("or"), ...form }, ...l]);
+      notify(`Dossier ${form.ref} ouvert pour ${form.client}`);
+    }
+    setOpen(false);
+  };
+
+  const advance = (o: Order) => {
+    const i = STEPS.indexOf(o.step);
+    if (i >= STEPS.length - 1) {
+      const status: OrderStatus = o.status === "EN_CONFECTION" ? "ESSAYAGE" : o.status === "ESSAYAGE" ? "PRETE" : "LIVREE";
+      update("orders", (l) => l.map((x) => (x.id === o.id ? { ...x, status } : x)));
+      return notify(`${o.ref} — ${STATUS_LABEL[status]}`);
+    }
+    update("orders", (l) => l.map((x) => (x.id === o.id ? { ...x, step: STEPS[i + 1] } : x)));
+    notify(`${o.ref} passe à l'étape « ${STEP_LABEL[STEPS[i + 1]]} »`);
+  };
+
+  const count = (f: Filter) => (f === "ALL" ? data.orders.length : data.orders.filter((o) => o.status === f).length);
+
+  return (
+    <>
+      <PageHead kicker="Sur-mesure" title="Commandes & confection" sub="Suivi de chaque pièce, de l'esquisse aux finitions, avec acomptes et échéances.">
+        <button type="button" className="cd-btn cd-btn-dark" onClick={openCreate}>
+          <Plus size={16} /> Ouvrir un dossier
+        </button>
+      </PageHead>
+
+      <div className="cd-toolbar" data-anim>
+        <Chips<Filter>
+          value={filter}
+          onChange={setFilter}
+          items={(["ALL", "EN_CONFECTION", "ESSAYAGE", "PRETE", "LIVREE"] as Filter[]).map((id) => ({ id, label: id === "ALL" ? "Toutes" : STATUS_LABEL[id], count: count(id) }))}
+        />
+        <Field21 className="cd-toolbar-search" label="N° de dossier, cliente…" icon={Search} value={query} onChange={setQuery} />
+      </div>
+
+      {list.length === 0 ? (
+        <Empty icon={Scissors} title="Aucune commande" text="Aucun dossier ne correspond à ces critères." />
+      ) : (
+        <div className="cd-orders">
+          {list.map((o) => {
+            const stepIdx = STEPS.indexOf(o.step);
+            const paid = Math.round((o.deposit / Math.max(1, o.total)) * 100);
+            const left = daysUntil(o.dueDate);
+            return (
+              <article key={o.id} className="cd-card cd-order" data-anim>
+                <div
+                  className="cd-order-main"
+                  onClick={() => openEdit(o)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => e.key === "Enter" && openEdit(o)}
+                  style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}
+                >
+                  {o.image && (
+                    <img
+                      src={o.image}
+                      alt={o.creation}
+                      style={{
+                        width: 56,
+                        height: 68,
+                        objectFit: "cover",
+                        borderRadius: "10px",
+                        flexShrink: 0,
+                        border: "1px solid rgba(116,99,79,0.22)",
+                      }}
+                    />
+                  )}
+                  <div>
+                    <span className="cd-order-ref">{o.ref}</span>
+                    <h3 className="cd-h3">{o.creation}</h3>
+                    <small className="cd-muted">
+                      {o.client} · {o.email} {o.phone ? `· ${o.phone}` : ""}
+                    </small>
+                    {(o.paymentSchedule || o.paymentMethod) && (
+                      <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap", marginTop: "0.3rem" }}>
+                        {o.paymentSchedule && (
+                          <span className="cd-badge" style={{ fontSize: "0.68rem" }}>
+                            {o.paymentSchedule}
+                          </span>
+                        )}
+                        {o.paymentMethod && (
+                          <span className="cd-badge is-info" style={{ fontSize: "0.68rem" }}>
+                            {o.paymentMethod}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="cd-order-steps" aria-label={`Étape ${stepIdx + 1}/5`}>
+                  <div className="cd-stepper">
+                    {STEPS.map((s, i) => (
+                      <i key={s} className={cx(i <= stepIdx && "is-on", i === stepIdx && "is-current")} title={STEP_LABEL[s]} />
+                    ))}
+                  </div>
+                  <small>{STEP_LABEL[o.step]}</small>
+                </div>
+
+                <div className="cd-order-money">
+                  <strong>{money(o.total)}</strong>
+                  <div className="cd-progress">
+                    <i style={{ width: `${paid}%` }} />
+                  </div>
+                  <small className="cd-muted">{paid >= 100 ? "Soldé" : `Acompte ${paid}%`}</small>
+                </div>
+
+                <div className="cd-order-due">
+                  <span className={cx("cd-badge", o.status === "LIVREE" ? "is-ok" : o.status === "PRETE" ? "is-info" : o.status === "ESSAYAGE" ? "is-warn" : "")}>{STATUS_LABEL[o.status]}</span>
+                  <small className="cd-muted">
+                    {fmtDay(o.dueDate)} · {o.status === "LIVREE" ? "livrée" : left >= 0 ? `J-${left}` : `${-left} j de retard`}
+                  </small>
+                </div>
+
+                <div className="cd-inline cd-order-actions">
+                  {o.status !== "LIVREE" && (
+                    <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" onClick={() => advance(o)}>
+                      Étape suivante <ChevronRight size={14} />
+                    </button>
+                  )}
+                  <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => openEdit(o)} aria-label="Modifier">
+                    <Pencil size={14} />
+                  </button>
+                  <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => setToDelete(o)} aria-label="Archiver">
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      <Modal
+        open={open}
+        title={editing ? `Dossier ${form.ref}` : "Nouveau dossier sur-mesure"}
+        sub="Commande, mensurations & acomptes"
+        onClose={() => setOpen(false)}
+        onSubmit={save}
+        footer={
+          <>
+            <button type="button" className="cd-btn cd-btn-ghost" onClick={() => setOpen(false)}>
+              Annuler
+            </button>
+            <button type="submit" className="cd-btn cd-btn-dark">
+              Enregistrer le dossier
+            </button>
+          </>
+        }
+      >
+        <div className="cd-form-grid">
+          <Field21 label="N° de dossier" icon={Hash} value={form.ref} onChange={(v) => set("ref", v)} />
+          <Field21 label="Échéance" icon={CalendarDays} type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} />
+          <Field21 label="Cliente" icon={User} value={form.client} onChange={(v) => set("client", v)} required autoFocus />
+          <Field21 label="E-mail" icon={Mail} type="email" value={form.email} onChange={(v) => set("email", v)} />
+          <Select21
+            className="cd-span-2"
+            label="Création commandée"
+            icon={Gem}
+            value={form.creation}
+            onChange={(v) => {
+              const c = data.creations.find((x) => x.title === v);
+              setForm((f) => ({ ...f, creation: v, total: c && !editing ? c.price : f.total }));
+            }}
+            options={[...new Set([...data.creations.map((c) => c.title), form.creation])].filter(Boolean).map((t) => ({ value: t, label: t }))}
+          />
+          <Field21 label="Montant total (€)" icon={Euro} type="number" min={0} value={String(form.total || "")} onChange={(v) => set("total", Number(v) || 0)} />
+          <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
+          <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
+          <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+          <Field20 className="cd-span-2" label="Notes d'atelier & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
+        </div>
+      </Modal>
+
+      <Confirm
+        open={!!toDelete}
+        text={`Archiver le dossier ${toDelete?.ref} (${toDelete?.client}) ?`}
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          update("orders", (l) => l.filter((o) => o.id !== toDelete?.id));
+          notify("Dossier archivé");
+          setToDelete(null);
+        }}
+      />
+    </>
+  );
+}

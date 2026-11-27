@@ -1,0 +1,114 @@
+/* =====================================================================
+   MAISON INCANDESCENCE — ALERTES DE COMMANDE GSAP HAUTE COUTURE
+   ===================================================================== */
+
+/* 1. VARIANT FLOATING (Fixé en bas de l'écran, au-dessus du catalogue / panier) */
+.couture-toast-container.couture-toast-floating {
+  position: fixed;
+  bottom: 2.25rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 19, 17, 0.94);
+  border: 1px solid rgba(216, 200, 184, 0.42);
+  color: #f4ece1;
+  padding: 0.85rem 1.45rem;
+  border-radius: 9999px;
+  font-family: 'Poppins', 'Quicksand', sans-serif;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  box-shadow: 
+    0 14px 40px rgba(0, 0, 0, 0.55),
+    0 2px 10px rgba(0, 0, 0, 0.3),
+    inset 0 1px 1px rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(680px, calc(100vw - 2.5rem));
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  will-change: transform, opacity, filter;
+}
+
+/* 2. VARIANT INLINE (Dans la modale produit / détails de confection) */
+.couture-toast-container.couture-toast-inline {
+  position: relative;
+  margin-top: 0.9rem;
+  background: rgba(20, 19, 17, 0.92);
+  border: 1px solid rgba(216, 200, 184, 0.35);
+  color: #f4ece1;
+  padding: 0.72rem 1.15rem;
+  border-radius: 9999px;
+  font-family: 'Poppins', 'Quicksand', sans-serif;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  box-shadow: 
+    0 8px 24px rgba(0, 0, 0, 0.38),
+    inset 0 1px 1px rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  max-width: 100%;
+  cursor: pointer;
+  user-select: none;
+  box-sizing: border-box;
+  will-change: transform, opacity, filter;
+}
+
+/* Icône de confirmation */
+.couture-toast-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #d8c8b8;
+  flex-shrink: 0;
+  will-change: transform;
+}
+
+/* Texte de l'alerte */
+.couture-toast-text {
+  flex: 1;
+  font-weight: 500;
+  color: #f4ece1;
+  letter-spacing: 0.01em;
+}
+
+.couture-toast-text strong {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Bouton fermer */
+.couture-toast-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: rgba(216, 200, 184, 0.6);
+  cursor: pointer;
+  padding: 3px;
+  border-radius: 50%;
+  transition: color 0.2s ease, transform 0.2s ease, background 0.2s ease;
+  flex-shrink: 0;
+}
+
+.couture-toast-close:hover {
+  color: #ffffff;
+  transform: scale(1.15);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+@media (max-width: 600px) {
+  .couture-toast-container.couture-toast-floating {
+    bottom: 1.25rem;
+    padding: 0.75rem 1.1rem;
+    font-size: 0.82rem;
+    border-radius: 20px;
+  }
+}

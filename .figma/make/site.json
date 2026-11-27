@@ -1,5 +1,9 @@
 {
-  "description": "Create stunning mobile interfaces with complex UI animations, enhancing user engagement and experience for sports-related applications.",
+  "title": "Maison Incandescence — Atelier de Couture à Yaoundé, Cameroun",
+  "description": "Maison Incandescence : Les principes de la haute couture au service de toutes les familles. Atelier de couture à Yaoundé, Cameroun.",
+  "icons": {
+    "icon": "/logo-maison-incandescence.png"
+  },
   "robots": {
     "index": false
   },

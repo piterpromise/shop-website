@@ -1,0 +1,979 @@
+/* Custom Form Pickers and Floating Labels */
+
+.floatingWrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.floatingInput {
+  width: 100%;
+  height: 50px;
+  padding: 14px 16px;
+  background: var(--field-bg, var(--db-panel, #f5f5f3));
+  border: 1.5px solid var(--db-line-strong, #dedcd6);
+  border-radius: 0;
+  font-size: 13.5px;
+  color: var(--db-text, #1e293b);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+  font-family: inherit;
+  box-sizing: border-box;
+}
+
+.floatingInput.hasIcon {
+  padding-left: 42px;
+}
+
+.floatingInput.hasRightIcon {
+  padding-right: 42px;
+}
+
+.floatingInput:focus {
+  border-color: #e2e8f0 !important;
+  box-shadow: none !important;
+}
+
+.floatingInput.isValid,
+.floatingTextarea.isValid {
+  border-color: #10b981;
+}
+
+.floatingInput.isInvalid,
+.floatingTextarea.isInvalid {
+  border-color: #ef4444;
+}
+
+/* EFFECT-20 CONTOUR TRACING */
+.focusBorder {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 0;
+  overflow: hidden;
+  z-index: 3;
+}
+
+.focusBorder:before,
+.focusBorder:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background-color: #a855f7;
+  transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.focusBorder:after {
+  top: auto;
+  bottom: 0;
+  left: auto;
+  right: 0;
+}
+
+.focusBorder i:before,
+.focusBorder i:after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 0;
+  background-color: #a855f7;
+  transition: height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.focusBorder i:after {
+  left: auto;
+  right: 0;
+  top: auto;
+  bottom: 0;
+}
+
+/* Expansion on focus or active content */
+.floatingWrapper:focus-within .focusBorder:before,
+.floatingWrapper:focus-within .focusBorder:after,
+.wrapperActive .focusBorder:before,
+.wrapperActive .focusBorder:after {
+  width: 100%;
+}
+
+.floatingWrapper:focus-within .focusBorder i:before,
+.floatingWrapper:focus-within .focusBorder i:after,
+.wrapperActive .focusBorder i:before,
+.wrapperActive .focusBorder i:after {
+  height: 100%;
+}
+
+/* Valid (Green) effect */
+.wrapperValid .focusBorder:before,
+.wrapperValid .focusBorder:after,
+.wrapperValid .focusBorder i:before,
+.wrapperValid .focusBorder i:after {
+  background-color: #10b981 !important;
+}
+
+/* Invalid (Red) effect */
+.wrapperInvalid .focusBorder:before,
+.wrapperInvalid .focusBorder:after,
+.wrapperInvalid .focusBorder i:before,
+.wrapperInvalid .focusBorder i:after {
+  background-color: #ef4444 !important;
+}
+
+/* Floating Textarea */
+.floatingTextarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 14px 16px;
+  background: var(--field-bg, var(--db-panel, #f5f5f3));
+  border: 1.5px solid var(--db-line-strong, #dedcd6);
+  border-radius: 0;
+  font-size: 13.5px;
+  color: var(--db-text, #1e293b);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  font-family: inherit;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.floatingTextarea:focus {
+  border-color: #e2e8f0 !important;
+  box-shadow: none !important;
+}
+
+/* Floating Label */
+.floatingLabel {
+  position: absolute;
+  left: 16px;
+  top: 15px;
+  font-size: 13.5px;
+  color: #94a3b8;
+  pointer-events: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  user-select: none;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.floatingLabel.labelWithIcon {
+  left: 42px;
+}
+
+.floatingLabelActive {
+  top: -9px !important;
+  left: 14px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 0 6px !important;
+  background: var(--field-bg, var(--db-panel, #f5f5f3)) !important;
+  border-radius: 0;
+  line-height: 1.2;
+  z-index: 5 !important;
+}
+
+.floatingWrapper:focus-within .floatingLabelActive {
+  color: #a855f7;
+}
+
+.floatingWrapper.wrapperValid .floatingLabelActive {
+  color: #10b981;
+}
+
+.floatingWrapper.wrapperInvalid .floatingLabelActive {
+  color: #ef4444;
+}
+
+.requiredAsterisk {
+  color: #ef4444;
+  font-weight: bold;
+}
+
+/* Icons */
+.iconLeft {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.2s;
+}
+
+.floatingWrapper:focus-within .iconLeft {
+  color: #a855f7;
+}
+
+.iconRight {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  cursor: pointer;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  padding: 0;
+  transition: color 0.2s;
+}
+
+.iconRight:hover {
+  color: #a855f7;
+}
+
+/* =====================================================================
+   CUSTOM DATE PICKER POPUP
+   ===================================================================== */
+.datePickerTrigger {
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+
+.datePickerPopup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  width: 310px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 18px;
+  animation: pickerPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.calHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.calTitle {
+  font-weight: 700;
+  font-size: 14.5px;
+  color: #0f172a;
+}
+
+.calNav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calNavBtn {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f1f5f9;
+  border: none;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.calNavBtn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.calWeekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-bottom: 8px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+}
+
+.calDaysGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.calDayCell {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 12.5px;
+  color: #334155;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.calDayCell:hover {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.calDayCell.otherMonth {
+  color: #cbd5e1;
+}
+
+.calDayCell.isToday {
+  color: #a855f7;
+  font-weight: 700;
+}
+
+.calDayCell.isToday::after {
+  content: "";
+  position: absolute;
+  bottom: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #a855f7;
+}
+
+.calDayCell.isSelected {
+  background: #a855f7 !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(168, 85, 247, 0.35);
+}
+
+.calFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.calActionBtn {
+  background: none;
+  border: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a855f7;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: background-color 0.15s;
+}
+
+.calActionBtn:hover {
+  background: #f3e8ff;
+}
+
+/* =====================================================================
+   CUSTOM TIME PICKER POPUP
+   ===================================================================== */
+.timePickerTrigger {
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  align-items: center;
+}
+
+.timePickerPopup {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 100;
+  width: 270px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.05);
+  padding: 16px;
+  animation: pickerPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  user-select: none;
+}
+
+.timePickerPopup.alignRight,
+.datePickerPopup.alignRight {
+  left: auto;
+  right: 0;
+}
+
+.timeDisplayHeader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.timeHeaderDigits {
+  font-size: 24px;
+  font-weight: 700;
+  color: #0f172a;
+  background: #f8fafc;
+  padding: 4px 10px;
+  border-radius: 10px;
+}
+
+.timeHeaderColon {
+  font-size: 24px;
+  font-weight: 700;
+  color: #94a3b8;
+}
+
+.timeColumnsWrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  height: 180px;
+}
+
+.timeColumn {
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  gap: 4px;
+  padding-right: 4px;
+  scrollbar-width: thin;
+}
+
+.timeColumnTitle {
+  font-size: 11px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-align: center;
+  margin-bottom: 4px;
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 1;
+  padding: 2px 0;
+}
+
+.timeOptionBtn {
+  padding: 6px 0;
+  text-align: center;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.timeOptionBtn:hover {
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.timeOptionBtn.selected {
+  background: #a855f7;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.3);
+}
+
+.timeOptionBtn:disabled,
+.timeOptionBtn.timeDisabled {
+  opacity: 0.28 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  background: transparent !important;
+  color: #94a3b8 !important;
+  text-decoration: line-through !important;
+}
+
+.timePresets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.timePresetChip {
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  border: none;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.timePresetChip:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.timePresetChip:disabled,
+.timePresetChip.timeDisabled {
+  opacity: 0.28 !important;
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+  background: #f1f5f9 !important;
+  color: #94a3b8 !important;
+  text-decoration: line-through !important;
+}
+
+/* Dark mode support for time picker */
+:global(.dark) .timePickerPopup,
+[data-theme="dark"] .timePickerPopup {
+  background: #182033;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+:global(.dark) .timeDisplayHeader,
+[data-theme="dark"] .timeDisplayHeader {
+  border-bottom-color: #232c40;
+}
+
+:global(.dark) .timeHeaderDigits,
+[data-theme="dark"] .timeHeaderDigits {
+  background: #121826;
+  color: #f8fafc;
+}
+
+:global(.dark) .timeColumnTitle,
+[data-theme="dark"] .timeColumnTitle {
+  background: #182033;
+  color: #94a3b8;
+}
+
+:global(.dark) .timeOptionBtn,
+[data-theme="dark"] .timeOptionBtn {
+  color: #cbd5e1;
+}
+
+:global(.dark) .timeOptionBtn:hover,
+[data-theme="dark"] .timeOptionBtn:hover {
+  background: rgba(168, 85, 247, 0.2);
+  color: #d8b4fe;
+}
+
+:global(.dark) .timePresetChip,
+[data-theme="dark"] .timePresetChip {
+  background: #1e293b;
+  color: #cbd5e1;
+}
+
+:global(.dark) .timePresetChip:hover,
+[data-theme="dark"] .timePresetChip:hover {
+  background: #334155;
+  color: #f8fafc;
+}
+
+/* =====================================================================
+   CUSTOM LOCATION AUTOCOMPLETE DROPDOWN
+   ===================================================================== */
+.autocompleteDropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 110;
+  max-height: 250px;
+  overflow-y: auto;
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.06);
+  padding: 6px;
+  animation: pickerPop 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+  scrollbar-width: thin;
+}
+
+.autocompleteGroupTitle {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+  letter-spacing: 0.05em;
+  padding: 8px 12px 4px;
+}
+
+.autocompleteItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.autocompleteItem:hover {
+  background: #f5f3ff;
+}
+
+.autocompleteItemIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+
+.autocompleteItem:hover .autocompleteItemIcon {
+  background: #a855f7;
+  color: #ffffff;
+}
+
+.autocompleteItemContent {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.autocompleteItemTitle {
+  font-size: 13px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocompleteItemSubtitle {
+  font-size: 11px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.autocompleteItemTag {
+  margin-left: auto;
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #64748b;
+  flex-shrink: 0;
+}
+
+@keyframes pickerPop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =====================================================================
+   ADDITIONAL BOTTOM SECTIONS
+   ===================================================================== */
+.sectionBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionLabel {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tagList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tagPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  background: #f1f5f9;
+  color: #475569;
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.tagPill:hover {
+  transform: translateY(-1px);
+}
+
+.tagPill.active {
+  border-color: currentColor;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.tagPillBlue { background: #eff6ff; color: #1d4ed8; }
+.tagPillPurple { background: #faf5ff; color: #7e22ce; }
+.tagPillGreen { background: #f0fdf4; color: #15803d; }
+.tagPillYellow { background: #fefce8; color: #a16207; }
+.tagPillRed { background: #fff1f2; color: #be123c; }
+
+.togglesGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.toggleCard {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease;
+}
+
+.toggleCard:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.toggleCard.checked {
+  background: #faf5ff;
+  border-color: #a855f7;
+  color: #7e22ce;
+}
+
+.toggleText {
+  display: flex;
+  flex-direction: column;
+}
+
+.toggleTitle {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.toggleSubtitle {
+  font-size: 10.5px;
+  color: #94a3b8;
+}
+
+.customCheck {
+  width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  border: 2px solid #cbd5e1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.toggleCard.checked .customCheck {
+  border-color: #a855f7;
+  background: #a855f7;
+  color: #ffffff;
+}
+
+.remindersList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reminderChip {
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #475569;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.reminderChip:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.reminderChip.active {
+  background: #a855f7;
+  border-color: #a855f7;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.summaryCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.08) 0%, rgba(59, 130, 246, 0.08) 100%);
+  border: 1px dashed rgba(168, 85, 247, 0.3);
+  font-size: 12px;
+  color: #475569;
+}
+
+/* =====================================================================
+   DARK THEME FOR FORM PICKERS & DRAWER
+   ===================================================================== */
+:global(.dark) .floatingInput,
+:global(.dark) .floatingTextarea {
+  background: #111726;
+  border-color: #25334d;
+  color: #f8fafc;
+}
+
+:global(.dark) .floatingInput:focus,
+:global(.dark) .floatingTextarea:focus {
+  border-color: #25334d !important;
+}
+
+:global(.dark) .floatingLabel {
+  color: #8c9bb4;
+}
+
+:global(.dark) .floatingLabelActive {
+  background: #111726 !important;
+  color: #c084fc;
+}
+
+:global(.dark) .floatingInput,
+:global(.dark) .floatingTextarea {
+  background: var(--db-panel, #121826);
+  border-color: var(--db-line-strong, #2e3850);
+  color: #e8ecf4;
+}
+
+:global(.dark) .floatingLabelActive {
+  background: var(--db-panel, #121826) !important;
+}
+
+:global(.dark) .datePickerPopup,
+:global(.dark) .timePickerPopup,
+:global(.dark) .autocompleteDropdown {
+  background: #151d30;
+  border: 1px solid #293856;
+  color: #f8fafc;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+:global(.dark) .calTitle,
+:global(.dark) .autocompleteItemTitle {
+  color: #f8fafc;
+}
+
+:global(.dark) .calNavBtn {
+  background: #202b44;
+  color: #cbd5e1;
+}
+
+:global(.dark) .calNavBtn:hover {
+  background: #2d3c5e;
+  color: #ffffff;
+}
+
+:global(.dark) .calDayCell {
+  color: #cbd5e1;
+}
+
+:global(.dark) .calDayCell.otherMonth {
+  color: #475569;
+}
+
+:global(.dark) .calDayCell:hover {
+  background: #202b44;
+}
+
+:global(.dark) .timeOptionBtn {
+  color: #cbd5e1;
+}
+
+:global(.dark) .timeOptionBtn:hover {
+  background: #202b44;
+}
+
+:global(.dark) .timePresetChip {
+  background: #202b44;
+  border-color: #2d3c5e;
+  color: #cbd5e1;
+}
+
+:global(.dark) .autocompleteItem:hover {
+  background: #202b44;
+}
+
+:global(.dark) .autocompleteGroupTitle {
+  color: #64748b;
+  border-bottom-color: #25334d;
+}
+
+:global(.dark) .toggleCard {
+  background: #111726;
+  border-color: #25334d;
+  color: #e2e8f0;
+}
+
+:global(.dark) .toggleCard:hover {
+  background: #182238;
+}
+
+:global(.dark) .reminderChip {
+  background: #111726;
+  border-color: #25334d;
+  color: #cbd5e1;
+}
+
+:global(.dark) .reminderChip:hover {
+  background: #182238;
+}
+
+:global(.dark) .summaryCard {
+  background: rgba(168, 85, 247, 0.08);
+  border-color: rgba(168, 85, 247, 0.35);
+  color: #cbd5e1;
+}
+
