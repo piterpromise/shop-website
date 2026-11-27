@@ -27,12 +27,30 @@ export default function CoutureRevealCard({
   const innerRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const sheenRef = useRef<HTMLDivElement>(null);
+  const tiltRafRef = useRef<number | null>(null);
+  const rotXToRef = useRef<gsap.QuickToFunc | null>(null);
+  const rotYToRef = useRef<gsap.QuickToFunc | null>(null);
+  const imgXToRef = useRef<gsap.QuickToFunc | null>(null);
+  const imgYToRef = useRef<gsap.QuickToFunc | null>(null);
+  const imgScaleToRef = useRef<gsap.QuickToFunc | null>(null);
 
-  // Animation d'entrée GSAP non conventionnelle (Dépliement 3D + Masque d'Étoffe)
+  // Animation d'entrée GSAP non conventionnelle (Dépliement 3D + Masque d'Étoffe) + quickTo GPU
   useEffect(() => {
     const card = cardRef.current;
+    const inner = innerRef.current;
     const img = imgRef.current;
     if (!card) return;
+
+    if (inner) {
+      gsap.set(inner, { transformPerspective: 1000, force3D: true });
+      rotXToRef.current = gsap.quickTo(inner, "rotateX", { duration: 0.35, ease: "power2.out" });
+      rotYToRef.current = gsap.quickTo(inner, "rotateY", { duration: 0.35, ease: "power2.out" });
+    }
+    if (img) {
+      imgXToRef.current = gsap.quickTo(img, "x", { duration: 0.38, ease: "power2.out" });
+      imgYToRef.current = gsap.quickTo(img, "y", { duration: 0.38, ease: "power2.out" });
+      imgScaleToRef.current = gsap.quickTo(img, "scale", { duration: 0.38, ease: "power2.out" });
+    }
 
     // Calcul de l'angle 3D initial en éventail selon la colonne
     const colOffset = ((index % 4) - 1.5) * 8; // -12deg à +12deg
@@ -47,6 +65,7 @@ export default function CoutureRevealCard({
         scale: 0.92,
         transformPerspective: 1200,
         clipPath: "polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)",
+        force3D: true,
       },
       {
         opacity: 1,
@@ -59,90 +78,71 @@ export default function CoutureRevealCard({
         ease: "power3.out",
         delay: (index % 8) * 0.055,
         clearProps: "clipPath",
+        force3D: true,
       }
     );
 
     if (img) {
       gsap.fromTo(
         img,
-        { scale: 1.25, filter: "brightness(0.9)" },
-        { scale: 1, filter: "brightness(1)", duration: 1.2, ease: "power2.out", delay: (index % 8) * 0.055 }
+        { scale: 1.25, filter: "brightness(0.9)", force3D: true },
+        { scale: 1, filter: "brightness(1)", duration: 1.2, ease: "power2.out", delay: (index % 8) * 0.055, force3D: true }
       );
     }
+
+    return () => {
+      if (tiltRafRef.current !== null) cancelAnimationFrame(tiltRafRef.current);
+    };
   }, [index, product.id]);
 
-  // Effet d'inclinaison magnétique 3D & miroitement spéculaire au mouvement de la souris
+  // Effet d'inclinaison magnétique 3D & miroitement spéculaire au mouvement de la souris (throttlé rAF + quickTo)
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const card = cardRef.current;
-    const inner = innerRef.current;
-    const sheen = sheenRef.current;
-    const img = imgRef.current;
-    if (!card || !inner) return;
+    const clientX = e.clientX;
+    const clientY = e.clientY;
+    if (tiltRafRef.current !== null) return;
 
-    const rect = card.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const px = x / rect.width; // 0 à 1
-    const py = y / rect.height; // 0 à 1
+    tiltRafRef.current = requestAnimationFrame(() => {
+      tiltRafRef.current = null;
+      const card = cardRef.current;
+      const sheen = sheenRef.current;
+      if (!card) return;
 
-    const rotX = (py - 0.5) * -14;
-    const rotY = (px - 0.5) * 14;
+      const rect = card.getBoundingClientRect();
+      const px = (clientX - rect.left) / rect.width;
+      const py = (clientY - rect.top) / rect.height;
 
-    gsap.to(inner, {
-      rotateX: rotX,
-      rotateY: rotY,
-      transformPerspective: 1000,
-      duration: 0.35,
-      ease: "power2.out",
+      rotXToRef.current?.((py - 0.5) * -14);
+      rotYToRef.current?.((px - 0.5) * 14);
+      imgXToRef.current?.((px - 0.5) * -12);
+      imgYToRef.current?.((py - 0.5) * -12);
+      imgScaleToRef.current?.(1.05);
+
+      if (sheen) {
+        sheen.style.opacity = "0.45";
+        sheen.style.background = `radial-gradient(circle at ${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%, rgba(255,255,255,0.45) 0%, rgba(216,200,184,0.15) 35%, transparent 70%)`;
+      }
     });
-
-    if (img) {
-      gsap.to(img, {
-        x: (px - 0.5) * -12,
-        y: (py - 0.5) * -12,
-        scale: 1.05,
-        duration: 0.4,
-        ease: "power2.out",
-      });
-    }
-
-    if (sheen) {
-      gsap.to(sheen, {
-        opacity: 0.45,
-        background: `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.45) 0%, rgba(216,200,184,0.15) 35%, transparent 70%)`,
-        duration: 0.2,
-      });
-    }
   };
 
   const handleMouseLeave = () => {
-    const inner = innerRef.current;
-    const sheen = sheenRef.current;
-    const img = imgRef.current;
-    if (!inner) return;
-
-    gsap.to(inner, {
-      rotateX: 0,
-      rotateY: 0,
-      duration: 0.7,
-      ease: "power3.out",
-    });
-
-    if (img) {
-      gsap.to(img, {
-        x: 0,
-        y: 0,
-        scale: 1,
-        duration: 0.7,
-        ease: "power3.out",
-      });
+    if (tiltRafRef.current !== null) {
+      cancelAnimationFrame(tiltRafRef.current);
+      tiltRafRef.current = null;
     }
+    const sheen = sheenRef.current;
+
+    rotXToRef.current?.(0);
+    rotYToRef.current?.(0);
+    imgXToRef.current?.(0);
+    imgYToRef.current?.(0);
+    imgScaleToRef.current?.(1);
 
     if (sheen) {
       gsap.to(sheen, {
         opacity: 0,
         duration: 0.5,
         ease: "power2.out",
+        overwrite: "auto",
       });
     }
   };

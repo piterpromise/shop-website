@@ -1848,8 +1848,7 @@
 .testimonials-container {
   background-color: #161412;
   background-image: linear-gradient(135deg, rgba(63, 32, 40, 0.72) 0%, rgba(20, 18, 15, 0.96) 100%);
-  backdrop-filter: blur(28px) saturate(210%);
-  -webkit-backdrop-filter: blur(28px) saturate(210%);
+  contain: layout style paint;
   border-radius: 2.5rem;
   width: 100%;
   min-height: 900px;
@@ -2662,12 +2661,14 @@
 }
 
 .events-progress-bar-fill {
-  width: 0%;
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
   background: linear-gradient(90deg, #d8c8b8 0%, #74634f 100%);
   box-shadow: 0 0 12px rgba(216, 200, 184, 0.8);
   border-radius: 9999px;
-  transition: width 0.08s linear;
+  will-change: transform;
 }
 
 /* CARDS VIEWPORT & HORIZONTAL TRACK */
@@ -3763,11 +3764,13 @@
 }
 
 .why-choose-progress-bar-fill {
-  width: 0%;
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
   background: #29251c;
   border-radius: 9999px;
-  transition: width 0.08s linear;
+  will-change: transform;
 }
 
 .event-modal-cta-btn:hover {

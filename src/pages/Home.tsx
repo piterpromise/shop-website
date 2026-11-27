@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import "../carousel.css"
@@ -1903,6 +1903,13 @@ class MzaCarousel {
   opts: any
   slideW: number = 0
   ro: ResizeObserver | null = null
+  io: IntersectionObserver | null = null
+  isInView: boolean = true
+  cachedRect: { left: number; top: number; width: number; height: number } | null = null
+  _tiltX: number = 0
+  _tiltY: number = 0
+  _pendingTiltClient: { x: number; y: number } | null = null
+  _slideHidden: boolean[] = []
   dots: HTMLButtonElement[] = []
   _cleanups: (() => void)[] = []
 
@@ -1999,6 +2006,7 @@ class MzaCarousel {
     if (this.state.rafId) cancelAnimationFrame(this.state.rafId)
     if (this._tiltRaf) cancelAnimationFrame(this._tiltRaf)
     if (this.ro) this.ro.disconnect()
+    if (this.io) this.io.disconnect()
     this._cleanups.forEach((fn) => fn())
     this._cleanups = []
   }
@@ -2008,6 +2016,25 @@ class MzaCarousel {
     this._bind()
     this._preloadImages()
     this._measure()
+    if (typeof IntersectionObserver !== "undefined") {
+      this.io = new IntersectionObserver(
+        (entries) => {
+          this.isInView = Boolean(entries[0]?.isIntersecting)
+          if (this.isInView) {
+            this.state.startTime = performance.now()
+          }
+        },
+        { rootMargin: "140px 0px" }
+      )
+      this.io.observe(this.root)
+    }
+    const onVisChange = () => {
+      if (!document.hidden) {
+        this.state.startTime = performance.now()
+      }
+    }
+    document.addEventListener("visibilitychange", onVisChange)
+    this._cleanups.push(() => document.removeEventListener("visibilitychange", onVisChange))
     this.goTo(0, false)
     this._startCycle()
     this._loop()
@@ -2101,6 +2128,12 @@ class MzaCarousel {
     if (!this.viewport || !this.root) return
     const viewRect = this.viewport.getBoundingClientRect()
     const rootRect = this.root.getBoundingClientRect()
+    this.cachedRect = {
+      left: viewRect.left,
+      top: viewRect.top,
+      width: Math.max(1, viewRect.width),
+      height: Math.max(1, viewRect.height),
+    }
     const pagRect = this.pagination ? this.pagination.getBoundingClientRect() : { height: 40, bottom: rootRect.bottom }
     const bottomGap = Math.max(
       12,
@@ -2120,24 +2153,24 @@ class MzaCarousel {
   _tiltRaf: number = 0
 
   _onTilt(e: PointerEvent) {
-    if (!this.viewport) return
-    const r = this.viewport.getBoundingClientRect()
-    const mx = (e.clientX - r.left) / r.width - 0.5
-    const my = (e.clientY - r.top) / r.height - 0.5
-    this.root.style.setProperty("--mzaTiltX", (my * -6).toFixed(3))
-    this.root.style.setProperty("--mzaTiltY", (mx * 6).toFixed(3))
-    if (!this.viewport || this.state.animating || this.state.dragging) return
+    if (!this.viewport || this.state.animating || this.state.dragging || !this.isInView) return
+    this._pendingTiltClient = { x: e.clientX, y: e.clientY }
     if (this._tiltRaf) return
-    const clientX = e.clientX
-    const clientY = e.clientY
+
     this._tiltRaf = requestAnimationFrame(() => {
       this._tiltRaf = 0
-      if (!this.viewport) return
-      const r = this.viewport.getBoundingClientRect()
-      const mx = (clientX - r.left) / r.width - 0.5
-      const my = (clientY - r.top) / r.height - 0.5
-      this.root.style.setProperty("--mzaTiltX", (my * -4).toFixed(2))
-      this.root.style.setProperty("--mzaTiltY", (mx * 4).toFixed(2))
+      const pt = this._pendingTiltClient
+      if (!pt || !this.viewport) return
+      const r = this.cachedRect || this.viewport.getBoundingClientRect()
+      if (!this.cachedRect) {
+        this.cachedRect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) }
+      }
+      const mx = (pt.x - r.left) / r.width - 0.5
+      const my = (pt.y - r.top) / r.height - 0.5
+      this._tiltX = Number((my * -4).toFixed(2))
+      this._tiltY = Number((mx * 4).toFixed(2))
+      this.root.style.setProperty("--mzaTiltX", String(this._tiltX))
+      this.root.style.setProperty("--mzaTiltY", String(this._tiltY))
     })
   }
 
@@ -2196,6 +2229,8 @@ class MzaCarousel {
   _loop() {
     const step = (t: number) => {
       if (
+        this.isInView &&
+        !document.hidden &&
         !this.state.dragging &&
         !this.state.hovering &&
         !this.state.animating
@@ -2263,12 +2298,8 @@ class MzaCarousel {
 
   _render(markActive = false) {
     const span = this.slideW + this.state.gap
-    const tiltX = parseFloat(
-      this.root.style.getPropertyValue("--mzaTiltX") || "0"
-    )
-    const tiltY = parseFloat(
-      this.root.style.getPropertyValue("--mzaTiltY") || "0"
-    )
+    const tiltX = this._tiltX
+    const tiltY = this._tiltY
     for (let i = 0; i < this.n; i++) {
       let d = i - this.state.pos
       if (d > this.n / 2) d -= this.n
@@ -2277,20 +2308,21 @@ class MzaCarousel {
       const s = this.slides[i]
       if (!s) continue
 
-      // Cull far offscreen slides to eliminate offscreen rendering overhead
-      if (absD > 2.8) {
-        s.style.display = "none"
-        continue
-      } else {
-        s.style.display = "grid"
+      // Cacher hors-champ via visibility (évite le recalcul layout CSS display: none/grid à chaque frame)
+      const shouldHide = absD > 2.8
+      if (this._slideHidden[i] !== shouldHide) {
+        this._slideHidden[i] = shouldHide
+        s.style.visibility = shouldHide ? "hidden" : "visible"
+        s.style.pointerEvents = shouldHide ? "none" : "auto"
       }
+      if (shouldHide) continue
 
       const weight = Math.max(0, 1 - absD * 2)
       const biasActive = -this.slideW * this.opts.activeLeftBias * weight
-      const tx = d * span + biasActive
-      const depth = -absD * this.opts.zDepth
-      const rot = -d * this.opts.rotateY
-      const scale = 1 - Math.min(absD * this.opts.scaleDrop, 0.42)
+      const tx = Math.round((d * span + biasActive) * 10) / 10
+      const depth = Math.round(-absD * this.opts.zDepth * 10) / 10
+      const rot = Math.round(-d * this.opts.rotateY * 100) / 100
+      const scale = Math.round((1 - Math.min(absD * this.opts.scaleDrop, 0.42)) * 1000) / 1000
       const z = Math.round(1000 - absD * 10)
 
       s.style.transform = `translate3d(${tx}px,-50%,${depth}px) rotateY(${rot}deg) scale(${scale})`
@@ -2330,6 +2362,114 @@ export default function Home() {
     width: 110,
   })
   const [k, setK] = useState(0)
+  const deferredK = useDeferredValue(k)
+  const heroSlideRefs = useRef<(HTMLElement | null)[]>([])
+  const prevHeroKRef = useRef<number>(0)
+  const hasHeroCarouselInitRef = useRef<boolean>(false)
+  const heroFlipTlRef = useRef<gsap.core.Timeline | null>(null)
+
+  // Préchargement & décodage asynchrone des images du carrousel Hero pour 0 latence au changement
+  useEffect(() => {
+    CAROUSEL_SHOES.forEach((shoe) => {
+      const preloadImg = new Image()
+      preloadImg.src = shoe.image
+      preloadImg.decode?.().catch(() => {})
+    })
+  }, [])
+
+  // Carrousel Hero — Flip parabolique 100% GPU via GSAP (sans recalcul @property / subgrid)
+  useLayoutEffect(() => {
+    const total = CAROUSEL_SHOES.length
+    const articles = heroSlideRefs.current
+    if (!hasHeroCarouselInitRef.current) {
+      hasHeroCarouselInitRef.current = true
+      prevHeroKRef.current = k
+      articles.forEach((art, i) => {
+        if (!art) return
+        const img = art.querySelector("img")
+        const title = art.querySelector("h2")
+        const z = (total - 1 + i - k) % total
+        art.style.zIndex = String(z)
+        if (img) gsap.set(img, { xPercent: 0, rotation: CAROUSEL_SHOES[i].a, scale: 1, force3D: true })
+        if (title) gsap.set(title, { opacity: i === k ? 1 : 0, y: i === k ? 0 : 18, force3D: true })
+      })
+      return
+    }
+
+    const oldK = prevHeroKRef.current
+    if (oldK === k) return
+    prevHeroKRef.current = k
+
+    const isCompact = window.innerWidth <= 768
+    const arcX = isCompact ? -95 : window.innerWidth <= 1180 ? -112 : -128
+    const diffForward = (k - oldK + total) % total
+    const isForward = diffForward <= total / 2
+    const movingIdx = isForward ? oldK : k
+
+    const tl = gsap.timeline({ defaults: { overwrite: "auto", force3D: true } })
+    heroFlipTlRef.current?.kill()
+    heroFlipTlRef.current = tl
+
+    articles.forEach((art, i) => {
+      if (!art) return
+      const img = art.querySelector("img")
+      const title = art.querySelector("h2")
+      const targetZ = (total - 1 + i - k) % total
+
+      if (i !== movingIdx) {
+        art.style.zIndex = String(targetZ)
+        if (img) gsap.to(img, { xPercent: 0, rotation: CAROUSEL_SHOES[i].a, scale: 1, duration: 0.4, ease: "power2.out", force3D: true, overwrite: "auto" })
+      }
+
+      if (title) {
+        if (i === k) {
+          gsap.fromTo(
+            title,
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 0.45, delay: 0.22, ease: "power3.out", force3D: true, overwrite: "auto" }
+          )
+        } else if (i === oldK) {
+          gsap.to(title, { opacity: 0, y: 14, duration: 0.24, ease: "power2.in", force3D: true, overwrite: "auto" })
+        } else {
+          gsap.set(title, { opacity: 0, y: 18 })
+        }
+      }
+    })
+
+    const movingArt = articles[movingIdx]
+    const movingImg = movingArt?.querySelector("img")
+    if (movingArt && movingImg) {
+      const restAngle = CAROUSEL_SHOES[movingIdx].a
+      const targetZ = (total - 1 + movingIdx - k) % total
+      tl.to(
+        movingImg,
+        {
+          xPercent: arcX,
+          rotation: 0,
+          scale: 0.96,
+          duration: 0.36,
+          ease: "power2.out",
+          force3D: true,
+        },
+        0
+      )
+        .call(() => {
+          movingArt.style.zIndex = String(targetZ)
+        })
+        .to(movingImg, {
+          xPercent: 0,
+          rotation: restAngle,
+          scale: 1,
+          duration: 0.44,
+          ease: "power3.out",
+          force3D: true,
+        })
+    }
+
+    return () => {
+      tl.kill()
+    }
+  }, [k])
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     try {
       const saved = window.localStorage.getItem("atelier-theme")
@@ -3179,8 +3319,11 @@ export default function Home() {
     }
   }, [selectedSize, selectedProduct, theme])
 
-  // Aligne précisément les motifs SVG d'une section à l'autre (aucun décalage visuel aux frontières)
+  // Aligne précisément les motifs SVG d'une section à l'autre sans thrashing layout
   useEffect(() => {
+    const prevModMap = new Map<string, number>()
+    let rafId = 0
+
     const syncBackgroundPatternOffsets = () => {
       const pageEl = container.current
       if (!pageEl) return
@@ -3201,24 +3344,29 @@ export default function Home() {
           : el
         const offsetFromPageTop = anchorEl.getBoundingClientRect().top + window.scrollY - pageTop
         const tileMod = ((offsetFromPageTop % 140) + 140) % 140
-        el.style.setProperty(varName, `${tileMod.toFixed(2)}px`)
+        const prev = prevModMap.get(varName)
+        if (prev === undefined || Math.abs(tileMod - prev) > 0.5) {
+          prevModMap.set(varName, tileMod)
+          el.style.setProperty(varName, `${tileMod.toFixed(2)}px`)
+        }
       })
     }
 
-    syncBackgroundPatternOffsets()
-    const rafId = requestAnimationFrame(syncBackgroundPatternOffsets)
-    const timer = window.setTimeout(syncBackgroundPatternOffsets, 450)
-    const ro = new ResizeObserver(syncBackgroundPatternOffsets)
-    if (container.current) ro.observe(container.current)
-    window.addEventListener("resize", syncBackgroundPatternOffsets, { passive: true })
-    ScrollTrigger.addEventListener("refresh", syncBackgroundPatternOffsets)
+    const scheduleSync = () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(syncBackgroundPatternOffsets)
+    }
+
+    scheduleSync()
+    const timer = window.setTimeout(scheduleSync, 420)
+    window.addEventListener("resize", scheduleSync, { passive: true })
+    ScrollTrigger.addEventListener("refresh", scheduleSync)
 
     return () => {
-      cancelAnimationFrame(rafId)
+      if (rafId) cancelAnimationFrame(rafId)
       window.clearTimeout(timer)
-      ro.disconnect()
-      window.removeEventListener("resize", syncBackgroundPatternOffsets)
-      ScrollTrigger.removeEventListener("refresh", syncBackgroundPatternOffsets)
+      window.removeEventListener("resize", scheduleSync)
+      ScrollTrigger.removeEventListener("refresh", scheduleSync)
     }
   }, [showAllProducts, activeCategoryIdx, activeStudioId, contactSubmitState])
 
@@ -4368,21 +4516,30 @@ export default function Home() {
     }
   }, [selectedProduct, productModalOrigin])
 
-  // Recalibrage automatique des triggers GSAP après chargement d'images ou changement de layout
+  // Recalibrage automatique des triggers GSAP filtré pour éviter les refreshs inutiles pendant les animations
   useEffect(() => {
     const rootEl = container.current
     if (!rootEl) return
 
     let refreshTimer: number | null = null
+    let lastW = rootEl.clientWidth
+    let lastH = rootEl.scrollHeight
+
     const scheduleRefresh = () => {
       if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       refreshTimer = window.setTimeout(() => {
         ScrollTrigger.refresh()
-      }, 140)
+      }, 260)
     }
 
-    const resizeObserver = new ResizeObserver(() => {
-      scheduleRefresh()
+    const resizeObserver = new ResizeObserver((entries) => {
+      const rect = entries[0]?.contentRect
+      if (!rect) return
+      if (Math.abs(rect.width - lastW) > 2 || Math.abs(rect.height - lastH) > 40) {
+        lastW = rect.width
+        lastH = rect.height
+        scheduleRefresh()
+      }
     })
     resizeObserver.observe(rootEl)
 
@@ -4504,6 +4661,10 @@ export default function Home() {
         let updateEventCardsVisibility = () => {}
         let updateWhyCardsVisibility = () => {}
 
+        const easeOut = gsap.parseEase("power2.out")
+        let eventsWasVisible = true
+        let whyWasVisible = true
+
         const updateCardTrackVisibility = (
           sec: HTMLElement,
           sideItems: NodeListOf<Element>,
@@ -4511,12 +4672,17 @@ export default function Home() {
           cards: NodeListOf<Element>,
           skipActiveClass: string | null,
           sideOffset: number,
-          cardOffset: number
+          cardOffset: number,
+          wasVisibleRef: { v: boolean }
         ) => {
           const vw = window.innerWidth
           const vh = window.innerHeight
-          const easeOut = gsap.parseEase("power2.out")
           const secRect = sec.getBoundingClientRect()
+
+          // Ignore complètement si hors viewport pour zéro coût GPU/Layout lors du défilement du reste du site
+          const isNearViewport = secRect.bottom >= -140 && secRect.top <= vh + 140
+          if (!isNearViewport && !wasVisibleRef.v) return
+          wasVisibleRef.v = isNearViewport
 
           const rawEnterBottom = gsap.utils.clamp(0, 1, (vh * 0.94 - secRect.top) / (vh * 0.72))
           const bottomVis = easeOut(rawEnterBottom)
@@ -4526,18 +4692,19 @@ export default function Home() {
           const vertDir = secRect.top > 4 ? 1 : secRect.bottom < vh - 4 ? -1 : 0
 
           sideItems.forEach((item, idx) => {
+            const el = item as HTMLElement
             const staggerStart = idx * 0.085
             const itemRaw = gsap.utils.clamp(0, 1, (rawEnterBottom - staggerStart) / (1 - staggerStart))
             const itemVis = easeOut(itemRaw) * topVis
-            gsap.set(item, {
-              opacity: itemVis,
-              y: sideOffset * (1 - itemVis) * (vertDir || 1),
-              scale: 0.96 + 0.04 * itemVis,
-            })
+            const yVal = sideOffset * (1 - itemVis) * (vertDir || 1)
+            const sVal = 0.96 + 0.04 * itemVis
+            el.style.opacity = itemVis.toFixed(3)
+            el.style.transform = `translate3d(0,${yVal.toFixed(1)}px,0) scale(${sVal.toFixed(4)})`
           })
 
           if (progressEl) {
-            gsap.set(progressEl, { opacity: vertVis, y: 20 * (1 - vertVis) })
+            progressEl.style.opacity = vertVis.toFixed(3)
+            progressEl.style.transform = `translate3d(0,${(20 * (1 - vertVis)).toFixed(1)}px,0)`
           }
 
           const leftThreshold = isCompact ? vw * 0.06 : vw * 0.1
@@ -4560,9 +4727,13 @@ export default function Home() {
               (isCompact ? 0.45 + 0.55 * horizVis : 0.3 + 0.7 * horizVis) * (0.18 + 0.82 * vertVis)
             const finalScale = (0.94 + 0.06 * horizVis) * (0.93 + 0.07 * vertVis)
 
-            gsap.set(el, { opacity: finalOpacity, y: horizY + vertY, scale: finalScale })
+            el.style.opacity = finalOpacity.toFixed(3)
+            el.style.transform = `translate3d(0,${(horizY + vertY).toFixed(1)}px,0) scale(${finalScale.toFixed(4)})`
           })
         }
+
+        const eventsVisState = { v: eventsWasVisible }
+        const whyVisState = { v: whyWasVisible }
 
         if (pinnedSection && cardsTrack && leftPanel) {
           const progressBarFill = document.querySelector(".events-progress-bar-fill") as HTMLElement | null
@@ -4580,7 +4751,8 @@ export default function Home() {
               eventCards,
               null,
               isCompact ? 28 : 42,
-              isCompact ? 34 : 55
+              isCompact ? 34 : 55,
+              eventsVisState
             )
 
           const timeline = gsap.timeline({
@@ -4599,15 +4771,16 @@ export default function Home() {
 
           timeline.to(
             cardsTrack,
-            { x: () => -getScrollAmount(), ease: "none", onUpdate: updateEventCardsVisibility },
+            { x: () => -getScrollAmount(), ease: "none", force3D: true },
             0
           )
           updateEventCardsVisibility()
 
           if (progressBarFill) {
-            timeline.to(progressBarFill, { width: "100%", ease: "none" }, 0)
+            gsap.set(progressBarFill, { scaleX: 0, transformOrigin: "left center", force3D: true })
+            timeline.to(progressBarFill, { scaleX: 1, ease: "none", force3D: true }, 0)
           }
-          timeline.to(leftPanel, { opacity: 0, scale: 0.92, ease: "power2.out", duration: 0.25 }, 0)
+          timeline.to(leftPanel, { opacity: 0, scale: 0.92, ease: "power2.out", duration: 0.25, force3D: true }, 0)
         }
 
         if (whyChooseSec && whyCardsTrack && whyRightPanel) {
@@ -4626,7 +4799,8 @@ export default function Home() {
               whyCards,
               "why-card-modal-active",
               isCompact ? 26 : 38,
-              isCompact ? 34 : 55
+              isCompact ? 34 : 55,
+              whyVisState
             )
 
           const whyTimeline = gsap.timeline({
@@ -4645,17 +4819,18 @@ export default function Home() {
 
           whyTimeline.fromTo(
             whyCardsTrack,
-            { x: () => -getWhyScrollAmount() },
-            { x: 0, ease: "none", onUpdate: updateWhyCardsVisibility },
+            { x: () => -getWhyScrollAmount(), force3D: true },
+            { x: 0, ease: "none", force3D: true },
             0
           )
-          gsap.set(whyCardsTrack, { x: -getWhyScrollAmount() })
+          gsap.set(whyCardsTrack, { x: -getWhyScrollAmount(), force3D: true })
           updateWhyCardsVisibility()
 
           if (whyProgressBarFill) {
-            whyTimeline.to(whyProgressBarFill, { width: "100%", ease: "none" }, 0)
+            gsap.set(whyProgressBarFill, { scaleX: 0, transformOrigin: "left center", force3D: true })
+            whyTimeline.to(whyProgressBarFill, { scaleX: 1, ease: "none", force3D: true }, 0)
           }
-          whyTimeline.to(whyRightPanel, { opacity: 0, scale: 0.92, ease: "power2.out", duration: 0.25 }, 0)
+          whyTimeline.to(whyRightPanel, { opacity: 0, scale: 0.92, ease: "power2.out", duration: 0.25, force3D: true }, 0)
         }
 
         let rAFId: number | null = null
@@ -4692,12 +4867,14 @@ export default function Home() {
             duration: 0.9,
             stagger: 0.12,
             ease: "power3.out",
+            force3D: true,
             clearProps: "transform",
             scrollTrigger: {
               trigger: ".home-hero",
               start: "top 95%",
               end: "bottom 10%",
               toggleActions: "play reverse play reverse",
+              fastScrollEnd: true,
             },
           }
         )
@@ -4884,11 +5061,13 @@ export default function Home() {
             duration: 0.95,
             stagger: 0.08,
             ease: "power3.out",
+            force3D: true,
             scrollTrigger: {
               trigger: ".flagship-accordion-track",
               start: "top 82%",
               end: "bottom 12%",
               toggleActions: "play reverse play reverse",
+              fastScrollEnd: true,
             },
           }
         )
@@ -4902,11 +5081,13 @@ export default function Home() {
             duration: 0.85,
             stagger: 0.12,
             ease: "power3.out",
+            force3D: true,
             scrollTrigger: {
               trigger: ".contact-atelier-section",
               start: "top 84%",
               end: "bottom 12%",
               toggleActions: "play reverse play reverse",
+              fastScrollEnd: true,
             },
           }
         )
@@ -5173,12 +5354,13 @@ export default function Home() {
         return cleanupMobilePinned
       })
 
-      // Infinite Marquee for announcements (commun)
+      // Infinite Marquee for announcements (commun, 100% GPU compositor)
       gsap.to(".marquee-inner", {
         xPercent: -50,
         ease: "none",
         duration: 20,
         repeat: -1,
+        force3D: true,
       })
 
       return () => {
@@ -5194,11 +5376,11 @@ export default function Home() {
       className="home-page"
       data-theme={theme}
       style={{
-        "--hero-diamond-color": CAROUSEL_SHOES[k].bg,
-        "--hero-next-color": CAROUSEL_SHOES[(k + 1) % CAROUSEL_SHOES.length].bg,
-        "--hero-accent-light": CAROUSEL_SHOES[k].accentLight,
-        "--hero-accent-glow": CAROUSEL_SHOES[k].accentGlow,
-        "--hero-contrast-text": CAROUSEL_SHOES[k].contrastText,
+        "--hero-diamond-color": CAROUSEL_SHOES[deferredK].bg,
+        "--hero-next-color": CAROUSEL_SHOES[(deferredK + 1) % CAROUSEL_SHOES.length].bg,
+        "--hero-accent-light": CAROUSEL_SHOES[deferredK].accentLight,
+        "--hero-accent-glow": CAROUSEL_SHOES[deferredK].accentGlow,
+        "--hero-contrast-text": CAROUSEL_SHOES[deferredK].contrastText,
       } as React.CSSProperties}
     >
       {/* Voile Haute Couture personnalisé (3s) pour navigation fluide vers le catalogue */}
@@ -5548,7 +5730,16 @@ export default function Home() {
 
       <main className="home-main">
         {/* Hero Section */}
-        <section id="hero-accueil" className="home-hero" style={{ backgroundColor: CAROUSEL_SHOES[k].bg }}>
+        <section
+          id="hero-accueil"
+          className="home-hero"
+          style={{
+            backgroundColor: CAROUSEL_SHOES[k].bg,
+            "--hero-accent-light": CAROUSEL_SHOES[k].accentLight,
+            "--hero-accent-glow": CAROUSEL_SHOES[k].accentGlow,
+            "--hero-contrast-text": CAROUSEL_SHOES[k].contrastText,
+          } as React.CSSProperties}
+        >
           <div className="home-hero-left">
             <span className="hero-element home-tag">
               Atelier de couture à Yaoundé, Cameroun
@@ -5590,16 +5781,24 @@ export default function Home() {
           <div className="home-hero-right hero-element">
             <section
               className="carousel-section"
-              style={{ '--n': n, '--k': k } as React.CSSProperties}
+              aria-label="Sélection Haute Couture en vedette"
             >
               {CAROUSEL_SHOES.map((shoe: CarouselShoe, i: number) => (
                 <article
-                  key={i}
+                  key={shoe.name}
+                  ref={(el) => {
+                    heroSlideRefs.current[i] = el
+                  }}
                   onClick={() => setK(i)}
-                  style={{ '--i': i, '--a': `${shoe.a}deg`, cursor: i !== k ? 'pointer' : 'default' } as React.CSSProperties}
+                  style={{ cursor: i !== k ? 'pointer' : 'default' }}
                 >
                   <h2>{shoe.name}</h2>
-                  <img src={shoe.image} alt={shoe.name} />
+                  <img
+                    src={shoe.image}
+                    alt={shoe.name}
+                    loading="eager"
+                    decoding="async"
+                  />
                 </article>
               ))}
               <div className="carousel-dots-container">
