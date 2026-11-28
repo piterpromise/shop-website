@@ -4870,7 +4870,10 @@ export default function Home() {
           const whyRightItems = whyRightPanel.querySelectorAll(
             ".why-choose-badge, .why-choose-title, .why-choose-list-item, .why-choose-actions-row"
           )
-          const getWhyScrollAmount = () => Math.max(0, whyCardsTrack.scrollWidth - window.innerWidth)
+          const getWhyScrollAmount = () => {
+            const visibleWidth = Math.min(whyChooseSec.clientWidth, document.documentElement.clientWidth)
+            return Math.max(0, whyCardsTrack.scrollWidth - visibleWidth)
+          }
 
           updateWhyCardsVisibility = () =>
             updateCardTrackVisibility(

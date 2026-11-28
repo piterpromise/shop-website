@@ -314,9 +314,9 @@ export default function CoutureServicesSection({
       <div className="services-maison-inner">
         <header className="services-maison-header">
           <h2 className="services-maison-title">
-            LA MAISON PROPOSE CES
+            La Maison propose ces
             <br />
-            <em>Services</em>
+            <span className="calligraphy-title-accent services-maison-accent">Services</span>
           </h2>
         </header>
 
