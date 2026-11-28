@@ -29,7 +29,7 @@ const SERVICES_LIST: ServiceItem[] = [
     code: "LOC",
     metric: "Salon",
     metaLabel: "NUPTIAL",
-    image: "/couture/wedding13.webp",
+    image: "/couture/wedding1.webp",
     subject: "Robe de Mariée Sur-Mesure",
     icon: "crown",
   },
@@ -42,7 +42,7 @@ const SERVICES_LIST: ServiceItem[] = [
     code: "SM",
     metric: "28 pts",
     metaLabel: "PATRONAGE",
-    image: "/couture/other-robes18.webp",
+    image: "/couture/party-dress10.webp",
     subject: "Robe de Mariée Sur-Mesure",
     icon: "scissors",
   },
@@ -55,7 +55,7 @@ const SERVICES_LIST: ServiceItem[] = [
     code: "RT",
     metric: "Précis",
     metaLabel: "FINITION",
-    image: "/couture/other-robes20.webp",
+    image: "/couture/service-retouches.webp",
     subject: "Retouche & Essayage Privé",
     icon: "sparkles",
   },
@@ -68,7 +68,7 @@ const SERVICES_LIST: ServiceItem[] = [
     code: "TR",
     metric: "Atelier",
     metaLabel: "CRÉATION",
-    image: "/couture/party-dress25.webp",
+    image: "/couture/party-dress11.webp",
     subject: "Retouche & Essayage Privé",
     icon: "wand",
   },
@@ -149,17 +149,15 @@ export default function CoutureServicesSection({
     if (!rowEl) return null
 
     const sweepBand = rowEl.querySelector(".svc-row-sweep-band")
-    const cardWrap = rowEl.querySelector(".svc-hover-card")
     const cardShell = rowEl.querySelector(".svc-card-shell")
-    const cardLines = rowEl.querySelectorAll(".svc-card-line-item")
-    const cardPhotoSlab = rowEl.querySelector(".svc-card-hero-slab")
     const chipTL = rowEl.querySelector(".svc-card-float-tl")
     const chipTR = rowEl.querySelector(".svc-card-float-tr")
+    const chipBL = rowEl.querySelector(".svc-card-float-bl")
     const chipBR = rowEl.querySelector(".svc-card-float-br")
 
     const tl = gsap.timeline({ paused: true })
 
-    // 1. Bande transparente balayant la ligne de 0% à 100% en largeur (GPU scaleX)
+    // 1. Bande transparente balayant la ligne de 0% à 100% en largeur
     if (sweepBand) {
       tl.fromTo(
         sweepBand,
@@ -167,7 +165,7 @@ export default function CoutureServicesSection({
         {
           scaleX: 1,
           opacity: 1,
-          duration: 0.36,
+          duration: 0.34,
           ease: "power3.inOut",
           force3D: true,
         },
@@ -175,108 +173,89 @@ export default function CoutureServicesSection({
       )
     }
 
-    // 2. Constitution orchestrée par GSAP de la carte flottante à débordements
-    if (cardWrap) {
-      tl.set(cardWrap, { autoAlpha: 1 }, 0.24)
-    }
-
+    // 2. Agrandissement net (vers scale 1 natif, zéro flou) de la photo inclinée déjà présente au repos
     if (cardShell) {
       tl.fromTo(
         cardShell,
-        { opacity: 0, y: 18, scale: 0.88, rotation: -8 },
+        { scale: 0.52, rotation: -6.5, y: 0 },
         {
-          opacity: 1,
-          y: 0,
           scale: 1,
-          rotation: -4.5,
-          duration: 0.38,
+          rotation: -3.5,
+          y: -4,
+          duration: 0.44,
           ease: "power3.out",
-          force3D: true,
+          force3D: false,
         },
-        0.26
+        0.22
       )
     }
 
-    if (cardLines.length > 0) {
-      tl.fromTo(
-        cardLines,
-        { opacity: 0, x: -10 },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.28,
-          stagger: 0.045,
-          ease: "power2.out",
-          force3D: true,
-        },
-        0.38
-      )
-    }
-
-    if (cardPhotoSlab) {
-      tl.fromTo(
-        cardPhotoSlab,
-        { opacity: 0, y: 24, scale: 0.88 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.42,
-          ease: "back.out(1.45)",
-          force3D: true,
-        },
-        0.34
-      )
-    }
-
+    // 3. Constitution orchestrée par GSAP des éléments en débordement autour de la photo
     if (chipTL) {
       tl.fromTo(
         chipTL,
-        { opacity: 0, x: -18, y: -6, scale: 0.55 },
+        { opacity: 0, x: -20, y: -8, scale: 0.55 },
         {
           opacity: 1,
           x: 0,
           y: 0,
           scale: 1,
           duration: 0.36,
-          ease: "back.out(1.8)",
-          force3D: true,
+          ease: "back.out(1.7)",
+          force3D: false,
         },
-        0.42
+        0.34
       )
     }
 
     if (chipTR) {
       tl.fromTo(
         chipTR,
-        { opacity: 0, x: 20, y: -6, scale: 0.55 },
+        { opacity: 0, x: 22, y: -8, scale: 0.55 },
         {
           opacity: 1,
           x: 0,
           y: 0,
           scale: 1,
           duration: 0.36,
-          ease: "back.out(1.8)",
-          force3D: true,
+          ease: "back.out(1.7)",
+          force3D: false,
         },
-        0.45
+        0.38
       )
     }
 
-    if (chipBR) {
+    if (chipBL) {
       tl.fromTo(
-        chipBR,
-        { opacity: 0, x: 14, y: 12, scale: 0.7 },
+        chipBL,
+        { opacity: 0, x: -16, y: 12, scale: 0.65 },
         {
           opacity: 1,
           x: 0,
           y: 0,
           scale: 1,
           duration: 0.34,
-          ease: "power3.out",
-          force3D: true,
+          ease: "back.out(1.5)",
+          force3D: false,
         },
-        0.5
+        0.42
+      )
+    }
+
+    if (chipBR) {
+      tl.fromTo(
+        chipBR,
+        { opacity: 0, x: 16, y: 12, scale: 0.65 },
+        {
+          opacity: 1,
+          x: 0,
+          y: 0,
+          scale: 1,
+          duration: 0.34,
+          ease: "back.out(1.5)",
+          force3D: false,
+        },
+        0.46
       )
     }
 
@@ -296,7 +275,7 @@ export default function CoutureServicesSection({
     setActiveIndex((prev) => (prev === idx ? null : prev))
     const tl = timelinesRef.current.get(idx)
     if (tl) {
-      tl.timeScale(1.85).reverse()
+      tl.timeScale(1.75).reverse()
     }
   }
 
@@ -370,54 +349,37 @@ export default function CoutureServicesSection({
                 {/* Colonne 2 : Description éditoriale */}
                 <p className="svc-row-desc">{service.description}</p>
 
-                {/* Colonne 3 : Zone d'ancrage de la carte GSAP à débordements */}
+                {/* Colonne 3 : Photo inclinée visible au repos, agrandie & constituée par GSAP au hover */}
                 <div className="svc-card-anchor" aria-hidden="true">
-                  <div className="svc-hover-card">
-                    <div className="svc-card-shell">
-                      {/* Barre de tête minimaliste de la carte */}
-                      <div className="svc-card-topbar">
-                        <span className="svc-card-dot" />
-                        <span className="svc-card-topbar-label">
-                          ATELIER · {service.num}
-                        </span>
-                      </div>
+                  <div className="svc-card-shell">
+                    <div className="svc-card-photo-full">
+                      <img
+                        src={service.image}
+                        alt={service.title}
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    </div>
 
-                      {/* Colonne gauche interne (lignes éditoriales & étiquette) */}
-                      <div className="svc-card-left-spec">
-                        <span className="svc-card-line-item svc-line-short" />
-                        <span className="svc-card-line-item svc-line-mid" />
-                        <span className="svc-card-line-item svc-line-long" />
-                        <div className="svc-card-line-item svc-card-mini-box">
-                          <span>{service.metaLabel}</span>
-                        </div>
-                      </div>
+                    {/* Pastille icône débordant en haut à gauche */}
+                    <div className="svc-card-float-tl">
+                      {renderIcon(service.icon)}
+                    </div>
 
-                      {/* Carte photo centrale débordant en haut et en bas */}
-                      <div className="svc-card-hero-slab">
-                        <img
-                          src={service.image}
-                          alt=""
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        <span className="svc-slab-mark">✦</span>
-                      </div>
+                    {/* Tuile monogramme débordant en haut à droite */}
+                    <div className="svc-card-float-tr">
+                      <span>{service.code}</span>
+                    </div>
 
-                      {/* Pastille icône débordant à gauche */}
-                      <div className="svc-card-float-tl">
-                        {renderIcon(service.icon)}
-                      </div>
+                    {/* Étiquette couture débordant en bas à gauche */}
+                    <div className="svc-card-float-bl">
+                      <span>{service.metaLabel}</span>
+                    </div>
 
-                      {/* Tuile monogramme débordant à droite */}
-                      <div className="svc-card-float-tr">
-                        <span>{service.code}</span>
-                      </div>
-
-                      {/* Capsule détail débordant en bas à droite */}
-                      <div className="svc-card-float-br">
-                        <span className="svc-br-dot" />
-                        <span>{service.metric}</span>
-                      </div>
+                    {/* Capsule détail débordant en bas à droite */}
+                    <div className="svc-card-float-br">
+                      <span className="svc-br-dot" />
+                      <span>{service.metric}</span>
                     </div>
                   </div>
                 </div>

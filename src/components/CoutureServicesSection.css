@@ -1,7 +1,7 @@
 /* ==========================================================================
    SECTION SERVICES DE LA MAISON — ARCHITECTURE ÉDITORIALE & CARTE GSAP
-   Inspirée de la grille éditoriale épurée avec balayage transparent 0 -> 100%
-   et constitution orchestrée par GSAP de la carte flottante à débordements
+   Photo paysage inclinée visible au repos, agrandissement net vers scale(1)
+   et constitution orchestrée par GSAP après balayage transparent 0 -> 100%
    ========================================================================== */
 
 .services-maison-section {
@@ -52,10 +52,10 @@
 .svc-row {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(235px, 1fr) minmax(240px, 1.12fr) minmax(355px, 1.15fr) auto;
+  grid-template-columns: minmax(235px, 1fr) minmax(240px, 1.1fr) minmax(360px, 1.18fr) auto;
   align-items: center;
   gap: 1.75rem;
-  min-height: 144px;
+  min-height: 158px;
   padding: 2.35rem 2.25rem;
   border-bottom: 1px solid rgba(216, 200, 184, 0.16);
   cursor: pointer;
@@ -65,7 +65,7 @@
 }
 
 .svc-row.is-hovered {
-  z-index: 20;
+  z-index: 25;
   border-bottom-color: transparent;
 }
 
@@ -155,7 +155,7 @@
   color: rgba(244, 236, 225, 0.94);
 }
 
-/* Colonne 3 : Carte flottante à débordements orchestrée par GSAP */
+/* Colonne 3 : Photo paysage 3:2 visible inclinée au repos -> agrandie à 100% net au hover */
 .svc-card-anchor {
   position: relative;
   z-index: 8;
@@ -166,141 +166,63 @@
   pointer-events: none;
 }
 
-.svc-hover-card {
-  position: relative;
-  visibility: hidden;
-  opacity: 0;
-  pointer-events: none;
-}
-
 .svc-card-shell {
   position: relative;
-  width: 356px;
-  height: 214px;
+  width: 360px;
+  height: 240px;
   border-radius: 18px;
-  background: #fdfbf7;
-  color: #161412;
-  box-shadow: 0 28px 56px -14px rgba(0, 0, 0, 0.44);
-  padding: 0;
+  background: #1b1814;
+  transform: scale(0.52) rotate(-6.5deg);
+  transform-origin: center center;
+  box-shadow: 0 24px 52px -14px rgba(0, 0, 0, 0.44);
   overflow: visible;
-  will-change: transform, opacity;
 }
 
-.svc-card-topbar {
-  height: 30px;
-  border-top-left-radius: 18px;
-  border-top-right-radius: 18px;
-  background: #ede6dc;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 1rem;
-}
-
-.svc-card-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #8c765f;
-}
-
-.svc-card-topbar-label {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #5c4e40;
-}
-
-/* Étiquette éditoriale flottante en bas à gauche (ne masque jamais la photo paysage) */
-.svc-card-left-spec {
+/* Photo pleine carte 3:2 exacte : 100% du contenu visible sans aucun recadrage ni texte d'en-tête */
+.svc-card-photo-full {
   position: absolute;
-  left: -16px;
-  bottom: 16px;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.svc-line-short,
-.svc-line-mid,
-.svc-line-long {
-  display: none;
-}
-
-.svc-card-mini-box {
-  padding: 0.48rem 0.9rem;
-  border-radius: 10px;
-  background: #f3ece2;
-  color: #2b241c;
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-align: center;
-  box-shadow: 0 10px 22px -6px rgba(17, 15, 12, 0.34);
-}
-
-/* Grande carte photo PAYSAGE bien mise en valeur, débordant en bas */
-.svc-card-hero-slab {
-  position: absolute;
-  left: 30px;
-  right: 26px;
-  top: 38px;
-  bottom: -20px;
-  border-radius: 14px;
+  inset: 0;
+  border-radius: inherit;
   overflow: hidden;
-  background: #231f19;
-  box-shadow: 0 20px 40px -10px rgba(17, 15, 12, 0.52);
-  z-index: 4;
-  will-change: transform, opacity;
+  background: #1b1814;
+  border: 2px solid rgba(255, 255, 255, 0.85);
 }
 
-.svc-card-hero-slab img {
+.svc-card-photo-full img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center 22%;
+  object-fit: contain;
   display: block;
+  image-rendering: auto;
 }
 
-.svc-slab-mark {
-  position: absolute;
-  top: 10px;
-  right: 12px;
-  font-size: 0.78rem;
-  color: #f4ece1;
-  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-}
-
-/* Pastille icône qui DÉBORDE à gauche */
+/* Pastille icône débordant en haut à gauche (masquée au repos, assemblée par GSAP au hover) */
 .svc-card-float-tl {
   position: absolute;
   left: -24px;
-  top: 44px;
+  top: 22px;
   width: 54px;
   height: 54px;
   border-radius: 14px;
-  background: #231f19;
+  background: #1d1915;
   color: #f4ece1;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 14px 30px -8px rgba(17, 15, 12, 0.5);
+  opacity: 0;
   z-index: 6;
-  will-change: transform, opacity;
 }
 
-/* Tuile monogramme qui DÉBORDE à droite */
+/* Tuile monogramme débordant en haut à droite */
 .svc-card-float-tr {
   position: absolute;
-  right: -28px;
-  top: 20px;
+  right: -26px;
+  top: 16px;
   width: 66px;
-  height: 58px;
+  height: 56px;
   border-radius: 14px;
-  background: #231f19;
+  background: #1d1915;
   color: #f4ece1;
   display: flex;
   align-items: center;
@@ -310,11 +232,30 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   box-shadow: 0 14px 30px -8px rgba(17, 15, 12, 0.48);
+  opacity: 0;
   z-index: 6;
-  will-change: transform, opacity;
 }
 
-/* Capsule détail qui DÉBORDE en bas à droite */
+/* Étiquette couture débordant en bas à gauche */
+.svc-card-float-bl {
+  position: absolute;
+  left: -18px;
+  bottom: 18px;
+  padding: 0.46rem 0.92rem;
+  border-radius: 11px;
+  background: #f5efe6;
+  color: #1d1915;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: 0 12px 24px -6px rgba(17, 15, 12, 0.34);
+  opacity: 0;
+  z-index: 6;
+}
+
+/* Capsule détail débordant en bas à droite */
 .svc-card-float-br {
   position: absolute;
   right: -20px;
@@ -322,17 +263,17 @@
   display: inline-flex;
   align-items: center;
   gap: 0.42rem;
-  padding: 0.46rem 0.92rem;
+  padding: 0.46rem 0.94rem;
   border-radius: 9999px;
-  background: #f3ece2;
-  color: #231f19;
+  background: #f5efe6;
+  color: #1d1915;
   font-family: 'Poppins', sans-serif;
   font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.06em;
-  box-shadow: 0 10px 22px -6px rgba(17, 15, 12, 0.34);
+  box-shadow: 0 12px 24px -6px rgba(17, 15, 12, 0.34);
+  opacity: 0;
   z-index: 7;
-  will-change: transform, opacity;
 }
 
 .svc-br-dot {
@@ -378,7 +319,7 @@
 }
 
 /* ==========================================================================
-   THÈME CLAIR (ALIGNÉ EXACTEMENT SUR LA 3E IMAGE)
+   THÈME CLAIR
    ========================================================================== */
 .home-page[data-theme="light"] .services-maison-title {
   color: #141312;
@@ -441,23 +382,16 @@
 /* ==========================================================================
    RESPONSIVE TABLETTE & MOBILE
    ========================================================================== */
-@media (max-width: 1160px) {
+@media (max-width: 1180px) {
   .svc-row {
-    grid-template-columns: minmax(190px, 0.95fr) minmax(200px, 1.05fr) minmax(280px, 1fr) auto;
+    grid-template-columns: minmax(190px, 0.95fr) minmax(200px, 1.05fr) minmax(290px, 1.05fr) auto;
     gap: 1.25rem;
-    padding: 1.85rem 1.35rem;
+    padding: 1.95rem 1.35rem;
   }
 
   .svc-card-shell {
-    width: 286px;
-    height: 176px;
-  }
-
-  .svc-card-hero-slab {
-    left: 24px;
-    right: 22px;
-    top: 34px;
-    bottom: -16px;
+    width: 300px;
+    height: 200px;
   }
 }
 
@@ -497,21 +431,17 @@
   .svc-card-anchor {
     grid-area: card;
     height: auto;
-    margin-top: 0;
-  }
-
-  .svc-row:not(.is-hovered) .svc-card-anchor {
-    display: none;
+    padding: 1rem 0 0.75rem;
+    display: flex;
   }
 
   .svc-row.is-hovered .svc-card-anchor {
-    display: flex;
-    padding: 2rem 0 2.25rem;
+    padding: 1.75rem 0 1.85rem;
   }
 
   .svc-card-shell {
     width: min(300px, calc(100vw - 88px));
-    height: 184px;
+    height: min(200px, calc((100vw - 88px) * 0.6667));
   }
 
   .svc-row-arrow-btn {
