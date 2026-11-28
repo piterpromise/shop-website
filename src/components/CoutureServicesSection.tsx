@@ -21,13 +21,13 @@ interface ServiceItem {
 
 const SERVICES_LIST: ServiceItem[] = [
   {
-    id: "location-robes-mariee",
+    id: "couture-robes-mariee",
     num: "01",
     title: "Couture Robes de Mariée",
     description:
-      "Une sélection nuptiale d'exception disponible à la location : silhouettes en soie et dentelle de Calais, préparées et ajustées pour sublimer votre Jour J.",
-    code: "LOC",
-    metric: "Salon",
+      "Création complète de votre robe de mariée en atelier : esquisse exclusive, soie naturelle, dentelle de Calais et broderies main pensées pour sublimer votre Jour J.",
+    code: "RM",
+    metric: "Sur-Mesure",
     metaLabel: "NUPTIAL",
     image: "/couture/wedding1.webp",
     subject: "Robe de Mariée Sur-Mesure",
@@ -47,30 +47,30 @@ const SERVICES_LIST: ServiceItem[] = [
     icon: "scissors",
   },
   {
-    id: "retouches",
+    id: "retouches-transformations",
     num: "03",
-    title: "Retouches",
+    title: "Retouches & Transformations",
     description:
-      "Ajustements millimétrés, cintrage haute précision, reprise d'ourlets roulottés main et maintien du buste pour un tombé irréprochable.",
+      "Ajustements millimétrés, cintrage haute précision, reprise d'ourlets et métamorphose complète de la coupe : ajout de manches en dentelle, traîne amovible ou cape en mousseline.",
     code: "RT",
     metric: "Précis",
     metaLabel: "FINITION",
     image: "/couture/service-retouches.webp",
     subject: "Retouche & Essayage Privé",
-    icon: "sparkles",
+    icon: "wand",
   },
   {
-    id: "transformation",
+    id: "location-robes-mariees",
     num: "04",
-    title: "Transformation",
+    title: "Location Robes de Mariées",
     description:
-      "Réinventez une robe chère à votre cœur : ajout de manches en dentelle, traîne amovible, cape en mousseline et métamorphose complète de la coupe.",
-    code: "TR",
-    metric: "Atelier",
-    metaLabel: "CRÉATION",
+      "Une sélection nuptiale d'exception disponible à la location : silhouettes de créateur préparées, pressées et ajustées en salon privé pour rayonner le Jour J.",
+    code: "LOC",
+    metric: "Salon",
+    metaLabel: "LOCATION",
     image: "/couture/party-dress11.webp",
-    subject: "Retouche & Essayage Privé",
-    icon: "wand",
+    subject: "Robe de Mariée Sur-Mesure",
+    icon: "sparkles",
   },
 ]
 

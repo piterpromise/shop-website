@@ -190,9 +190,9 @@
 }
 
 .svc-row-num {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.95rem;
-  font-weight: 500;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.96rem;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: rgba(216, 200, 184, 0.65);
   transition: color 0.3s ease;
@@ -200,10 +200,10 @@
 }
 
 .svc-row-name {
-  font-family: 'Poppins', sans-serif;
-  font-size: clamp(1.18rem, 1.6vw, 1.48rem);
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: 'Quicksand', sans-serif;
+  font-size: clamp(1.22rem, 1.65vw, 1.52rem);
+  font-weight: 700;
+  line-height: 1.22;
   letter-spacing: 0.01em;
   color: #f4ece1;
   margin: 0;
