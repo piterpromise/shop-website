@@ -2649,7 +2649,6 @@ export default function Home() {
   const [leftTextOpacity, setLeftTextOpacity] = useState<number>(1)
   const eventsScrollRef = useRef<HTMLDivElement>(null)
   const [activeStudioId, setActiveStudioId] = useState<number>(1)
-  const [reservedStudioVisits, setReservedStudioVisits] = useState<number[]>([])
 
   // Unified Segmented Toggle Gliders (Product Sizes, Index 06 Flagship Stages, Contact Subject)
   const sizeNavRef = useRef<HTMLDivElement>(null)
@@ -6510,10 +6509,10 @@ export default function Home() {
             <div className="testimonials-header">
               <span className="testimonials-pill-badge">Témoignages Clientes</span>
               <h2 className="testimonials-title">
-                L'Émotion du <span className="calligraphy-title-accent">Sur-Mesure</span>
+                Ambitions <span className="calligraphy-title-accent">sur mesure</span>
               </h2>
               <p className="testimonials-subtitle">
-                Découvrez les confidences de nos mariées et clientes sur la coupe, le tombé parfait et l'accompagnement de notre atelier.
+                Découvrez les confidences de nos mariées et clientes sur les créations et l&apos;accompagnement de notre atelier.
               </p>
             </div>
 
@@ -6776,7 +6775,6 @@ export default function Home() {
             <div className="flagship-accordion-track">
               {FLAGSHIP_STUDIOS.map((studio) => {
                 const isExpanded = activeStudioId === studio.id
-                const isVisitReserved = reservedStudioVisits.includes(studio.id)
                 return (
                   <article
                     key={studio.id}
@@ -6842,7 +6840,7 @@ export default function Home() {
                           </div>
                         </div>
 
-                        {/* Deliverables & Animated Sliding-Background Action Button */}
+                        {/* Deliverables & Couture Signature Ornament */}
                         <div className="flagship-dossier-footer">
                           <div className="flagship-spaces-list">
                             {studio.spaces.map((space, sIdx) => (
@@ -6852,26 +6850,14 @@ export default function Home() {
                             ))}
                           </div>
 
-                          <button
-                            type="button"
-                            className={`flagship-visit-btn sliding-bg-btn ${isVisitReserved ? "reserved" : ""}`}
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              setReservedStudioVisits((prev) =>
-                                prev.includes(studio.id)
-                                  ? prev.filter((id) => id !== studio.id)
-                                  : [...prev, studio.id]
-                              )
-                            }}
-                          >
-                            <span className="btn-sliding-bg" />
-                            <span className="btn-sliding-content">
-                              <span>
-                                {isVisitReserved ? "Rendez-vous Couture Confirmé ✓" : "Réserver cette étape à l'atelier"}
-                              </span>
-                              <ArrowUpRight size={16} />
+                          <div className="flagship-couture-ornament" aria-hidden="true">
+                            <span className="flagship-ornament-line" />
+                            <span className="flagship-ornament-diamond" />
+                            <span className="flagship-ornament-label">
+                              Atelier · Étape {studio.index}
                             </span>
-                          </button>
+                            <span className="flagship-ornament-diamond" />
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -24,21 +24,24 @@
 }
 
 .services-maison-title {
-  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
-  font-size: clamp(2.15rem, 3.8vw, 3.35rem);
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(1.95rem, 3.2vw, 2.85rem);
   font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: 0.04em;
+  line-height: 1.18;
+  letter-spacing: 0.08em;
   color: #f4ece1;
   margin: 0;
 }
 
 .services-maison-title em {
-  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+  display: inline-block;
+  margin-top: 0.1rem;
+  font-family: 'Cormorant Garamond', Georgia, serif;
   font-style: italic;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 400;
+  font-size: 1.32em;
+  letter-spacing: 0.02em;
+  text-transform: none;
   color: var(--hero-accent-glow, #d8c8b8);
 }
 
