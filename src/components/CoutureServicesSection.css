@@ -1,0 +1,532 @@
+/* ==========================================================================
+   SECTION SERVICES DE LA MAISON — ARCHITECTURE ÉDITORIALE & CARTE GSAP
+   Inspirée de la grille éditoriale épurée avec balayage transparent 0 -> 100%
+   et constitution orchestrée par GSAP de la carte flottante à débordements
+   ========================================================================== */
+
+.services-maison-section {
+  position: relative;
+  width: 100%;
+  padding: 5.5rem 0 4.5rem;
+  overflow: visible;
+  z-index: 4;
+}
+
+.services-maison-inner {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.services-maison-header {
+  text-align: center;
+  margin-bottom: 3.75rem;
+}
+
+.services-maison-title {
+  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(2.15rem, 3.8vw, 3.35rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: 0.04em;
+  color: #f4ece1;
+  margin: 0;
+}
+
+.services-maison-title em {
+  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hero-accent-glow, #d8c8b8);
+}
+
+.services-maison-list {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+/* Ligne de service individuelle */
+.svc-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(265px, 1.15fr) minmax(250px, 1.25fr) minmax(230px, 0.95fr) auto;
+  align-items: center;
+  gap: 2rem;
+  min-height: 128px;
+  padding: 2.1rem 2.25rem;
+  border-bottom: 1px solid rgba(216, 200, 184, 0.16);
+  cursor: pointer;
+  overflow: visible;
+  transition: border-color 0.32s ease;
+  z-index: 1;
+}
+
+.svc-row.is-hovered {
+  z-index: 20;
+  border-bottom-color: transparent;
+}
+
+/* Conteneur clippé pour la bande transparente 0% -> 100% */
+.svc-row-bg-clip {
+  position: absolute;
+  inset: 4px 0;
+  border-radius: 16px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.svc-row-sweep-band {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  background: linear-gradient(
+    90deg,
+    rgba(216, 200, 184, 0.09) 0%,
+    rgba(216, 200, 184, 0.16) 55%,
+    rgba(244, 236, 225, 0.11) 100%
+  );
+  border: 1px solid rgba(216, 200, 184, 0.24);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  will-change: transform, opacity;
+}
+
+/* Colonne 1 : Index & Nom */
+.svc-row-title-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: baseline;
+  gap: 1.15rem;
+  min-width: 0;
+}
+
+.svc-row-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: rgba(216, 200, 184, 0.65);
+  transition: color 0.3s ease;
+  flex-shrink: 0;
+}
+
+.svc-row-name {
+  font-family: 'Poppins', sans-serif;
+  font-size: clamp(1.18rem, 1.6vw, 1.48rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  color: #f4ece1;
+  margin: 0;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
+}
+
+.svc-row.is-hovered .svc-row-num {
+  color: var(--hero-accent-glow, #d8c8b8);
+}
+
+.svc-row.is-hovered .svc-row-name {
+  transform: translateX(4px);
+  color: #ffffff;
+}
+
+/* Colonne 2 : Description */
+.svc-row-desc {
+  position: relative;
+  z-index: 2;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.86rem;
+  line-height: 1.65;
+  color: rgba(232, 221, 208, 0.72);
+  margin: 0;
+  max-width: 400px;
+  transition: color 0.3s ease;
+}
+
+.svc-row.is-hovered .svc-row-desc {
+  color: rgba(244, 236, 225, 0.94);
+}
+
+/* Colonne 3 : Carte flottante à débordements orchestrée par GSAP */
+.svc-card-anchor {
+  position: relative;
+  z-index: 8;
+  height: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.svc-hover-card {
+  position: relative;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.svc-card-shell {
+  position: relative;
+  width: 238px;
+  height: 146px;
+  border-radius: 14px;
+  background: #fdfbf7;
+  color: #161412;
+  box-shadow: 0 22px 46px -14px rgba(0, 0, 0, 0.42);
+  padding: 0;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+
+.svc-card-topbar {
+  height: 22px;
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+  background: #ede6dc;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.75rem;
+}
+
+.svc-card-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8c765f;
+}
+
+.svc-card-topbar-label {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #6b5b4b;
+}
+
+/* Éléments éditoriaux internes gauche (comme la silhouette de la 2e image) */
+.svc-card-left-spec {
+  position: absolute;
+  left: 16px;
+  top: 34px;
+  width: 78px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.svc-card-line-item {
+  display: block;
+  border-radius: 9999px;
+}
+
+.svc-line-short {
+  width: 44px;
+  height: 5px;
+  background: #d8c8b8;
+}
+
+.svc-line-mid {
+  width: 66px;
+  height: 5px;
+  background: #e9e2d8;
+}
+
+.svc-line-long {
+  width: 56px;
+  height: 5px;
+  background: #efe9e0;
+}
+
+.svc-card-mini-box {
+  margin-top: 12px;
+  padding: 0.48rem 0.5rem;
+  border-radius: 9px;
+  background: #e8dfd3;
+  color: #3d3329;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.52rem;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  text-align: center;
+}
+
+/* Carte photo centrale qui DÉBORDE en haut et en bas de la coque */
+.svc-card-hero-slab {
+  position: absolute;
+  left: 50%;
+  top: -14px;
+  bottom: -14px;
+  width: 96px;
+  margin-left: -32px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #231f19;
+  box-shadow: 0 16px 32px -8px rgba(17, 15, 12, 0.48);
+  z-index: 4;
+  will-change: transform, opacity;
+}
+
+.svc-card-hero-slab img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.svc-slab-mark {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 0.65rem;
+  color: #f4ece1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+/* Pastille icône qui DÉBORDE à gauche */
+.svc-card-float-tl {
+  position: absolute;
+  left: -18px;
+  top: 26px;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  background: #231f19;
+  color: #f4ece1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 24px -6px rgba(17, 15, 12, 0.45);
+  z-index: 5;
+  will-change: transform, opacity;
+}
+
+/* Tuile monogramme qui DÉBORDE à droite */
+.svc-card-float-tr {
+  position: absolute;
+  right: -20px;
+  top: 18px;
+  width: 50px;
+  height: 46px;
+  border-radius: 11px;
+  background: #231f19;
+  color: #f4ece1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  box-shadow: 0 12px 26px -6px rgba(17, 15, 12, 0.44);
+  z-index: 5;
+  will-change: transform, opacity;
+}
+
+/* Capsule détail qui DÉBORDE en bas à droite */
+.svc-card-float-br {
+  position: absolute;
+  right: -14px;
+  bottom: -10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.34rem 0.68rem;
+  border-radius: 9999px;
+  background: #f3ece2;
+  color: #231f19;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 18px -4px rgba(17, 15, 12, 0.3);
+  z-index: 6;
+  will-change: transform, opacity;
+}
+
+.svc-br-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #74634f;
+}
+
+/* Colonne 4 : Flèche circulaire minimaliste */
+.svc-row-action-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.svc-row-arrow-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: transparent;
+  border: 1px solid rgba(216, 200, 184, 0.34);
+  color: #f4ece1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.svc-row.is-hovered .svc-row-arrow-btn,
+.svc-row-arrow-btn:hover {
+  background-color: #f4ece1;
+  border-color: #f4ece1;
+  color: #161412;
+  transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   THÈME CLAIR (ALIGNÉ EXACTEMENT SUR LA 3E IMAGE)
+   ========================================================================== */
+.home-page[data-theme="light"] .services-maison-title {
+  color: #141312;
+}
+
+.home-page[data-theme="light"] .services-maison-title em {
+  color: #29251c;
+}
+
+.home-page[data-theme="light"] .svc-row {
+  border-bottom-color: rgba(20, 19, 18, 0.14);
+}
+
+.home-page[data-theme="light"] .svc-row-sweep-band {
+  background: linear-gradient(
+    90deg,
+    rgba(22, 20, 18, 0.05) 0%,
+    rgba(22, 20, 18, 0.1) 55%,
+    rgba(116, 99, 79, 0.08) 100%
+  );
+  border-color: rgba(22, 20, 18, 0.14);
+}
+
+.home-page[data-theme="light"] .svc-row-num {
+  color: #7c7166;
+}
+
+.home-page[data-theme="light"] .svc-row-name {
+  color: #141312;
+}
+
+.home-page[data-theme="light"] .svc-row.is-hovered .svc-row-num {
+  color: #5c4b3b;
+}
+
+.home-page[data-theme="light"] .svc-row.is-hovered .svc-row-name {
+  color: #141312;
+}
+
+.home-page[data-theme="light"] .svc-row-desc {
+  color: #575048;
+}
+
+.home-page[data-theme="light"] .svc-row.is-hovered .svc-row-desc {
+  color: #231f19;
+}
+
+.home-page[data-theme="light"] .svc-row-arrow-btn {
+  border-color: rgba(20, 19, 18, 0.28);
+  color: #141312;
+}
+
+.home-page[data-theme="light"] .svc-row.is-hovered .svc-row-arrow-btn,
+.home-page[data-theme="light"] .svc-row-arrow-btn:hover {
+  background-color: #141312;
+  border-color: #141312;
+  color: #f6f1ea;
+}
+
+/* ==========================================================================
+   RESPONSIVE TABLETTE & MOBILE
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .svc-row {
+    grid-template-columns: minmax(180px, 0.95fr) minmax(200px, 1.2fr) minmax(185px, 0.85fr) auto;
+    gap: 1.25rem;
+    padding: 1.65rem 1.35rem;
+  }
+
+  .svc-card-shell {
+    width: 205px;
+    height: 132px;
+  }
+
+  .svc-card-hero-slab {
+    width: 82px;
+    margin-left: -26px;
+  }
+}
+
+@media (max-width: 900px) {
+  .services-maison-section {
+    padding: 3.5rem 0 2.75rem;
+  }
+
+  .services-maison-header {
+    margin-bottom: 2.25rem;
+  }
+
+  .svc-row {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "title arrow"
+      "desc desc"
+      "card card";
+    gap: 0.85rem 1rem;
+    padding: 1.5rem 1.15rem;
+    min-height: auto;
+  }
+
+  .svc-row-title-col {
+    grid-area: title;
+  }
+
+  .svc-row-action-col {
+    grid-area: arrow;
+  }
+
+  .svc-row-desc {
+    grid-area: desc;
+    max-width: 100%;
+  }
+
+  .svc-card-anchor {
+    grid-area: card;
+    height: auto;
+    margin-top: 0;
+  }
+
+  .svc-row:not(.is-hovered) .svc-card-anchor {
+    display: none;
+  }
+
+  .svc-row.is-hovered .svc-card-anchor {
+    display: flex;
+    padding: 1.5rem 0 1.25rem;
+  }
+
+  .svc-row-arrow-btn {
+    width: 40px;
+    height: 40px;
+  }
+}

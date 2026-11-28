@@ -1330,18 +1330,23 @@
 }
 
 .product-modal-actions {
-  margin-top: 0.35rem;
+  margin-top: 0.4rem;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
 .product-modal-add-cart-btn,
 .btn-modal-add-cart {
-  width: 100%;
-  padding: 1.05rem 1.75rem;
+  width: calc(100% - 20px);
+  margin-inline: 10px;
+  min-height: 58px;
+  padding: 1.15rem 1.85rem;
   background: #161412;
   color: #f6f1ea;
   border: none;
-  border-radius: 4px;
-  font-size: 0.78rem;
+  border-radius: 9999px;
+  font-size: 0.8rem;
   font-weight: 600;
   font-family: 'Poppins', sans-serif;
   text-transform: uppercase;
@@ -1611,23 +1616,28 @@
 .product-modal-actions-ext {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.55rem;
-  margin-top: 0.25rem;
+  margin-top: 0.4rem;
   width: 100%;
   transform-origin: center bottom;
   will-change: transform;
 }
 
 .product-modal-actions-ext .product-modal-add-cart-btn {
-  flex: 1.25;
+  flex: 0 1 auto;
+  width: calc(100% - 20px);
+  margin-inline: 10px;
   min-width: 0;
-  padding: 0.85rem 0.95rem;
-  font-size: 0.8rem;
+  min-height: 58px;
+  padding: 1.15rem 1.85rem;
+  border-radius: 9999px;
+  font-size: 0.82rem;
   white-space: nowrap !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  letter-spacing: -0.01em;
+  letter-spacing: 0.12em;
 }
 
 .product-modal-actions-ext .product-modal-add-cart-btn span {
