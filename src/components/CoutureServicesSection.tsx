@@ -315,13 +315,13 @@ export default function CoutureServicesSection({
   const renderIcon = (kind: ServiceItem["icon"]) => {
     switch (kind) {
       case "scissors":
-        return <Scissors size={18} strokeWidth={1.75} />
+        return <Scissors size={22} strokeWidth={1.75} />
       case "sparkles":
-        return <Sparkles size={18} strokeWidth={1.75} />
+        return <Sparkles size={22} strokeWidth={1.75} />
       case "crown":
-        return <Crown size={18} strokeWidth={1.75} />
+        return <Crown size={22} strokeWidth={1.75} />
       case "wand":
-        return <Wand2 size={18} strokeWidth={1.75} />
+        return <Wand2 size={22} strokeWidth={1.75} />
     }
   }
 
