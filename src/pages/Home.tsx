@@ -2649,6 +2649,17 @@ export default function Home() {
   const [leftTextOpacity, setLeftTextOpacity] = useState<number>(1)
   const eventsScrollRef = useRef<HTMLDivElement>(null)
   const [activeStudioId, setActiveStudioId] = useState<number>(1)
+  const [isNavScrolled, setIsNavScrolled] = useState<boolean>(false)
+
+  useEffect(() => {
+    const onScroll = () => {
+      const scrolled = window.scrollY > 24
+      setIsNavScrolled((prev) => (prev === scrolled ? prev : scrolled))
+    }
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   // Unified Segmented Toggle Gliders (Product Sizes, Index 06 Flagship Stages, Contact Subject)
   const sizeNavRef = useRef<HTMLDivElement>(null)
@@ -5476,7 +5487,7 @@ export default function Home() {
         totalCount={32}
       />
       {/* Navbar (Fixed) */}
-      <nav className="home-navbar">
+      <nav className={`home-navbar ${isNavScrolled ? "is-scrolled" : ""}`}>
         <div className="home-nav-content">
           <div className="home-logo">
             <div className="home-logo-icon">

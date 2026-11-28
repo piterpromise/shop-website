@@ -75,6 +75,14 @@
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(216, 200, 184, 0.14);
+  transition: background-color 0.35s ease, border-color 0.35s ease, backdrop-filter 0.35s ease;
+}
+
+.home-navbar.is-scrolled {
+  background-color: rgba(14, 13, 12, 0.54);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border-bottom-color: rgba(216, 200, 184, 0.1);
 }
 
 .home-nav-content {
@@ -82,7 +90,7 @@
   max-width: 90%;
   margin: 0 auto;
   padding: 0;
-  height: 4.5rem;
+  height: var(--home-nav-height, 4.5rem);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -419,7 +427,7 @@
 }
 
 .home-marquee {
-  margin-top: 4rem;
+  margin-top: calc(var(--home-nav-height, 4.5rem) + 1px);
   background-color: #29251c;
   color: #d8c8b8;
   padding: 0.55rem 0;
@@ -8506,8 +8514,12 @@
     padding-right: 0;
   }
 
+  .home-page {
+    --home-nav-height: 3.85rem;
+  }
+
   .home-nav-content {
-    height: 3.85rem;
+    height: var(--home-nav-height, 3.85rem);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -12070,8 +12082,15 @@
 
 @media (max-width: 768px) {
   .home-navbar {
-    background-color: rgba(14, 13, 12, 0.92);
+    background-color: rgba(14, 13, 12, 0.88);
     border-bottom-color: rgba(216, 200, 184, 0.14);
+  }
+
+  .home-navbar.is-scrolled {
+    background-color: rgba(14, 13, 12, 0.58);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    border-bottom-color: rgba(216, 200, 184, 0.1);
   }
 
   .home-nav-actions {
@@ -12534,6 +12553,13 @@
 .home-page[data-theme="light"] .home-navbar {
   background-color: rgba(246, 242, 237, 0.88);
   border-bottom-color: rgba(116, 99, 79, 0.16);
+}
+
+.home-page[data-theme="light"] .home-navbar.is-scrolled {
+  background-color: rgba(246, 242, 237, 0.6);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border-bottom-color: rgba(116, 99, 79, 0.11);
 }
 
 .home-page[data-theme="light"] .home-logo-icon {
@@ -13412,8 +13438,15 @@
 
 @media (max-width: 768px) {
   .home-page[data-theme="light"] .home-navbar {
-    background-color: rgba(246, 242, 237, 0.94);
+    background-color: rgba(246, 242, 237, 0.9);
     border-bottom-color: rgba(116, 99, 79, 0.16);
+  }
+
+  .home-page[data-theme="light"] .home-navbar.is-scrolled {
+    background-color: rgba(246, 242, 237, 0.62);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    border-bottom-color: rgba(116, 99, 79, 0.11);
   }
 
   .home-page[data-theme="light"] .home-nav-btn {
