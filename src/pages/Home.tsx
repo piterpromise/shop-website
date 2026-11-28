@@ -5972,6 +5972,16 @@ export default function Home() {
           </div>
         </section>
 
+        {/* SECTION SERVICES DE LA MAISON (4 Services — Balayage transparent & Carte GSAP à débordements) */}
+        <CoutureServicesSection
+          onSelectService={(subject) => {
+            if ((CONTACT_SUBJECT_OPTIONS as readonly string[]).includes(subject)) {
+              setContactSubject(subject as (typeof CONTACT_SUBJECT_OPTIONS)[number])
+            }
+            scrollToSection("contact-atelier-form")
+          }}
+        />
+
         {/* Product Grid — Trending Now: 4 Pièces Phares avec Nouveau Composant GSAP & Bouton Voir Plus Bien en Évidence */}
         <section id="catalogue-creations" className="trending-now-section">
           <div className="home-section-header trending-header-upgraded" style={{ marginBottom: "2.5rem" }}>
@@ -6713,16 +6723,6 @@ export default function Home() {
             </div>
           </div>
         </section>
-
-        {/* SECTION SERVICES DE LA MAISON (4 Services — Balayage transparent & Carte GSAP à débordements) */}
-        <CoutureServicesSection
-          onSelectService={(subject) => {
-            if ((CONTACT_SUBJECT_OPTIONS as readonly string[]).includes(subject)) {
-              setContactSubject(subject as (typeof CONTACT_SUBJECT_OPTIONS)[number])
-            }
-            scrollToSection("contact-atelier-form")
-          }}
-        />
 
         {/* SECTION 2: PARCOURS DE CRÉATION & EXPÉRIENCE — "À QUOI S'ATTENDRE ? DE LA CONSULTATION À L'APRÈS-LIVRAISON" */}
         <section id="parcours-atelier" className="flagship-studios-section">
