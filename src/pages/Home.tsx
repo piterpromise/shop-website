@@ -66,6 +66,8 @@ import {
   faCommentDots,
   faLocationDot,
   faScissors,
+  faPenNib,
+  faGem,
   faChevronLeft,
   faChevronRight,
   faXmark,
@@ -5998,10 +6000,6 @@ export default function Home() {
             {/* Editorial Section Header */}
             <div className="flagship-header-bar">
               <div className="flagship-header-left flagship-reveal-header">
-                <div className="lookbook-kicker-row">
-                  <span className="lookbook-kicker-label">PARCOURS DE CRÉATION &amp; EXPÉRIENCE</span>
-                  <span className="lookbook-kicker-line" />
-                </div>
                 <h2 className="flagship-main-title">
                   À quoi s&apos;attendre ?{" "}
                   <span className="lookbook-serif-italic">De la consultation à l&apos;après-livraison.</span>
@@ -6009,6 +6007,22 @@ export default function Home() {
               </div>
 
               <div className="flagship-header-right flagship-reveal-header">
+                <div className="flagship-right-signature">
+                  <span className="flagship-right-calligraphy">
+                    Parcours de Création &amp; Expérience
+                  </span>
+                  <div className="flagship-right-ornament-line" aria-hidden="true">
+                    <span className="flagship-orn-rule flagship-orn-rule-main" />
+                    <span className="flagship-orn-icons">
+                      <FontAwesomeIcon icon={faPenNib} />
+                      <span className="flagship-orn-dot" />
+                      <FontAwesomeIcon icon={faScissors} />
+                      <span className="flagship-orn-dot" />
+                      <FontAwesomeIcon icon={faGem} />
+                    </span>
+                    <span className="flagship-orn-rule flagship-orn-rule-tail" />
+                  </div>
+                </div>
                 <p className="flagship-header-desc">
                   Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis aquarellé jusqu'à l'essayage final, chaque robe naît d'un dialogue intime entre vos envies et la main de l'artisane.
                 </p>

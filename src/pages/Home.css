@@ -5368,10 +5368,16 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 3.5rem;
-  align-items: end;
+  align-items: stretch;
   padding-bottom: 2.75rem;
   border-bottom: 1px solid rgba(20, 20, 19, 0.12);
   margin-bottom: 3rem;
+}
+
+.flagship-header-left {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .flagship-main-title {
@@ -5387,7 +5393,65 @@
 .flagship-header-right {
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
+  justify-content: space-between;
+  gap: 1.25rem;
+}
+
+.flagship-right-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.flagship-right-calligraphy {
+  display: block;
+  font-family: var(--font-calligraphy, 'Pinyon Script', 'Great Vibes', 'Alex Brush', cursive);
+  font-style: normal;
+  font-weight: 400;
+  font-size: clamp(2.15rem, 3.05vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: var(--hero-accent-glow, #d8c8b8);
+}
+
+.flagship-right-ornament-line {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  width: 100%;
+}
+
+.flagship-orn-rule {
+  height: 1px;
+  display: block;
+}
+
+.flagship-orn-rule-main {
+  flex: 1;
+  background: linear-gradient(90deg, rgba(216, 200, 184, 0.45) 0%, rgba(216, 200, 184, 0.14) 100%);
+}
+
+.flagship-orn-rule-tail {
+  width: 36px;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, rgba(216, 200, 184, 0.35) 0%, transparent 100%);
+}
+
+.flagship-orn-icons {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 0.76rem;
+  color: rgba(216, 200, 184, 0.72);
+  flex-shrink: 0;
+}
+
+.flagship-orn-dot {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background-color: rgba(216, 200, 184, 0.45);
+  display: inline-block;
 }
 
 .flagship-header-desc {
@@ -13293,6 +13357,26 @@
 
 .home-page[data-theme="light"] .flagship-header-desc {
   color: #63584c;
+}
+
+.home-page[data-theme="light"] .flagship-right-calligraphy {
+  color: #74634f;
+}
+
+.home-page[data-theme="light"] .flagship-orn-rule-main {
+  background: linear-gradient(90deg, rgba(116, 99, 79, 0.48) 0%, rgba(116, 99, 79, 0.16) 100%);
+}
+
+.home-page[data-theme="light"] .flagship-orn-rule-tail {
+  background: linear-gradient(90deg, rgba(116, 99, 79, 0.36) 0%, transparent 100%);
+}
+
+.home-page[data-theme="light"] .flagship-orn-icons {
+  color: rgba(116, 99, 79, 0.78);
+}
+
+.home-page[data-theme="light"] .flagship-orn-dot {
+  background-color: rgba(116, 99, 79, 0.45);
 }
 
 .home-page[data-theme="light"] .flagship-city-pills {
