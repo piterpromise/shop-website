@@ -23,7 +23,7 @@ const SERVICES_LIST: ServiceItem[] = [
   {
     id: "location-robes-mariee",
     num: "01",
-    title: "Location Robes de Mariée",
+    title: "Couture Robes de Mariée",
     description:
       "Une sélection nuptiale d'exception disponible à la location : silhouettes en soie et dentelle de Calais, préparées et ajustées pour sublimer votre Jour J.",
     code: "LOC",
@@ -130,13 +130,13 @@ export default function CoutureServicesSection({
           0.14
         )
         .fromTo(
-          ".svc-ornament-diamond",
-          { opacity: 0, scale: 0, rotation: -45 },
+          ".svc-ornament-icon",
+          { opacity: 0, scale: 0.45, rotation: -14 },
           {
             opacity: 1,
             scale: 1,
-            rotation: 45,
-            duration: 0.72,
+            rotation: 0,
+            duration: 0.78,
             ease: "back.out(1.6)",
             force3D: true,
           },
@@ -441,7 +441,9 @@ export default function CoutureServicesSection({
           </h2>
           <div className="services-maison-ornament" aria-hidden="true">
             <span className="svc-ornament-line svc-ornament-line-left" />
-            <span className="svc-ornament-diamond" />
+            <span className="svc-ornament-icon">
+              <ion-icon name="ribbon-outline"></ion-icon>
+            </span>
             <span className="svc-ornament-line svc-ornament-line-right" />
           </div>
         </header>

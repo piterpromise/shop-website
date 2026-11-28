@@ -86,13 +86,20 @@
   background: linear-gradient(90deg, rgba(216, 200, 184, 0.52), transparent);
 }
 
-.svc-ornament-diamond {
-  width: 6px;
-  height: 6px;
-  background-color: var(--hero-accent-glow, #d8c8b8);
-  transform: rotate(45deg);
+.svc-ornament-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--hero-accent-glow, #d8c8b8);
   flex-shrink: 0;
   will-change: transform, opacity;
+}
+
+.svc-ornament-icon ion-icon {
+  display: block;
+  --ionicon-stroke-width: 34px;
 }
 
 .services-maison-list {
@@ -412,8 +419,8 @@
   background: linear-gradient(90deg, rgba(116, 99, 79, 0.45), transparent);
 }
 
-.home-page[data-theme="light"] .svc-ornament-diamond {
-  background-color: #74634f;
+.home-page[data-theme="light"] .svc-ornament-icon {
+  color: #74634f;
 }
 
 .home-page[data-theme="light"] .svc-row-hairline {
