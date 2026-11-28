@@ -200,11 +200,11 @@
 }
 
 .svc-row-name {
-  font-family: 'Quicksand', sans-serif;
-  font-size: clamp(1.22rem, 1.65vw, 1.52rem);
-  font-weight: 700;
-  line-height: 1.22;
-  letter-spacing: 0.01em;
+  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
+  font-size: clamp(1.5rem, 2.05vw, 1.95rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: 0.02em;
   color: #f4ece1;
   margin: 0;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), color 0.3s ease;
