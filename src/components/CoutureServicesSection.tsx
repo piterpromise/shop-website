@@ -91,47 +91,169 @@ export default function CoutureServicesSection({
     if (!section) return
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".services-maison-header",
-        { opacity: 0, y: 28 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.72,
-          ease: "power3.out",
-          force3D: true,
-          scrollTrigger: {
-            trigger: section,
-            start: "top 84%",
-            end: "bottom 14%",
-            toggleActions: "play reverse play reverse",
-            fastScrollEnd: true,
-          },
-        }
-      )
+      // 1. Entrée éditoriale soyeuse de l'en-tête & de l'ornement fil d'or
+      const headerTl = gsap.timeline({
+        scrollTrigger: {
+          trigger: ".services-maison-header",
+          start: "top 86%",
+          toggleActions: "play none none reverse",
+          fastScrollEnd: true,
+        },
+      })
 
-      const rows = section.querySelectorAll(".svc-row")
-      if (rows.length > 0) {
-        gsap.fromTo(
-          rows,
-          { opacity: 0, y: 24 },
+      headerTl
+        .fromTo(
+          ".svc-title-lead",
+          { opacity: 0, y: 28 },
           {
             opacity: 1,
             y: 0,
-            duration: 0.65,
-            stagger: 0.09,
-            ease: "power3.out",
+            duration: 0.95,
+            ease: "expo.out",
             force3D: true,
-            scrollTrigger: {
-              trigger: section,
-              start: "top 78%",
-              end: "bottom 12%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
-            },
-          }
+          },
+          0
         )
-      }
+        .fromTo(
+          ".services-maison-accent",
+          { opacity: 0, y: 22, x: 10, rotation: -2.2, scale: 0.96 },
+          {
+            opacity: 1,
+            y: 0,
+            x: 0,
+            rotation: 0,
+            scale: 1,
+            duration: 1.1,
+            ease: "expo.out",
+            force3D: true,
+          },
+          0.14
+        )
+        .fromTo(
+          ".svc-ornament-diamond",
+          { opacity: 0, scale: 0, rotation: -45 },
+          {
+            opacity: 1,
+            scale: 1,
+            rotation: 45,
+            duration: 0.72,
+            ease: "back.out(1.6)",
+            force3D: true,
+          },
+          0.24
+        )
+        .fromTo(
+          ".svc-ornament-line",
+          { scaleX: 0, opacity: 0 },
+          {
+            scaleX: 1,
+            opacity: 1,
+            duration: 0.92,
+            ease: "expo.inOut",
+            force3D: true,
+          },
+          0.26
+        )
+
+      // 2. Chorégraphie individuelle « Fil de Soie » sur chaque ligne de service
+      const rows = gsap.utils.toArray<HTMLElement>(".svc-row", section)
+      rows.forEach((row, idx) => {
+        const hairline = row.querySelector(".svc-row-hairline")
+        const titleBits = row.querySelectorAll(".svc-row-num, .svc-row-name")
+        const desc = row.querySelector(".svc-row-desc")
+        const cardAnchor = row.querySelector(".svc-card-anchor")
+        const actionCol = row.querySelector(".svc-row-action-col")
+
+        const rowTl = gsap.timeline({
+          delay: idx === 0 ? 0.06 : 0,
+          scrollTrigger: {
+            trigger: row,
+            start: "top 89%",
+            toggleActions: "play none none reverse",
+            fastScrollEnd: true,
+          },
+        })
+
+        if (hairline) {
+          rowTl.fromTo(
+            hairline,
+            { scaleX: 0, opacity: 0 },
+            {
+              scaleX: 1,
+              opacity: 1,
+              duration: 0.95,
+              ease: "power3.inOut",
+              force3D: true,
+            },
+            0
+          )
+        }
+
+        if (titleBits.length > 0) {
+          rowTl.fromTo(
+            titleBits,
+            { opacity: 0, x: -24 },
+            {
+              opacity: 1,
+              x: 0,
+              duration: 0.88,
+              stagger: 0.08,
+              ease: "expo.out",
+              force3D: true,
+            },
+            0.06
+          )
+        }
+
+        if (desc) {
+          rowTl.fromTo(
+            desc,
+            { opacity: 0, y: 18 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.9,
+              ease: "power3.out",
+              force3D: true,
+            },
+            0.14
+          )
+        }
+
+        if (cardAnchor) {
+          rowTl.fromTo(
+            cardAnchor,
+            { opacity: 0, y: 26, x: 20, scale: 0.92, rotation: -3.5 },
+            {
+              opacity: 1,
+              y: 0,
+              x: 0,
+              scale: 1,
+              rotation: 0,
+              duration: 1.08,
+              ease: "expo.out",
+              force3D: true,
+            },
+            0.16
+          )
+        }
+
+        if (actionCol) {
+          rowTl.fromTo(
+            actionCol,
+            { opacity: 0, scale: 0.78, x: 14 },
+            {
+              opacity: 1,
+              scale: 1,
+              x: 0,
+              duration: 0.84,
+              ease: "power3.out",
+              force3D: true,
+            },
+            0.24
+          )
+        }
+      })
     }, section)
 
     return () => {
@@ -314,10 +436,14 @@ export default function CoutureServicesSection({
       <div className="services-maison-inner">
         <header className="services-maison-header">
           <h2 className="services-maison-title">
-            La Maison propose ces
-            <br />
-            <span className="calligraphy-title-accent services-maison-accent">Services</span>
+            <span className="svc-title-lead">La Maison propose</span>{" "}
+            <span className="calligraphy-title-accent services-maison-accent">4 services</span>
           </h2>
+          <div className="services-maison-ornament" aria-hidden="true">
+            <span className="svc-ornament-line svc-ornament-line-left" />
+            <span className="svc-ornament-diamond" />
+            <span className="svc-ornament-line svc-ornament-line-right" />
+          </div>
         </header>
 
         <div className="services-maison-list" role="list">
@@ -339,6 +465,9 @@ export default function CoutureServicesSection({
                 <div className="svc-row-bg-clip" aria-hidden="true">
                   <span className="svc-row-sweep-band" />
                 </div>
+
+                {/* Fil de soie séparateur dessiné par GSAP à l'apparition */}
+                <span className="svc-row-hairline" aria-hidden="true" />
 
                 {/* Colonne 1 : Index & Titre */}
                 <div className="svc-row-title-col">

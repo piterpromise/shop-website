@@ -19,11 +19,21 @@
 }
 
 .services-maison-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
   margin-bottom: 3.75rem;
+  gap: 1.05rem;
 }
 
 .services-maison-title {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 0.34em;
+  white-space: nowrap;
   font-family: var(--font-wedding-serif, 'Cormorant Garamond', 'Cinzel', Georgia, serif);
   font-size: 2.75rem;
   font-weight: 600;
@@ -33,18 +43,56 @@
   margin: 0;
 }
 
+.svc-title-lead {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
 .services-maison-title .services-maison-accent,
 .services-maison-title em {
   display: inline-block;
-  margin-top: 0.05rem;
   font-family: var(--font-calligraphy, 'Pinyon Script', 'Great Vibes', 'Alex Brush', cursive);
   font-style: normal;
   font-weight: 400;
-  font-size: 1.18em;
+  font-size: 1.24em;
   line-height: 1.04;
   letter-spacing: 0.01em;
   text-transform: none;
   color: var(--hero-accent-glow, #d8c8b8);
+  will-change: transform, opacity;
+}
+
+.services-maison-ornament {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: min(260px, 60vw);
+}
+
+.svc-ornament-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(216, 200, 184, 0.52));
+  will-change: transform, opacity;
+}
+
+.svc-ornament-line-left {
+  transform-origin: right center;
+}
+
+.svc-ornament-line-right {
+  transform-origin: left center;
+  background: linear-gradient(90deg, rgba(216, 200, 184, 0.52), transparent);
+}
+
+.svc-ornament-diamond {
+  width: 6px;
+  height: 6px;
+  background-color: var(--hero-accent-glow, #d8c8b8);
+  transform: rotate(45deg);
+  flex-shrink: 0;
+  will-change: transform, opacity;
 }
 
 .services-maison-list {
@@ -62,16 +110,37 @@
   gap: 1.75rem;
   min-height: 158px;
   padding: 2.35rem 2.25rem;
-  border-bottom: 1px solid rgba(216, 200, 184, 0.16);
+  border-bottom: none;
   cursor: pointer;
   overflow: visible;
-  transition: border-color 0.32s ease;
   z-index: 1;
+}
+
+.svc-row-hairline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(216, 200, 184, 0.24) 0%,
+    rgba(216, 200, 184, 0.16) 72%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  pointer-events: none;
+  z-index: 1;
+  transition: opacity 0.3s ease;
+  will-change: transform, opacity;
 }
 
 .svc-row.is-hovered {
   z-index: 25;
-  border-bottom-color: transparent;
+}
+
+.svc-row.is-hovered .svc-row-hairline {
+  opacity: 0 !important;
 }
 
 /* Conteneur clippé pour la bande transparente 0% -> 100% */
@@ -335,8 +404,25 @@
   color: #74634f;
 }
 
-.home-page[data-theme="light"] .svc-row {
-  border-bottom-color: rgba(20, 19, 18, 0.14);
+.home-page[data-theme="light"] .svc-ornament-line-left {
+  background: linear-gradient(90deg, transparent, rgba(116, 99, 79, 0.45));
+}
+
+.home-page[data-theme="light"] .svc-ornament-line-right {
+  background: linear-gradient(90deg, rgba(116, 99, 79, 0.45), transparent);
+}
+
+.home-page[data-theme="light"] .svc-ornament-diamond {
+  background-color: #74634f;
+}
+
+.home-page[data-theme="light"] .svc-row-hairline {
+  background: linear-gradient(
+    90deg,
+    rgba(20, 19, 18, 0.18) 0%,
+    rgba(20, 19, 18, 0.12) 72%,
+    transparent 100%
+  );
 }
 
 .home-page[data-theme="light"] .svc-row-sweep-band {
@@ -408,6 +494,10 @@
 
   .services-maison-header {
     margin-bottom: 2.25rem;
+  }
+
+  .services-maison-title {
+    font-size: clamp(1.32rem, 5.2vw, 2.2rem);
   }
 
   .svc-row {
