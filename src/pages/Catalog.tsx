@@ -626,7 +626,7 @@ export default function Catalog() {
       <CoutureTransitionVeil
         id="couture-curtain-transition"
         initiallyVisible={hasVeilHandoff}
-        statusText="Ouverture du Salon Privé Haute Couture..."
+        statusText="Ouverture du Salon Privé..."
         counterValue={32}
         totalCount={32}
       />
@@ -648,7 +648,7 @@ export default function Catalog() {
             <Link to="/home" className="catalog-logo" title="Maison Incandescence — Accueil" aria-label="Maison Incandescence — Accueil">
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />
@@ -936,7 +936,7 @@ export default function Catalog() {
             <div className="catalog-logo" style={{ marginBottom: "0.5rem" }}>
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />

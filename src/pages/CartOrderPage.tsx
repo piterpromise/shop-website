@@ -832,7 +832,7 @@ export default function CartOrderPage() {
             <Link to="/home" className="catalog-logo" title="Maison Incandescence — Accueil" aria-label="Maison Incandescence — Accueil">
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />
@@ -935,7 +935,7 @@ export default function CartOrderPage() {
             <div className="cart-modal-brand-block">
               <div className="cart-modal-logo-badge">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Maison Incandescence"
                 />
               </div>
@@ -2281,7 +2281,7 @@ export default function CartOrderPage() {
             <div className="catalog-logo" style={{ marginBottom: "0.5rem" }}>
               <div className="catalog-logo-icon">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />

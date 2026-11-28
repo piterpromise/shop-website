@@ -2869,13 +2869,23 @@ export default function Home() {
 
   const isCatalogTransitioningRef = useRef(false)
   const catalogSeeMoreBtnRef = useRef<HTMLButtonElement>(null)
+  const catalogTransitionTlRef = useRef<gsap.core.Timeline | null>(null)
 
-  // Chorégraphie GSAP unifiée : chargement bref du bouton puis rideau du catalogue de 5 secondes
+  useEffect(() => {
+    return () => {
+      catalogTransitionTlRef.current?.kill()
+      catalogTransitionTlRef.current = null
+      isCatalogTransitioningRef.current = false
+    }
+  }, [])
+
+  // Chorégraphie GSAP unifiée : chargement soyeux du bouton puis ouverture irisée du Salon Privé
   const goToCatalogPage = (e?: React.MouseEvent<HTMLElement>) => {
     if (isCatalogTransitioningRef.current) return
     isCatalogTransitioningRef.current = true
+    catalogTransitionTlRef.current?.kill()
 
-    const BUTTON_PHASE_SECONDS = 1.0
+    const BUTTON_PHASE_SECONDS = 1.05
     const CURTAIN_DURATION_SECONDS = 3.0
     const TOTAL_TRANSITION_SECONDS = BUTTON_PHASE_SECONDS + CURTAIN_DURATION_SECONDS
     const clickedTarget = e?.currentTarget as HTMLElement | undefined
@@ -2889,7 +2899,7 @@ export default function Home() {
       return
     }
 
-    // Coordonnées du centre exact du bouton pour que le voile émerge du bouton comme un seul corps
+    // Coordonnées du centre exact du bouton pour que le voile émerge du bouton sans artefact visuel préalable
     let originX = window.innerWidth / 2
     let originY = window.innerHeight * 0.82
     if (btnEl) {
@@ -2901,12 +2911,14 @@ export default function Home() {
       btnEl.classList.add("is-loading-catalog")
     }
 
+    const btnSilkSheen = btnEl?.querySelector(".btn-silk-sheen")
     const btnFill = btnEl?.querySelector(".btn-gsap-progress-fill")
     const btnIdle = btnEl?.querySelector(".btn-idle-content")
     const btnLoading = btnEl?.querySelector(".btn-loading-content")
     const btnLoadingText = btnEl?.querySelector(".btn-loading-text")
     const btnLoadingCounter = btnEl?.querySelector(".btn-loading-counter-pill")
     const btnArrow = btnEl?.querySelector(".btn-arrow-icon")
+    const btnClickHalo = btnEl?.querySelector(".btn-click-halo")
 
     const veilFrame = curtain.querySelector(".veil-atelier-frame")
     const veilStageItems = curtain.querySelectorAll(
@@ -2915,6 +2927,13 @@ export default function Home() {
     const veilProgressFill = curtain.querySelector(".veil-progress-fill")
     const veilCounterNum = curtain.querySelector(".veil-counter-num")
     const veilStatusLabel = curtain.querySelector(".veil-status-label")
+
+    // Garantir que le voile reste strictement invisible pendant la phase bouton
+    gsap.set(curtain, {
+      opacity: 0,
+      pointerEvents: "none",
+      clipPath: `circle(0px at ${originX}px ${originY}px)`,
+    })
 
     const progressState = { count: 1 }
 
@@ -2928,8 +2947,9 @@ export default function Home() {
         navigate("/catalogue")
       },
     })
+    catalogTransitionTlRef.current = tl
 
-    // Compteur continu 01 -> 32 synchronisé entre le bouton et les 5 secondes du rideau
+    // Compteur continu 01 -> 32 synchronisé entre le bouton et le rideau
     tl.to(
       progressState,
       {
@@ -2944,19 +2964,19 @@ export default function Home() {
           if (veilCounterNum) {
             veilCounterNum.textContent = val
           }
-          if (btnLoadingText && progressState.count > 6) {
-            btnLoadingText.textContent = "Ouverture du Salon Privé..."
+          if (btnLoadingText && progressState.count >= 6) {
+            btnLoadingText.textContent = "Salon Privé Prêt"
           }
           if (veilStatusLabel) {
             if (progressState.count < 14) {
               veilStatusLabel.textContent =
-                "Sélection des soies naturelles de Côme & dentelles de Calais..."
+                "Soies de Côme & dentelles..."
             } else if (progressState.count < 25) {
               veilStatusLabel.textContent =
-                "Assemblage des 32 silhouettes Haute Couture en atelier..."
+                "Assemblage des 32 silhouettes..."
             } else {
               veilStatusLabel.textContent =
-                "Ouverture des portes du Salon Privé Haute Couture..."
+                "Ouverture du Salon Privé..."
             }
           }
         },
@@ -2964,27 +2984,38 @@ export default function Home() {
       0
     )
 
-    // PHASE 1 (0.00s -> 1.00s) : Transformation GSAP du bouton & chargement bref
+    // PHASE 1 (0.00s -> 1.05s) : Pression satinée, fil d'or GPU & reflet soyeux GSAP
     if (btnEl) {
       tl.fromTo(
         btnEl,
         { scale: 1 },
         {
-          scale: 1.03,
-          duration: 0.38,
-          ease: "back.out(1.7)",
+          scale: 0.985,
+          duration: 0.12,
+          ease: "power2.out",
+          force3D: true,
         },
         0
+      ).to(
+        btnEl,
+        {
+          scale: 1.015,
+          duration: 0.36,
+          ease: "power3.out",
+          force3D: true,
+        },
+        0.12
       )
 
       if (btnIdle) {
         tl.to(
           btnIdle,
           {
-            y: -22,
+            y: -14,
             opacity: 0,
-            duration: 0.3,
-            ease: "power3.inOut",
+            duration: 0.24,
+            ease: "power2.inOut",
+            force3D: true,
           },
           0
         )
@@ -2993,14 +3024,15 @@ export default function Home() {
       if (btnLoading) {
         tl.fromTo(
           btnLoading,
-          { y: 18, opacity: 0 },
+          { y: 14, opacity: 0 },
           {
             y: 0,
             opacity: 1,
-            duration: 0.36,
+            duration: 0.34,
             ease: "power3.out",
+            force3D: true,
           },
-          0.08
+          0.1
         )
       }
 
@@ -3008,41 +3040,75 @@ export default function Home() {
         tl.to(
           btnArrow,
           {
-            rotation: 180,
-            scale: 1.1,
+            rotation: 45,
+            scale: 1.08,
             backgroundColor: "#f4ece1",
-            duration: 0.6,
-            ease: "power3.inOut",
+            color: "#181512",
+            duration: 0.45,
+            ease: "back.out(1.7)",
+            force3D: true,
           },
           0
+        )
+      }
+
+      if (btnClickHalo) {
+        tl.fromTo(
+          btnClickHalo,
+          { scale: 0.85, opacity: 0.72 },
+          {
+            scale: 2.05,
+            opacity: 0,
+            duration: 0.65,
+            ease: "power2.out",
+            force3D: true,
+          },
+          0.02
+        )
+      }
+
+      if (btnSilkSheen) {
+        tl.fromTo(
+          btnSilkSheen,
+          { xPercent: -120, opacity: 0.9 },
+          {
+            xPercent: 140,
+            opacity: 0,
+            duration: 0.9,
+            ease: "power2.inOut",
+            force3D: true,
+          },
+          0.05
         )
       }
 
       if (btnFill) {
         tl.fromTo(
           btnFill,
-          { width: "0%" },
+          { scaleX: 0 },
           {
-            width: "100%",
+            scaleX: 1,
             duration: BUTTON_PHASE_SECONDS,
             ease: "power2.inOut",
+            force3D: true,
           },
           0
         )
       }
     }
 
-    // PHASE 2 (1.00s -> 6.00s, soit 5 secondes pleines pour le rideau du catalogue)
+    // PHASE 2 (1.05s -> 4.05s) : Ouverture du Voile depuis le bouton avec immediateRender: false
     if (btnEl) {
       tl.to(
         btnEl,
         {
-          scale: 1.14,
+          scale: 0.97,
           opacity: 0,
-          duration: 0.55,
-          ease: "power3.inOut",
+          duration: 0.36,
+          ease: "power2.inOut",
+          force3D: true,
         },
-        BUTTON_PHASE_SECONDS - 0.05
+        BUTTON_PHASE_SECONDS - 0.08
       )
     }
 
@@ -3051,13 +3117,15 @@ export default function Home() {
       {
         opacity: 1,
         pointerEvents: "all",
-        clipPath: `circle(24px at ${originX}px ${originY}px)`,
+        clipPath: `circle(0px at ${originX}px ${originY}px)`,
       },
       {
         opacity: 1,
-        clipPath: `circle(150vmax at ${originX}px ${originY}px)`,
-        duration: 0.95,
+        pointerEvents: "all",
+        clipPath: `circle(155vmax at ${originX}px ${originY}px)`,
+        duration: 0.92,
         ease: "expo.inOut",
+        immediateRender: false,
       },
       BUTTON_PHASE_SECONDS
     )
@@ -3069,38 +3137,44 @@ export default function Home() {
         {
           opacity: 1,
           scale: 1,
-          duration: 0.75,
+          duration: 0.72,
           ease: "power3.out",
+          force3D: true,
+          immediateRender: false,
         },
-        BUTTON_PHASE_SECONDS + 0.3
+        BUTTON_PHASE_SECONDS + 0.28
       )
     }
 
     if (veilStageItems.length > 0) {
       tl.fromTo(
         veilStageItems,
-        { opacity: 0, y: -24 },
+        { opacity: 0, y: -20 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.65,
-          stagger: 0.09,
+          duration: 0.62,
+          stagger: 0.08,
           ease: "power3.out",
+          force3D: true,
+          immediateRender: false,
         },
-        BUTTON_PHASE_SECONDS + 0.35
+        BUTTON_PHASE_SECONDS + 0.34
       )
     }
 
     if (veilProgressFill) {
       tl.fromTo(
         veilProgressFill,
-        { width: "18%" },
+        { scaleX: 0.12 },
         {
-          width: "100%",
+          scaleX: 1,
           duration: CURTAIN_DURATION_SECONDS - 0.4,
           ease: "power1.inOut",
+          force3D: true,
+          immediateRender: false,
         },
-        BUTTON_PHASE_SECONDS + 0.4
+        BUTTON_PHASE_SECONDS + 0.38
       )
     }
   }
@@ -5387,7 +5461,7 @@ export default function Home() {
       <CoutureTransitionVeil
         id="home-curtain-transition"
         initiallyVisible={false}
-        statusText="Assemblage des 32 silhouettes d'atelier..."
+        statusText="Assemblage des 32 silhouettes..."
         counterValue={1}
         totalCount={32}
       />
@@ -5397,7 +5471,7 @@ export default function Home() {
           <div className="home-logo">
             <div className="home-logo-icon">
               <img
-                src="/logo7.jpg"
+                src="/logo-maison.jpg"
                 alt="Logo Maison Incandescence"
                 className="home-logo-img"
               />
@@ -5928,7 +6002,8 @@ export default function Home() {
               onClick={goToCatalogPage}
               aria-label="Découvrir l'intégralité du catalogue (32 créations)"
             >
-              {/* Jauge interne de chargement GSAP */}
+              {/* Reflet soyeux doré & fil d'or de progression GSAP */}
+              <span className="btn-silk-sheen" aria-hidden="true" />
               <span className="btn-gsap-progress-fill" aria-hidden="true" />
 
               <span className="btn-gsap-stage-wrap">
@@ -5950,6 +6025,7 @@ export default function Home() {
               </span>
 
               <span className="btn-arrow-icon">
+                <span className="btn-click-halo" aria-hidden="true" />
                 <ArrowUpRight size={18} />
               </span>
             </button>
@@ -7355,7 +7431,7 @@ export default function Home() {
             <div className="footer-brand-logo">
               <div className="footer-logo-square">
                 <img
-                  src="/logo7.jpg"
+                  src="/logo-maison.jpg"
                   alt="Logo Maison Incandescence"
                   className="home-logo-img"
                 />

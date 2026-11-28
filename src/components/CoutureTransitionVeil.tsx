@@ -15,7 +15,7 @@ interface CoutureTransitionVeilProps {
 export default function CoutureTransitionVeil({
   id,
   initiallyVisible = false,
-  statusText = "Ouverture du Salon Privé Haute Couture...",
+  statusText = "Ouverture du Salon Privé...",
   counterValue = 32,
   totalCount = 32,
 }: CoutureTransitionVeilProps) {
@@ -50,7 +50,7 @@ export default function CoutureTransitionVeil({
           <div className="veil-crest-ring-inner" />
           <div className="veil-crest-core" style={{ overflow: "hidden", padding: 0 }}>
             <img
-              src="/logo7.jpg"
+              src="/logo-maison.jpg"
               alt="Logo Maison Incandescence"
               className="home-logo-img"
             />
@@ -79,7 +79,7 @@ export default function CoutureTransitionVeil({
             <div
               className="veil-progress-fill"
               style={{
-                width: initiallyVisible ? "100%" : "0%",
+                transform: initiallyVisible ? "scaleX(1)" : "scaleX(0)",
               }}
             />
           </div>
