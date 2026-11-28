@@ -1301,11 +1301,18 @@ function measureButtonRect(
 }
 
 const CONTACT_SUBJECT_OPTIONS = [
-  "Robe de Mariée Sur-Mesure",
-  "Tenue de Gala & Soirée",
-  "Robes de Cortège",
-  "Retouche & Essayage Privé",
+  "Couture Robes de Mariée",
+  "Couture Sur-Mesure",
+  "Retouches & Transformations",
+  "Location Robes de Mariées",
 ] as const
+
+const CONTACT_MESSAGE_LABELS: Record<(typeof CONTACT_SUBJECT_OPTIONS)[number], string> = {
+  "Couture Robes de Mariée": "Votre robe de mariée de rêve & vos inspirations *",
+  "Couture Sur-Mesure": "Votre projet sur-mesure, étoffes & occasion *",
+  "Retouches & Transformations": "Pièce à retoucher ou transformer & ajustements souhaités *",
+  "Location Robes de Mariées": "Style de robe recherché & détails de votre cérémonie *",
+}
 
 const getMonthCalendarDays = (year: number, month: number): CalendarDayCell[] => {
   const firstDayOfMonth = new Date(year, month, 1)
@@ -2706,7 +2713,7 @@ export default function Home() {
     return d
   })
   const contactDateDropdownRef = useRef<HTMLDivElement>(null)
-  const [contactSubject, setContactSubject] = useState<string>("Robe de Mariée Sur-Mesure")
+  const [contactSubject, setContactSubject] = useState<string>("Couture Robes de Mariée")
   const [contactMessage, setContactMessage] = useState<string>("")
   const [contactSubmitState, setContactSubmitState] = useState<"idle" | "sending" | "sent">("idle")
   const [contactError, setContactError] = useState<string>("")
@@ -5978,6 +5985,9 @@ export default function Home() {
             if ((CONTACT_SUBJECT_OPTIONS as readonly string[]).includes(subject)) {
               setContactSubject(subject as (typeof CONTACT_SUBJECT_OPTIONS)[number])
             }
+            if (contactSubmitState === "sent") {
+              setContactSubmitState("idle")
+            }
             scrollToSection("contact-atelier-form")
           }}
         />
@@ -7369,7 +7379,11 @@ export default function Home() {
                         disabled={contactSubmitState === "sent"}
                         aria-label="Votre message et vos inspirations couture"
                       />
-                      <label>Votre message &amp; inspirations *</label>
+                      <label>
+                        {CONTACT_MESSAGE_LABELS[
+                          contactSubject as (typeof CONTACT_SUBJECT_OPTIONS)[number]
+                        ] || "Votre message & inspirations *"}
+                      </label>
                       <span className="focus-border">
                         <i />
                       </span>

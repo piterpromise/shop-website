@@ -30,7 +30,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Sur-Mesure",
     metaLabel: "NUPTIAL",
     image: "/couture/wedding1.webp",
-    subject: "Robe de Mariée Sur-Mesure",
+    subject: "Couture Robes de Mariée",
     icon: "crown",
   },
   {
@@ -43,7 +43,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "28 pts",
     metaLabel: "PATRONAGE",
     image: "/couture/party-dress10.webp",
-    subject: "Robe de Mariée Sur-Mesure",
+    subject: "Couture Sur-Mesure",
     icon: "scissors",
   },
   {
@@ -56,7 +56,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Précis",
     metaLabel: "FINITION",
     image: "/couture/service-retouches.webp",
-    subject: "Retouche & Essayage Privé",
+    subject: "Retouches & Transformations",
     icon: "wand",
   },
   {
@@ -69,7 +69,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Salon",
     metaLabel: "LOCATION",
     image: "/couture/party-dress11.webp",
-    subject: "Robe de Mariée Sur-Mesure",
+    subject: "Location Robes de Mariées",
     icon: "sparkles",
   },
 ]
@@ -401,10 +401,13 @@ export default function CoutureServicesSection({
     }
   }
 
-  const handleMobileTap = (idx: number) => {
-    if (window.innerWidth > 900) return
+  const handleRowClick = (idx: number, subject: string) => {
+    if (window.innerWidth > 900) {
+      onSelectService?.(subject)
+      return
+    }
     if (activeIndex === idx) {
-      handleRowLeave(idx)
+      onSelectService?.(subject)
       return
     }
     if (activeIndex !== null) {
@@ -461,7 +464,7 @@ export default function CoutureServicesSection({
                 className={`svc-row ${isHovered ? "is-hovered" : ""}`}
                 onMouseEnter={() => handleRowEnter(idx)}
                 onMouseLeave={() => handleRowLeave(idx)}
-                onClick={() => handleMobileTap(idx)}
+                onClick={() => handleRowClick(idx, service.subject)}
               >
                 {/* Calque arrière-plan arrondi avec bande transparente animée 0% -> 100% */}
                 <div className="svc-row-bg-clip" aria-hidden="true">
