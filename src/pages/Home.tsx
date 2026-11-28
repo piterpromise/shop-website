@@ -1301,17 +1301,17 @@ function measureButtonRect(
 }
 
 const CONTACT_SUBJECT_OPTIONS = [
-  "Couture Robes de Mariée",
-  "Couture Sur-Mesure",
-  "Retouches & Transformations",
-  "Location Robes de Mariées",
+  "Robe Mariée",
+  "Sur-Mesure",
+  "Retouches",
+  "Location",
 ] as const
 
 const CONTACT_MESSAGE_LABELS: Record<(typeof CONTACT_SUBJECT_OPTIONS)[number], string> = {
-  "Couture Robes de Mariée": "Votre robe de mariée de rêve & vos inspirations *",
-  "Couture Sur-Mesure": "Votre projet sur-mesure, étoffes & occasion *",
-  "Retouches & Transformations": "Pièce à retoucher ou transformer & ajustements souhaités *",
-  "Location Robes de Mariées": "Style de robe recherché & détails de votre cérémonie *",
+  "Robe Mariée": "Votre robe de mariée de rêve & vos inspirations *",
+  "Sur-Mesure": "Votre projet sur-mesure, étoffes & occasion *",
+  "Retouches": "Pièce à retoucher ou transformer & ajustements souhaités *",
+  "Location": "Style de robe recherché & détails de votre cérémonie *",
 }
 
 const getMonthCalendarDays = (year: number, month: number): CalendarDayCell[] => {
@@ -2713,7 +2713,7 @@ export default function Home() {
     return d
   })
   const contactDateDropdownRef = useRef<HTMLDivElement>(null)
-  const [contactSubject, setContactSubject] = useState<string>("Couture Robes de Mariée")
+  const [contactSubject, setContactSubject] = useState<string>("Robe Mariée")
   const [contactMessage, setContactMessage] = useState<string>("")
   const [contactSubmitState, setContactSubmitState] = useState<"idle" | "sending" | "sent">("idle")
   const [contactError, setContactError] = useState<string>("")
@@ -5992,6 +5992,164 @@ export default function Home() {
           }}
         />
 
+        {/* SECTION 2: PARCOURS DE CRÉATION & EXPÉRIENCE — "À QUOI S'ATTENDRE ? DE LA CONSULTATION À L'APRÈS-LIVRAISON" */}
+        <section id="parcours-atelier" className="flagship-studios-section">
+          <div className="flagship-studios-container">
+            {/* Editorial Section Header */}
+            <div className="flagship-header-bar">
+              <div className="flagship-header-left flagship-reveal-header">
+                <div className="lookbook-kicker-row">
+                  <span className="lookbook-kicker-label">PARCOURS DE CRÉATION &amp; EXPÉRIENCE</span>
+                  <span className="lookbook-kicker-line" />
+                </div>
+                <h2 className="flagship-main-title">
+                  À quoi s&apos;attendre ?{" "}
+                  <span className="lookbook-serif-italic">De la consultation à l&apos;après-livraison.</span>
+                </h2>
+              </div>
+
+              <div className="flagship-header-right flagship-reveal-header">
+                <p className="flagship-header-desc">
+                  Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis aquarellé jusqu'à l'essayage final, chaque robe naît d'un dialogue intime entre vos envies et la main de l'artisane.
+                </p>
+                <div
+                  className="flagship-city-pills"
+                  ref={flagshipNavRef}
+                  role="tablist"
+                  aria-label="Étapes de création sur-mesure"
+                  onWheel={(e) => {
+                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                      e.currentTarget.scrollLeft += e.deltaY
+                    }
+                  }}
+                >
+                  <span
+                    className="segmented-pill-glider flagship-city-glider"
+                    aria-hidden="true"
+                    style={{
+                      opacity: flagshipGlider.ready ? 1 : 0,
+                      transform: `translate3d(${flagshipGlider.left}px, ${flagshipGlider.top}px, 0)`,
+                      width: `${flagshipGlider.width}px`,
+                      height: `${flagshipGlider.height}px`,
+                    }}
+                  />
+                  {FLAGSHIP_STUDIOS.map((studio, sIdx) => (
+                    <button
+                      key={studio.id}
+                      ref={(el) => {
+                        flagshipBtnRefs.current[sIdx] = el
+                      }}
+                      type="button"
+                      role="tab"
+                      aria-selected={activeStudioId === studio.id}
+                      className={`flagship-city-pill ${activeStudioId === studio.id ? "active" : ""}`}
+                      onClick={() => setActiveStudioId(studio.id)}
+                    >
+                      <span>{studio.code}</span>
+                      <span className="flagship-pill-city-name">{studio.city}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* 5-Monolith Expanding Couture Creation Accordion */}
+            <div className="flagship-accordion-track">
+              {FLAGSHIP_STUDIOS.map((studio) => {
+                const isExpanded = activeStudioId === studio.id
+                return (
+                  <article
+                    key={studio.id}
+                    className={`flagship-monolith-panel ${isExpanded ? "expanded" : "collapsed"}`}
+                    onClick={() => setActiveStudioId(studio.id)}
+                    onMouseEnter={() => setActiveStudioId(studio.id)}
+                  >
+                    {/* Background Couture Photograph */}
+                    <div className="flagship-monolith-media">
+                      <img src={studio.image} alt={`${studio.city} — ${studio.district}`} className="flagship-monolith-img" />
+                      <div className="flagship-monolith-scrim" />
+                    </div>
+
+                    {/* Collapsed Vertical Spine Overlay (Visible when panel is narrow) */}
+                    <div className="flagship-collapsed-spine">
+                      <span className="flagship-spine-index">{studio.index}</span>
+                      <span className="flagship-spine-code">{studio.code}</span>
+                      <div className="flagship-spine-city-vertical">{studio.city}</div>
+                      <span className="flagship-spine-plus">+</span>
+                    </div>
+
+                    {/* Expanded Couture Dossier Content */}
+                    <div className="flagship-expanded-dossier">
+                      {/* Top Telemetry Bar */}
+                      <div className="flagship-dossier-top">
+                        <div className="flagship-dossier-code-group">
+                          <span className="flagship-dossier-index">{studio.index}</span>
+                          <span className="flagship-dossier-divider">/</span>
+                          <span className="flagship-dossier-code">{studio.code} — ÉTAPE SUR-MESURE</span>
+                        </div>
+                        <div className="flagship-dossier-telemetry">
+                          <span className="flagship-telemetry-coords">{studio.coordinates}</span>
+                          <span className="flagship-telemetry-time">
+                            <span className="flagship-live-dot" />
+                            {studio.localTime}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Bottom Couture Step Details */}
+                      <div className="flagship-dossier-bottom">
+                        <div className="flagship-dossier-Identity">
+                          <span className="flagship-dossier-district">{studio.district}</span>
+                          <h3 className="flagship-dossier-city">{studio.city}</h3>
+                          <p className="flagship-dossier-address">{studio.address}</p>
+                        </div>
+
+                        {/* Couture Step Ledger Grid */}
+                        <div className="flagship-spec-grid">
+                          <div className="flagship-spec-cell">
+                            <span className="flagship-spec-label">ARTISANAT &amp; DIRECTION</span>
+                            <span className="flagship-spec-val">{studio.architect}</span>
+                          </div>
+                          <div className="flagship-spec-cell">
+                            <span className="flagship-spec-label">DURÉE &amp; ACCOMPAGNEMENT</span>
+                            <span className="flagship-spec-val">
+                              {studio.surface} · {studio.hours}
+                            </span>
+                          </div>
+                          <div className="flagship-spec-cell flagship-spec-cell-wide">
+                            <span className="flagship-spec-label">ÉTOFFES &amp; OUTILS D'ATELIER</span>
+                            <span className="flagship-spec-val">{studio.materials}</span>
+                          </div>
+                        </div>
+
+                        {/* Deliverables & Couture Signature Ornament */}
+                        <div className="flagship-dossier-footer">
+                          <div className="flagship-spaces-list">
+                            {studio.spaces.map((space, sIdx) => (
+                              <span key={sIdx} className="flagship-space-tag">
+                                {space}
+                              </span>
+                            ))}
+                          </div>
+
+                          <div className="flagship-couture-ornament" aria-hidden="true">
+                            <span className="flagship-ornament-line" />
+                            <span className="flagship-ornament-diamond" />
+                            <span className="flagship-ornament-label">
+                              Atelier · Étape {studio.index}
+                            </span>
+                            <span className="flagship-ornament-diamond" />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
         {/* Product Grid — Trending Now: 4 Pièces Phares avec Nouveau Composant GSAP & Bouton Voir Plus Bien en Évidence */}
         <section id="catalogue-creations" className="trending-now-section">
           <div className="home-section-header trending-header-upgraded" style={{ marginBottom: "2.5rem" }}>
@@ -6730,164 +6888,6 @@ export default function Home() {
                   )
                 })}
               </div>
-            </div>
-          </div>
-        </section>
-
-        {/* SECTION 2: PARCOURS DE CRÉATION & EXPÉRIENCE — "À QUOI S'ATTENDRE ? DE LA CONSULTATION À L'APRÈS-LIVRAISON" */}
-        <section id="parcours-atelier" className="flagship-studios-section">
-          <div className="flagship-studios-container">
-            {/* Editorial Section Header */}
-            <div className="flagship-header-bar">
-              <div className="flagship-header-left flagship-reveal-header">
-                <div className="lookbook-kicker-row">
-                  <span className="lookbook-kicker-label">PARCOURS DE CRÉATION &amp; EXPÉRIENCE</span>
-                  <span className="lookbook-kicker-line" />
-                </div>
-                <h2 className="flagship-main-title">
-                  À quoi s&apos;attendre ?{" "}
-                  <span className="lookbook-serif-italic">De la consultation à l&apos;après-livraison.</span>
-                </h2>
-              </div>
-
-              <div className="flagship-header-right flagship-reveal-header">
-                <p className="flagship-header-desc">
-                  Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis aquarellé jusqu'à l'essayage final, chaque robe naît d'un dialogue intime entre vos envies et la main de l'artisane.
-                </p>
-                <div
-                  className="flagship-city-pills"
-                  ref={flagshipNavRef}
-                  role="tablist"
-                  aria-label="Étapes de création sur-mesure"
-                  onWheel={(e) => {
-                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-                      e.currentTarget.scrollLeft += e.deltaY
-                    }
-                  }}
-                >
-                  <span
-                    className="segmented-pill-glider flagship-city-glider"
-                    aria-hidden="true"
-                    style={{
-                      opacity: flagshipGlider.ready ? 1 : 0,
-                      transform: `translate3d(${flagshipGlider.left}px, ${flagshipGlider.top}px, 0)`,
-                      width: `${flagshipGlider.width}px`,
-                      height: `${flagshipGlider.height}px`,
-                    }}
-                  />
-                  {FLAGSHIP_STUDIOS.map((studio, sIdx) => (
-                    <button
-                      key={studio.id}
-                      ref={(el) => {
-                        flagshipBtnRefs.current[sIdx] = el
-                      }}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeStudioId === studio.id}
-                      className={`flagship-city-pill ${activeStudioId === studio.id ? "active" : ""}`}
-                      onClick={() => setActiveStudioId(studio.id)}
-                    >
-                      <span>{studio.code}</span>
-                      <span className="flagship-pill-city-name">{studio.city}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* 5-Monolith Expanding Couture Creation Accordion */}
-            <div className="flagship-accordion-track">
-              {FLAGSHIP_STUDIOS.map((studio) => {
-                const isExpanded = activeStudioId === studio.id
-                return (
-                  <article
-                    key={studio.id}
-                    className={`flagship-monolith-panel ${isExpanded ? "expanded" : "collapsed"}`}
-                    onClick={() => setActiveStudioId(studio.id)}
-                    onMouseEnter={() => setActiveStudioId(studio.id)}
-                  >
-                    {/* Background Couture Photograph */}
-                    <div className="flagship-monolith-media">
-                      <img src={studio.image} alt={`${studio.city} — ${studio.district}`} className="flagship-monolith-img" />
-                      <div className="flagship-monolith-scrim" />
-                    </div>
-
-                    {/* Collapsed Vertical Spine Overlay (Visible when panel is narrow) */}
-                    <div className="flagship-collapsed-spine">
-                      <span className="flagship-spine-index">{studio.index}</span>
-                      <span className="flagship-spine-code">{studio.code}</span>
-                      <div className="flagship-spine-city-vertical">{studio.city}</div>
-                      <span className="flagship-spine-plus">+</span>
-                    </div>
-
-                    {/* Expanded Couture Dossier Content */}
-                    <div className="flagship-expanded-dossier">
-                      {/* Top Telemetry Bar */}
-                      <div className="flagship-dossier-top">
-                        <div className="flagship-dossier-code-group">
-                          <span className="flagship-dossier-index">{studio.index}</span>
-                          <span className="flagship-dossier-divider">/</span>
-                          <span className="flagship-dossier-code">{studio.code} — ÉTAPE SUR-MESURE</span>
-                        </div>
-                        <div className="flagship-dossier-telemetry">
-                          <span className="flagship-telemetry-coords">{studio.coordinates}</span>
-                          <span className="flagship-telemetry-time">
-                            <span className="flagship-live-dot" />
-                            {studio.localTime}
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Bottom Couture Step Details */}
-                      <div className="flagship-dossier-bottom">
-                        <div className="flagship-dossier-Identity">
-                          <span className="flagship-dossier-district">{studio.district}</span>
-                          <h3 className="flagship-dossier-city">{studio.city}</h3>
-                          <p className="flagship-dossier-address">{studio.address}</p>
-                        </div>
-
-                        {/* Couture Step Ledger Grid */}
-                        <div className="flagship-spec-grid">
-                          <div className="flagship-spec-cell">
-                            <span className="flagship-spec-label">ARTISANAT &amp; DIRECTION</span>
-                            <span className="flagship-spec-val">{studio.architect}</span>
-                          </div>
-                          <div className="flagship-spec-cell">
-                            <span className="flagship-spec-label">DURÉE &amp; ACCOMPAGNEMENT</span>
-                            <span className="flagship-spec-val">
-                              {studio.surface} · {studio.hours}
-                            </span>
-                          </div>
-                          <div className="flagship-spec-cell flagship-spec-cell-wide">
-                            <span className="flagship-spec-label">ÉTOFFES &amp; OUTILS D'ATELIER</span>
-                            <span className="flagship-spec-val">{studio.materials}</span>
-                          </div>
-                        </div>
-
-                        {/* Deliverables & Couture Signature Ornament */}
-                        <div className="flagship-dossier-footer">
-                          <div className="flagship-spaces-list">
-                            {studio.spaces.map((space, sIdx) => (
-                              <span key={sIdx} className="flagship-space-tag">
-                                {space}
-                              </span>
-                            ))}
-                          </div>
-
-                          <div className="flagship-couture-ornament" aria-hidden="true">
-                            <span className="flagship-ornament-line" />
-                            <span className="flagship-ornament-diamond" />
-                            <span className="flagship-ornament-label">
-                              Atelier · Étape {studio.index}
-                            </span>
-                            <span className="flagship-ornament-diamond" />
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </article>
-                )
-              })}
             </div>
           </div>
         </section>

@@ -30,7 +30,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Sur-Mesure",
     metaLabel: "NUPTIAL",
     image: "/couture/wedding1.webp",
-    subject: "Couture Robes de Mariée",
+    subject: "Robe Mariée",
     icon: "crown",
   },
   {
@@ -43,7 +43,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "28 pts",
     metaLabel: "PATRONAGE",
     image: "/couture/party-dress10.webp",
-    subject: "Couture Sur-Mesure",
+    subject: "Sur-Mesure",
     icon: "scissors",
   },
   {
@@ -56,7 +56,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Précis",
     metaLabel: "FINITION",
     image: "/couture/service-retouches.webp",
-    subject: "Retouches & Transformations",
+    subject: "Retouches",
     icon: "wand",
   },
   {
@@ -69,7 +69,7 @@ const SERVICES_LIST: ServiceItem[] = [
     metric: "Salon",
     metaLabel: "LOCATION",
     image: "/couture/party-dress11.webp",
-    subject: "Location Robes de Mariées",
+    subject: "Location",
     icon: "sparkles",
   },
 ]
