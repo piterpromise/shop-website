@@ -970,6 +970,14 @@ export default function Catalog() {
         origin={modalOrigin}
         onClose={closeProductModal}
         onAddToCart={handleAddToCart}
+        onOrderModel={(prod, chosenColor, chosenSize) => {
+          const next = addToSharedCart(prod, chosenColor, chosenSize)
+          setCartItems(next)
+          closeProductModal()
+          window.setTimeout(() => {
+            setIsCartModalOpen(true)
+          }, 320)
+        }}
         onToggleFitting={handleToggleFitting}
         isFittingBooked={
           selectedProduct ? bookedFittingIds.includes(selectedProduct.id) : false

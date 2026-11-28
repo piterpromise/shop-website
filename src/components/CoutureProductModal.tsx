@@ -5,7 +5,6 @@ import {
   Star,
   Sparkles,
   ShoppingBag,
-  Calendar,
   CheckCircle2,
   Clock,
   Scissors,
@@ -29,7 +28,8 @@ interface CoutureProductModalProps {
   product: Product | null
   origin: ModalOrigin | null
   onClose: () => void
-  onAddToCart?: (product: Product, colorName: string, size: string) => void
+  onAddToCart?: (product: Product, color: string, size: string) => void
+  onOrderModel?: (product: Product, color: string, size: string) => void
   onToggleFitting?: (productId: number) => void
   isFittingBooked?: boolean
 }
@@ -39,8 +39,7 @@ export default function CoutureProductModal({
   origin,
   onClose,
   onAddToCart,
-  onToggleFitting,
-  isFittingBooked = false,
+  onOrderModel,
 }: CoutureProductModalProps) {
   const backdropRef = useRef<HTMLDivElement>(null)
   const popupRef = useRef<HTMLDivElement>(null)
@@ -503,15 +502,21 @@ export default function CoutureProductModal({
             {/* Grille de 3 Cartes Techniques Haute Couture */}
             <div className="product-modal-specs-grid product-modal-stagger-item">
               <div className="product-modal-spec-card">
-                <span className="spec-card-label">ÉTOFFE NOBLE</span>
+                <span className="spec-card-label">
+                  <Scissors size={12} /> ÉTOFFE NOBLE
+                </span>
                 <strong className="spec-card-value">{coutureSpecs.fabric}</strong>
               </div>
               <div className="product-modal-spec-card">
-                <span className="spec-card-label">TEMPS D'ATELIER</span>
+                <span className="spec-card-label">
+                  <Clock size={12} /> TEMPS D'ATELIER
+                </span>
                 <strong className="spec-card-value">{coutureSpecs.craftHours}</strong>
               </div>
               <div className="product-modal-spec-card">
-                <span className="spec-card-label">ACCOMPAGNEMENT</span>
+                <span className="spec-card-label">
+                  <Layers size={12} /> ACCOMPAGNEMENT
+                </span>
                 <strong className="spec-card-value">{coutureSpecs.fittings}</strong>
               </div>
             </div>
@@ -603,7 +608,7 @@ export default function CoutureProductModal({
               </div>
             </div>
 
-            {/* Actions : Ajouter au panier & Réserver essayage */}
+            {/* Action Principale : Commander ce modèle */}
             <div
               ref={actionsRef}
               className="product-modal-actions product-modal-actions-ext product-modal-stagger-item"
@@ -615,38 +620,20 @@ export default function CoutureProductModal({
                   const chosenColor =
                     product.colors[selectedColorIndex]?.name || "Sur-Mesure"
                   const chosenSize = selectedSize || product.sizes[0] || "Sur-Mesure"
+                  if (onOrderModel) {
+                    onOrderModel(product, chosenColor, chosenSize)
+                    return
+                  }
                   if (onAddToCart) {
                     onAddToCart(product, chosenColor, chosenSize)
                   }
                   setToastMessage(
-                    `« ${product.name} » (${chosenColor}, ${chosenSize}) ajoutée à votre sélection d'atelier.`
+                    `« ${product.name} » (${chosenColor}, ${chosenSize}) prête pour votre commande d'atelier.`
                   )
                 }}
               >
-                <ShoppingBag size={15} style={{ marginRight: "6px", verticalAlign: "middle", flexShrink: 0 }} />
-                <span>Ajouter à ma sélection • {product.price}</span>
-              </button>
-
-              <button
-                type="button"
-                className={`product-modal-fitting-btn ${isFittingBooked ? "booked" : ""}`}
-                onClick={() => {
-                  if (onToggleFitting) {
-                    onToggleFitting(product.id)
-                  }
-                  setToastMessage(
-                    isFittingBooked
-                      ? `Séance d'essayage privé retirée pour « ${product.name} ».`
-                      : `Essayage privé en salon réservé pour « ${product.name} » !`
-                  )
-                }}
-              >
-                <Calendar size={15} style={{ flexShrink: 0 }} />
-                <span>
-                  {isFittingBooked
-                    ? "Essayage Privé Réservé en Salon"
-                    : "Réserver un Essayage Privé en Salon"}
-                </span>
+                <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
+                <span>Commander ce modèle • {product.price}</span>
               </button>
             </div>
 

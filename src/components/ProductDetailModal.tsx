@@ -5,7 +5,6 @@ import {
   Star,
   Sparkles,
   ShoppingBag,
-  CalendarHeart,
   CheckCircle2,
   Clock,
   ShieldCheck,
@@ -317,7 +316,7 @@ export default function ProductDetailModal({
             </div>
           )}
 
-          {/* Boutons d'Action Principaux */}
+          {/* Bouton d'Action Principal */}
           <div className="product-modal-actions">
             <button
               type="button"
@@ -325,25 +324,7 @@ export default function ProductDetailModal({
               onClick={handleAdd}
             >
               <ShoppingBag size={17} />
-              <span>Ajouter à ma sélection • {product.price}</span>
-            </button>
-
-            <button
-              type="button"
-              className={`btn-modal-fitting ${isFittingBooked ? "is-booked" : ""}`}
-              onClick={handleToggleFitting}
-            >
-              {isFittingBooked ? (
-                <>
-                  <CheckCircle2 size={17} />
-                  <span>Essayage Privé Réservé</span>
-                </>
-              ) : (
-                <>
-                  <CalendarHeart size={17} />
-                  <span>Réserver un Essayage Privé</span>
-                </>
-              )}
+              <span>Commander ce modèle • {product.price}</span>
             </button>
           </div>
 

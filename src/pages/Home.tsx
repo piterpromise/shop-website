@@ -1590,7 +1590,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Lun - Sam • 10:00 & 18:30",
     rating: "5.0",
     reviewsCount: 164,
-    ctaText: "Réserver un essayage",
+    ctaText: "Commander ce style",
     image: "/couture/wedding13.webp",
     description: "De la feuille blanche jusqu'au jour J, nous concevons et cousons la robe de mariée de vos rêves selon vos mesures exactes, avec un choix d'étoffes nobles et de dentelles raffinées.",
     benefits: [
@@ -1650,7 +1650,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Tous les jours • Sur RDV",
     rating: "4.9",
     reviewsCount: 176,
-    ctaText: "Personnaliser le modèle",
+    ctaText: "Commander ce style",
     image: "/couture/other-robes18.webp",
     description: "L'alliance majestueuse des coupes haute couture contemporaines et de la richesse des broderies traditionnelles au fil d'or, perles et cristaux cousus main.",
     benefits: [
@@ -1680,7 +1680,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Lun - Sam • 09:30 - 19:00",
     rating: "5.0",
     reviewsCount: 194,
-    ctaText: "Choisir ma couleur",
+    ctaText: "Commander ce style",
     image: "/couture/party-dress26.webp",
     description: "Soyez l'invitée la plus élégante avec une robe de cocktail taillée exactement à vos mesures et déclinée dans plus de 40 nuances de notre nuancier.",
     benefits: [
@@ -1710,7 +1710,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Mer - Sam • 10:00 & 16:00",
     rating: "4.9",
     reviewsCount: 115,
-    ctaText: "Réserver pour le groupe",
+    ctaText: "Commander ce style",
     image: "/couture/other-robes19.webp",
     description: "Un même bain de teinture pour une harmonie visuelle parfaite sur les photos, avec une coupe d'encolure et de manches personnalisée pour chaque demoiselle d'honneur.",
     benefits: [
@@ -1740,7 +1740,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Jeu - Sam • Sur Rendez-Vous",
     rating: "4.9",
     reviewsCount: 163,
-    ctaText: "Découvrir le sur-mesure",
+    ctaText: "Commander ce style",
     image: "/couture/other-robes20.webp",
     description: "Le secret d'une robe qui sublime la taille réside dans son bustier interne. Nos corsets sont entoilés et baleinés souplement pour sculpter sans jamais comprimer.",
     benefits: [
@@ -1770,7 +1770,7 @@ const whyChooseCards: WhyChooseCard[] = [
     schedule: "Mar - Sam • 09:30 - 18:00",
     rating: "5.0",
     reviewsCount: 289,
-    ctaText: "Prendre rendez-vous",
+    ctaText: "Commander ce style",
     image: "/couture/other-robes21.webp",
     description: "Personnalisez un modèle de notre collection avec l'ajout de manches en dentelle, d'une traîne amovible, d'un voile brodé ou d'un ajustement haute précision.",
     benefits: [
@@ -3474,8 +3474,15 @@ export default function Home() {
 
   const scrollToSection = (sectionId: string) => {
     const target = document.getElementById(sectionId)
-    if (target) {
-      target.scrollIntoView({ behavior: "smooth", block: "start" })
+    if (!target) return
+    const navOffset = 88
+    const targetTop = target.getBoundingClientRect().top + window.scrollY - navOffset
+    window.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" })
+    if (sectionId === "contact-atelier-form") {
+      window.setTimeout(() => {
+        const firstInput = target.querySelector<HTMLInputElement>("input.effect-21")
+        firstInput?.focus({ preventScroll: true })
+      }, 550)
     }
   }
 
@@ -5015,51 +5022,6 @@ export default function Home() {
           )
         }
 
-        const testimonialsHeaderItems = document.querySelectorAll(
-          ".testimonials-header .testimonials-pill-badge, .testimonials-header .testimonials-title, .testimonials-header .testimonials-subtitle"
-        )
-        if (testimonialsHeaderItems.length > 0) {
-          gsap.fromTo(
-            testimonialsHeaderItems,
-            { opacity: 0, y: 35, scale: 0.96 },
-            {
-              opacity: 1,
-              y: 0,
-              scale: 1,
-              duration: 0.7,
-              stagger: 0.1,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: ".testimonials-container",
-                start: "top 82%",
-                end: "bottom 18%",
-                toggleActions: "play reverse play reverse",
-              },
-            }
-          )
-        }
-
-        // Avatars Témoignages en UN SEUL mouvement fluide (zéro conflit translate(-50%, -50%) / CSS transition)
-        gsap.fromTo(
-          ".testimonial-avatar-wrapper",
-          { xPercent: -50, yPercent: -50, y: 28, scale: 0.85, opacity: 0 },
-          {
-            xPercent: -50,
-            yPercent: -50,
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.65,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".testimonials-container",
-              start: "top 84%",
-              end: "bottom 14%",
-              toggleActions: "play reverse play reverse",
-            },
-          }
-        )
-
         const editionsSection = document.querySelector(".featured-carousel-section") as HTMLElement | null
         if (editionsSection) {
           const headerElements = editionsSection.querySelectorAll(
@@ -5106,6 +5068,51 @@ export default function Home() {
         }
 
         const cleanupPinned = bindPinnedHorizontalSections(false)
+
+        const testimonialsHeaderItems = document.querySelectorAll(
+          ".testimonials-header .testimonials-pill-badge, .testimonials-header .testimonials-title, .testimonials-header .testimonials-subtitle"
+        )
+        if (testimonialsHeaderItems.length > 0) {
+          gsap.fromTo(
+            testimonialsHeaderItems,
+            { opacity: 0, y: 35, scale: 0.96 },
+            {
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              duration: 0.7,
+              stagger: 0.1,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: ".testimonials-container",
+                start: "top 82%",
+                end: "bottom 18%",
+                toggleActions: "play reverse play reverse",
+              },
+            }
+          )
+        }
+
+        // Avatars Témoignages en UN SEUL mouvement fluide (zéro conflit translate(-50%, -50%) / CSS transition)
+        gsap.fromTo(
+          ".testimonial-avatar-wrapper",
+          { xPercent: -50, yPercent: -50, y: 28, scale: 0.85, opacity: 0 },
+          {
+            xPercent: -50,
+            yPercent: -50,
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.65,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: ".testimonials-container",
+              start: "top 84%",
+              end: "bottom 14%",
+              toggleActions: "play reverse play reverse",
+            },
+          }
+        )
 
         // Flagship Studios Section Desktop — ScrollTrigger d'origine (textes animés par la cascade CSS native intacte)
         gsap.fromTo(
@@ -5275,29 +5282,6 @@ export default function Home() {
           )
         }
 
-        const mobileTestimonialsTargets = document.querySelectorAll(
-          ".testimonials-header .testimonials-pill-badge, .testimonials-header .testimonials-title, .testimonials-header .testimonials-subtitle, .testimonials-orbit-canvas, .testimonial-mobile-card"
-        )
-        if (mobileTestimonialsTargets.length > 0) {
-          gsap.fromTo(
-            mobileTestimonialsTargets,
-            { opacity: 0, y: 24 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.62,
-              stagger: 0.08,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: ".testimonials-container",
-                start: "top 88%",
-                end: "bottom 10%",
-                toggleActions: "play reverse play reverse",
-              },
-            }
-          )
-        }
-
         const editionsSection = document.querySelector(".featured-carousel-section") as HTMLElement | null
         if (editionsSection) {
           const headerElements = editionsSection.querySelectorAll(
@@ -5344,6 +5328,29 @@ export default function Home() {
         }
 
         const cleanupMobilePinned = bindPinnedHorizontalSections(true)
+
+        const mobileTestimonialsTargets = document.querySelectorAll(
+          ".testimonials-header .testimonials-pill-badge, .testimonials-header .testimonials-title, .testimonials-header .testimonials-subtitle, .testimonials-orbit-canvas, .testimonial-mobile-card"
+        )
+        if (mobileTestimonialsTargets.length > 0) {
+          gsap.fromTo(
+            mobileTestimonialsTargets,
+            { opacity: 0, y: 24 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.62,
+              stagger: 0.08,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: ".testimonials-container",
+                start: "top 88%",
+                end: "bottom 10%",
+                toggleActions: "play reverse play reverse",
+              },
+            }
+          )
+        }
 
         gsap.fromTo(
           ".flagship-reveal-header",
@@ -6035,250 +6042,90 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Haute Couture Crossed Silk Ribbons Separator */}
+        {/* Haute Couture Undulating Silk Wave Ribbons Separator */}
         <section className="section-separator-ribbon" aria-label="Signatures de la Maison">
-          {/* Secondary Whisper Linen Ribbon (Counter-tilted, slower inverse drift) */}
-          <div className="couture-ribbon-band couture-ribbon-ghost" aria-hidden="true">
-            <div className="couture-ribbon-track couture-ribbon-track-reverse">
-              {[0, 1].map((dup) => (
-                <div key={dup} className="couture-ribbon-group">
-                  <span className="ribbon-ghost-item">SOIE NATURELLE DE CÔME</span>
-                  <span className="ribbon-diamond-sep">◇</span>
-                  <span className="ribbon-ghost-item">DENTELLE DE CALAIS-CAUDRY</span>
-                  <span className="ribbon-diamond-sep">◇</span>
-                  <span className="ribbon-ghost-item">LIN NORMAND PEIGNÉ</span>
-                  <span className="ribbon-diamond-sep">◇</span>
-                  <span className="ribbon-ghost-item">BRODERIES DE LUNÉVILLE</span>
-                  <span className="ribbon-diamond-sep">◇</span>
-                  <span className="ribbon-ghost-item">PATRONAGE EXCLUSIF</span>
-                  <span className="ribbon-diamond-sep">◇</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Primary Sovereign Couture Silk Ribbon (Hero-adaptive, tailored top/bottom stitch) */}
-          <div className="couture-ribbon-band couture-ribbon-primary">
-            <div className="couture-ribbon-stitch-top" aria-hidden="true" />
-            <div className="couture-ribbon-track couture-ribbon-track-forward">
-              {[0, 1].map((dup) => (
-                <div key={dup} className="couture-ribbon-group">
-                  <span className="ribbon-sans-item">HAUTE COUTURE &amp; SUR-MESURE</span>
-                  <span className="ribbon-star-sep" aria-hidden="true">✦</span>
-                  <span className="ribbon-serif-item">L'Éloge de la Grâce</span>
-                  <span className="ribbon-star-sep" aria-hidden="true">✦</span>
-                  <span className="ribbon-sans-item">ROBES DE MARIÉE &amp; GALA</span>
-                  <span className="ribbon-star-sep" aria-hidden="true">✦</span>
-                  <span className="ribbon-serif-item">Façonnées à la Main</span>
-                  <span className="ribbon-star-sep" aria-hidden="true">✦</span>
-                  <span className="ribbon-sans-item">ESSAYAGES PRIVÉS EN SALON</span>
-                  <span className="ribbon-star-sep" aria-hidden="true">✦</span>
-                </div>
-              ))}
-            </div>
-            <div className="couture-ribbon-stitch-bottom" aria-hidden="true" />
-          </div>
-        </section>
-
-        {/* Customer Testimonials Section */}
-        <section id="temoignages-clientes" className="testimonials-section">
-          <div className="testimonials-container">
-            {/* Central Testimonials Title Header */}
-            <div className="testimonials-header">
-              <span className="testimonials-pill-badge">Témoignages Clientes</span>
-              <h2 className="testimonials-title">
-                L'Émotion du <span className="calligraphy-title-accent">Sur-Mesure</span>
-              </h2>
-              <p className="testimonials-subtitle">
-                Découvrez les confidences de nos mariées et clientes sur la coupe, le tombé parfait et l'accompagnement de notre atelier.
-              </p>
-            </div>
-
-            {/* Desktop Floating Avatars Layer (Constellation plein écran originale) */}
-            <div className="testimonials-avatars-layer desktop-only">
-              {testimonials.map((item) => {
-                const isActive = item.id === activeTestimonialId
-
-                // Determine smart direction so popovers never get cut off by container bounds
-                const direction: "top" | "left" | "right" | "bottom" =
-                  item.y >= 75
-                    ? "top"
-                    : item.x <= 15
-                    ? "right"
-                    : item.x >= 85
-                    ? "left"
-                    : "bottom"
-
-                const motionProps = {
-                  top: {
-                    initial: { opacity: 0, x: "-50%", y: -12, scale: 0.92 },
-                    animate: { opacity: 1, x: "-50%", y: 0, scale: 1 },
-                    exit: { opacity: 0, x: "-50%", y: -8, scale: 0.95 },
-                  },
-                  right: {
-                    initial: { opacity: 0, x: 12, y: "-50%", scale: 0.92 },
-                    animate: { opacity: 1, x: 0, y: "-50%", scale: 1 },
-                    exit: { opacity: 0, x: 8, y: "-50%", scale: 0.95 },
-                  },
-                  left: {
-                    initial: { opacity: 0, x: -12, y: "-50%", scale: 0.92 },
-                    animate: { opacity: 1, x: 0, y: "-50%", scale: 1 },
-                    exit: { opacity: 0, x: -8, y: "-50%", scale: 0.95 },
-                  },
-                  bottom: {
-                    initial: { opacity: 0, x: "-50%", y: 12, scale: 0.92 },
-                    animate: { opacity: 1, x: "-50%", y: 0, scale: 1 },
-                    exit: { opacity: 0, x: "-50%", y: 8, scale: 0.95 },
-                  },
-                }[direction]
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`testimonial-avatar-wrapper ${isActive ? "active" : ""}`}
-                    style={{ left: `${item.x}%`, top: `${item.y}%` }}
-                    onClick={() => setActiveTestimonialId(item.id)}
+          {/* Secondary Whisper Champagne/Obsidian Silk Wave (Inverse Phase, GPU seamless flow) */}
+          <div className="couture-wave-layer couture-wave-ghost" aria-hidden="true">
+            <svg
+              className="couture-wave-svg wave-mover-reverse"
+              width="4320"
+              height="230"
+              viewBox="0 0 4320 230"
+              fill="none"
+            >
+              <defs>
+                <path
+                  id="couture-wave-ghost-path"
+                  d="M 0 115 C 120 115, 240 162, 360 162 C 480 162, 600 115, 720 115 C 840 115, 960 68, 1080 68 C 1200 68, 1320 115, 1440 115 C 1560 115, 1680 162, 1800 162 C 1920 162, 2040 115, 2160 115 C 2280 115, 2400 68, 2520 68 C 2640 68, 2760 115, 2880 115 C 3000 115, 3120 162, 3240 162 C 3360 162, 3480 115, 3600 115 C 3720 115, 3840 68, 3960 68 C 4080 68, 4200 115, 4320 115"
+                />
+                <linearGradient id="coutureWaveGhostGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="rgba(216, 200, 184, 0.22)" />
+                  <stop offset="50%" stopColor="rgba(34, 29, 24, 0.88)" />
+                  <stop offset="100%" stopColor="rgba(216, 200, 184, 0.18)" />
+                </linearGradient>
+              </defs>
+              <use href="#couture-wave-ghost-path" className="wave-ghost-border" />
+              <use href="#couture-wave-ghost-path" className="wave-ghost-body" />
+              <use href="#couture-wave-ghost-path" transform="translate(0, -23)" className="wave-ghost-stitch" />
+              <use href="#couture-wave-ghost-path" transform="translate(0, 23)" className="wave-ghost-stitch" />
+              <text className="wave-ghost-text" dominantBaseline="central" dy="1">
+                {["0.5%", "33.833%", "67.166%"].map((offset) => (
+                  <textPath
+                    key={offset}
+                    href="#couture-wave-ghost-path"
+                    startOffset={offset}
+                    textLength="1415"
+                    lengthAdjust="spacing"
                   >
-                    {/* Animated Wave Halos */}
-                    <AnimatePresence>
-                      {isActive && (
-                        <motion.div
-                          className="active-rings-container"
-                          initial={{ opacity: 0, scale: 0.6 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.4 }}
-                          transition={{ duration: 0.4, ease: "easeInOut" }}
-                        >
-                          <div className="wave-ring wave-1" />
-                          <div className="wave-ring wave-2" />
-                          <div className="wave-ring wave-3" />
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    SOIE NATURELLE DE CÔME &#160;◇&#160; DENTELLE DE CALAIS-CAUDRY &#160;◇&#160; LIN NORMAND PEIGNÉ &#160;◇&#160; BRODERIES DE LUNÉVILLE &#160;◇
+                  </textPath>
+                ))}
+              </text>
+            </svg>
+          </div>
 
-                    <div className="avatar-circle">
-                      <img src={item.avatar} alt={item.name} />
-                    </div>
-
-                    {/* Popover anchored directly to avatar with smart direction positioning */}
-                    <AnimatePresence>
-                      {isActive && (
-                        <motion.div
-                          className={`testimonial-card-popover direction-${direction}`}
-                          initial={motionProps.initial}
-                          animate={motionProps.animate}
-                          exit={motionProps.exit}
-                          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <div className="popover-arrow" />
-                          <p className="popover-quote">"{item.quote}"</p>
-                          <div className="popover-author">
-                            <h4 className="popover-name">{item.name}</h4>
-                            <span className="popover-role">{item.role}</span>
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                )
-              })}
-            </div>
-
-            {/* Showcase Témoignages Dédié & Aéré Spécial Mobile */}
-            <div className="testimonials-mobile-showcase mobile-only">
-              <div ref={testimonialMobileCardRef} className="testimonial-mobile-card">
-                <div className="testimonial-mobile-top">
-                  <div className="testimonial-mobile-user">
-                    <img
-                      src={activeTestimonial.avatar}
-                      alt={activeTestimonial.name}
-                      className="testimonial-mobile-avatar"
-                    />
-                    <div>
-                      <h4 className="testimonial-mobile-name">{activeTestimonial.name}</h4>
-                      <p className="testimonial-mobile-role">{activeTestimonial.role}</p>
-                    </div>
-                  </div>
-                  <div className="testimonial-mobile-stars" aria-label="5 étoiles">
-                    {[0, 1, 2, 3, 4].map((starIdx) => (
-                      <FontAwesomeIcon key={starIdx} icon={faStar} />
-                    ))}
-                  </div>
-                </div>
-
-                <p className="testimonial-mobile-quote">
-                  "{activeTestimonial.quote}"
-                </p>
-
-                <div className="testimonial-mobile-nav">
-                  <span className="testimonial-mobile-count">
-                    0{testimonials.findIndex((t) => t.id === activeTestimonialId) + 1} / 0{testimonials.length}
-                  </span>
-                  <div className="testimonial-mobile-arrows">
-                    <button
-                      type="button"
-                      className="testimonial-mobile-arrow-btn"
-                      onClick={() => {
-                        testimonialDirectionRef.current = -1
-                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
-                        const prevIdx = (currentIdx - 1 + testimonials.length) % testimonials.length
-                        setActiveTestimonialId(testimonials[prevIdx].id)
-                      }}
-                      aria-label="Témoignage précédent"
-                    >
-                      <ChevronLeft size={18} />
-                    </button>
-                    <button
-                      type="button"
-                      className="testimonial-mobile-arrow-btn"
-                      onClick={() => {
-                        testimonialDirectionRef.current = 1
-                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
-                        const nextIdx = (currentIdx + 1) % testimonials.length
-                        setActiveTestimonialId(testimonials[nextIdx].id)
-                      }}
-                      aria-label="Témoignage suivant"
-                    >
-                      <ChevronRight size={18} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Barre de sélection d'avatars tactile fluide à fenêtre glissante */}
-              <div
-                ref={testimonialsAvatarsBarRef}
-                className="testimonials-mobile-avatars-bar"
-                style={avatarsViewportWidth ? { width: `${avatarsViewportWidth}px`, maxWidth: "100%" } : undefined}
-              >
-                {testimonials.map((item, idx) => {
-                  const isActive = item.id === activeTestimonialId
-                  return (
-                    <button
-                      key={item.id}
-                      ref={(el) => {
-                        testimonialsThumbRefs.current[idx] = el
-                      }}
-                      type="button"
-                      className={`testimonials-mobile-thumb-btn ${isActive ? "active" : ""}`}
-                      onClick={() => {
-                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
-                        testimonialDirectionRef.current = idx >= currentIdx ? 1 : -1
-                        setActiveTestimonialId(item.id)
-                      }}
-                      aria-label={`Voir le témoignage de ${item.name}`}
-                    >
-                      <img
-                        src={item.avatar}
-                        alt={item.name}
-                        className="testimonials-mobile-thumb-img"
-                      />
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
+          {/* Primary Sovereign Velvet Silk Wave Ribbon (Sculpted S-Wave overlapping Ghost Wave) */}
+          <div className="couture-wave-layer couture-wave-primary">
+            <svg
+              className="couture-wave-svg wave-mover-forward"
+              width="4320"
+              height="230"
+              viewBox="0 0 4320 230"
+              fill="none"
+            >
+              <defs>
+                <path
+                  id="couture-wave-primary-path"
+                  d="M 0 115 C 120 115, 240 64, 360 64 C 480 64, 600 115, 720 115 C 840 115, 960 166, 1080 166 C 1200 166, 1320 115, 1440 115 C 1560 115, 1680 64, 1800 64 C 1920 64, 2040 115, 2160 115 C 2280 115, 2400 166, 2520 166 C 2640 166, 2760 115, 2880 115 C 3000 115, 3120 64, 3240 64 C 3360 64, 3480 115, 3600 115 C 3720 115, 3840 166, 3960 166 C 4080 166, 4200 115, 4320 115"
+                />
+              </defs>
+              <use href="#couture-wave-primary-path" className="wave-primary-outer-glow" />
+              <use href="#couture-wave-primary-path" className="wave-primary-body" />
+              <use href="#couture-wave-primary-path" transform="translate(0, -30)" className="wave-primary-stitch" />
+              <use href="#couture-wave-primary-path" transform="translate(0, 30)" className="wave-primary-stitch" />
+              <text className="wave-primary-text" dominantBaseline="central" dy="2">
+                {["0.4%", "33.733%", "67.066%"].map((offset) => (
+                  <textPath
+                    key={offset}
+                    href="#couture-wave-primary-path"
+                    startOffset={offset}
+                    textLength="1420"
+                    lengthAdjust="spacing"
+                  >
+                    <tspan className="wave-tspan-sans">HAUTE COUTURE &amp; SUR-MESURE</tspan>
+                    <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
+                    <tspan className="wave-tspan-serif">L'Éloge de la Grâce</tspan>
+                    <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
+                    <tspan className="wave-tspan-sans">ROBES DE MARIÉE &amp; GALA</tspan>
+                    <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
+                    <tspan className="wave-tspan-serif">Façonnées à la Main</tspan>
+                    <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
+                    <tspan className="wave-tspan-sans">SALON PRIVÉ</tspan>
+                    <tspan className="wave-tspan-star"> &#160;✦ </tspan>
+                  </textPath>
+                ))}
+              </text>
+            </svg>
           </div>
         </section>
 
@@ -6627,7 +6474,7 @@ export default function Home() {
                               <span className="contact-liquid-blob b-6" />
                             </span>
                             <span className="why-cta-btn-label">
-                              {bookedWhySessions.includes(card.id) ? "Session Réservée ✓" : card.ctaText}
+                              {card.ctaText}
                             </span>
                           </button>
                           <button
@@ -6650,6 +6497,204 @@ export default function Home() {
             <div className="why-choose-progress-bar-container">
               <div className="why-choose-progress-bar-track">
                 <div className="why-choose-progress-bar-fill"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Customer Testimonials Section (Déplacée juste après L'Excellence du Sur-Mesure) */}
+        <section id="temoignages-clientes" className="testimonials-section">
+          <div className="testimonials-container">
+            {/* Central Testimonials Title Header */}
+            <div className="testimonials-header">
+              <span className="testimonials-pill-badge">Témoignages Clientes</span>
+              <h2 className="testimonials-title">
+                L'Émotion du <span className="calligraphy-title-accent">Sur-Mesure</span>
+              </h2>
+              <p className="testimonials-subtitle">
+                Découvrez les confidences de nos mariées et clientes sur la coupe, le tombé parfait et l'accompagnement de notre atelier.
+              </p>
+            </div>
+
+            {/* Desktop Floating Avatars Layer */}
+            <div className="testimonials-avatars-layer desktop-only">
+              {testimonials.map((item) => {
+                const isActive = item.id === activeTestimonialId
+
+                const direction: "top" | "left" | "right" | "bottom" =
+                  item.y >= 75
+                    ? "top"
+                    : item.x <= 15
+                    ? "right"
+                    : item.x >= 85
+                    ? "left"
+                    : "bottom"
+
+                const motionProps = {
+                  top: {
+                    initial: { opacity: 0, x: "-50%", y: -12, scale: 0.92 },
+                    animate: { opacity: 1, x: "-50%", y: 0, scale: 1 },
+                    exit: { opacity: 0, x: "-50%", y: -8, scale: 0.95 },
+                  },
+                  right: {
+                    initial: { opacity: 0, x: 12, y: "-50%", scale: 0.92 },
+                    animate: { opacity: 1, x: 0, y: "-50%", scale: 1 },
+                    exit: { opacity: 0, x: 8, y: "-50%", scale: 0.95 },
+                  },
+                  left: {
+                    initial: { opacity: 0, x: -12, y: "-50%", scale: 0.92 },
+                    animate: { opacity: 1, x: 0, y: "-50%", scale: 1 },
+                    exit: { opacity: 0, x: -8, y: "-50%", scale: 0.95 },
+                  },
+                  bottom: {
+                    initial: { opacity: 0, x: "-50%", y: 12, scale: 0.92 },
+                    animate: { opacity: 1, x: "-50%", y: 0, scale: 1 },
+                    exit: { opacity: 0, x: "-50%", y: 8, scale: 0.95 },
+                  },
+                }[direction]
+
+                return (
+                  <div
+                    key={item.id}
+                    className={`testimonial-avatar-wrapper ${isActive ? "active" : ""}`}
+                    style={{ left: `${item.x}%`, top: `${item.y}%` }}
+                    onClick={() => setActiveTestimonialId(item.id)}
+                  >
+                    <AnimatePresence>
+                      {isActive && (
+                        <motion.div
+                          className="active-rings-container"
+                          initial={{ opacity: 0, scale: 0.6 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={{ opacity: 0, scale: 0.4 }}
+                          transition={{ duration: 0.4, ease: "easeInOut" }}
+                        >
+                          <div className="wave-ring wave-1" />
+                          <div className="wave-ring wave-2" />
+                          <div className="wave-ring wave-3" />
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+
+                    <div className="avatar-circle">
+                      <img src={item.avatar} alt={item.name} />
+                    </div>
+
+                    <AnimatePresence>
+                      {isActive && (
+                        <motion.div
+                          className={`testimonial-card-popover direction-${direction}`}
+                          initial={motionProps.initial}
+                          animate={motionProps.animate}
+                          exit={motionProps.exit}
+                          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <div className="popover-arrow" />
+                          <p className="popover-quote">"{item.quote}"</p>
+                          <div className="popover-author">
+                            <h4 className="popover-name">{item.name}</h4>
+                            <span className="popover-role">{item.role}</span>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )
+              })}
+            </div>
+
+            {/* Showcase Témoignages Dédié & Aéré Spécial Mobile */}
+            <div className="testimonials-mobile-showcase mobile-only">
+              <div ref={testimonialMobileCardRef} className="testimonial-mobile-card">
+                <div className="testimonial-mobile-top">
+                  <div className="testimonial-mobile-user">
+                    <img
+                      src={activeTestimonial.avatar}
+                      alt={activeTestimonial.name}
+                      className="testimonial-mobile-avatar"
+                    />
+                    <div>
+                      <h4 className="testimonial-mobile-name">{activeTestimonial.name}</h4>
+                      <p className="testimonial-mobile-role">{activeTestimonial.role}</p>
+                    </div>
+                  </div>
+                  <div className="testimonial-mobile-stars" aria-label="5 étoiles">
+                    {[0, 1, 2, 3, 4].map((starIdx) => (
+                      <FontAwesomeIcon key={starIdx} icon={faStar} />
+                    ))}
+                  </div>
+                </div>
+
+                <p className="testimonial-mobile-quote">
+                  "{activeTestimonial.quote}"
+                </p>
+
+                <div className="testimonial-mobile-nav">
+                  <span className="testimonial-mobile-count">
+                    0{testimonials.findIndex((t) => t.id === activeTestimonialId) + 1} / 0{testimonials.length}
+                  </span>
+                  <div className="testimonial-mobile-arrows">
+                    <button
+                      type="button"
+                      className="testimonial-mobile-arrow-btn"
+                      onClick={() => {
+                        testimonialDirectionRef.current = -1
+                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
+                        const prevIdx = (currentIdx - 1 + testimonials.length) % testimonials.length
+                        setActiveTestimonialId(testimonials[prevIdx].id)
+                      }}
+                      aria-label="Témoignage précédent"
+                    >
+                      <ChevronLeft size={18} />
+                    </button>
+                    <button
+                      type="button"
+                      className="testimonial-mobile-arrow-btn"
+                      onClick={() => {
+                        testimonialDirectionRef.current = 1
+                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
+                        const nextIdx = (currentIdx + 1) % testimonials.length
+                        setActiveTestimonialId(testimonials[nextIdx].id)
+                      }}
+                      aria-label="Témoignage suivant"
+                    >
+                      <ChevronRight size={18} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                ref={testimonialsAvatarsBarRef}
+                className="testimonials-mobile-avatars-bar"
+                style={avatarsViewportWidth ? { width: `${avatarsViewportWidth}px`, maxWidth: "100%" } : undefined}
+              >
+                {testimonials.map((item, idx) => {
+                  const isActive = item.id === activeTestimonialId
+                  return (
+                    <button
+                      key={item.id}
+                      ref={(el) => {
+                        testimonialsThumbRefs.current[idx] = el
+                      }}
+                      type="button"
+                      className={`testimonials-mobile-thumb-btn ${isActive ? "active" : ""}`}
+                      onClick={() => {
+                        const currentIdx = testimonials.findIndex((t) => t.id === activeTestimonialId)
+                        testimonialDirectionRef.current = idx >= currentIdx ? 1 : -1
+                        setActiveTestimonialId(item.id)
+                      }}
+                      aria-label={`Voir le témoignage de ${item.name}`}
+                    >
+                      <img
+                        src={item.avatar}
+                        alt={item.name}
+                        className="testimonials-mobile-thumb-img"
+                      />
+                    </button>
+                  )
+                })}
               </div>
             </div>
           </div>
@@ -7022,7 +7067,7 @@ export default function Home() {
               </div>
 
               {/* Right Column: Hero Color-Adaptive Effect-21 Form Card */}
-              <div className="contact-form-card contact-reveal">
+              <div id="contact-atelier-form" className="contact-form-card contact-reveal">
                 <div className="contact-form-top-strip">
                   <span className="contact-form-kicker">
                     <FontAwesomeIcon icon={faScissors} /> DEMANDE DE CRÉATION &amp; RENDEZ-VOUS
@@ -7416,7 +7461,7 @@ export default function Home() {
             <button
               type="button"
               className="footer-cta-btn"
-              onClick={() => scrollToSection("contact-atelier")}
+              onClick={() => scrollToSection("contact-atelier-form")}
             >
               <span>Prendre Rendez-Vous en Salon</span>
               <ArrowUpRight size={17} />
@@ -7563,7 +7608,6 @@ export default function Home() {
       {/* Product Detail Modal Popup with GSAP Image Extension Animation (80% width, large image & enriched Couture specs) */}
       {selectedProduct && (() => {
         const coutureSpecs = getProductCoutureSpecs(selectedProduct)
-        const isFittingBooked = bookedFittingIds.includes(selectedProduct.id)
         return (
           <div
             ref={productModalBackdropRef}
@@ -7742,7 +7786,7 @@ export default function Home() {
                     </div>
                   </div>
 
-                  {/* Actions Row */}
+                  {/* Action Principale : Commander ce modèle */}
                   <div className="product-modal-actions product-modal-actions-ext product-modal-stagger-item">
                     <button
                       type="button"
@@ -7758,25 +7802,8 @@ export default function Home() {
                         }, 360)
                       }}
                     >
-                      <ShoppingBag size={15} style={{ marginRight: "6px", verticalAlign: "middle", flexShrink: 0 }} />
-                      <span>Ajouter à ma sélection • {selectedProduct.price}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className={`product-modal-fitting-btn ${isFittingBooked ? "booked" : ""}`}
-                      onClick={() => {
-                        setBookedFittingIds((prev) =>
-                          prev.includes(selectedProduct.id)
-                            ? prev
-                            : [...prev, selectedProduct.id]
-                        )
-                      }}
-                    >
-                      <Calendar size={15} style={{ flexShrink: 0 }} />
-                      <span>
-                        {isFittingBooked ? "Essayage Privé Réservé ✓" : "Réserver un Essayage"}
-                      </span>
+                      <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
+                      <span>Commander ce modèle • {selectedProduct.price}</span>
                     </button>
                   </div>
                 </div>
