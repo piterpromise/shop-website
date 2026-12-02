@@ -1,7 +1,7 @@
 /* ==========================================================================
-   COUTURE CINEMA HERO — 100VH FULL-SCREEN + EXPAND/SHRINK CAROUSEL + 3D DEPTH
-   - Images ORIGINALES NON MODIFIÉES en netteté native 100% HD (zéro flou)
-   - Agrandissement fluide (NEXT) & Rétrécissement fluide (PREV) inspirés du carrousel à slots
+   COUTURE CINEMA HERO — 100VH FULL-SCREEN + 60FPS EXPAND/SHRINK CAROUSEL
+   - Photos HD optimisées légères + fonds pré-floutés 0.4 Ko (0% flou GPU temps réel)
+   - 3 cartes élargies visibles à droite + 4e carte masquée qui se poussent dynamiquement (Next & Prev)
    - Mot-clé monumental camouflé derrière le détourage exact (GSAP SplitText + ScrollTrigger)
    ========================================================================== */
 
@@ -99,8 +99,18 @@
 }
 
 /* ==========================================================================
-   CARROUSEL EXPANSIBLE BIDIRECTIONNEL (NEXT -> EXPAND / PREV -> SHRINK)
+   COUSSIN ARRIÈRE FIXE (Z:1) + CARROUSEL 5 SLOTS (1 PLEIN ÉCRAN + 3 VISIBLES + 1 MASQUÉE)
    ========================================================================== */
+.cinema-bg-cushion {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .cinema-slider {
   position: absolute;
   inset: 0;
@@ -112,119 +122,121 @@
 }
 
 .cinema-slide-item {
-  --card-w: 156px;
-  --card-h: 266px;
-  --card-gap: 174px;
-  --card-start: 68%;
+  --card-w: clamp(180px, 13.4vw, 214px);
+  --card-h: clamp(252px, 18.8vw, 300px);
+  --card-step: calc(var(--card-w) + clamp(14px, 1.15vw, 20px));
+  --card-start: 56%;
   position: absolute;
   width: var(--card-w);
   height: var(--card-h);
   top: 56%;
   left: var(--card-start);
-  transform: translateY(-50%);
+  transform: translate3d(0, -50%, 0);
   border-radius: 20px;
   overflow: hidden;
   background-color: #141210;
   box-shadow:
-    0 24px 48px rgba(0, 0, 0, 0.54),
-    0 0 0 1px rgba(244, 236, 225, 0.28),
-    0 18px 28px rgba(255, 255, 255, 0.14) inset;
+    0 20px 42px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(244, 236, 225, 0.3),
+    0 18px 26px rgba(255, 255, 255, 0.14) inset;
   transition:
-    left 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    top 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    width 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    height 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    transform 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    border-radius 0.82s cubic-bezier(0.76, 0, 0.24, 1),
-    opacity 0.55s ease,
-    box-shadow 0.65s ease;
-  will-change: left, top, width, height, transform, border-radius, opacity;
+    left 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    top 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    width 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    transform 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.72s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.5s ease;
+  contain: layout style paint;
 }
 
-/* Téléportation instantanée de l'unique slide qui boucle hors champ (zéro traversée parasite) */
+/* Téléportation sans transition pour l'unique slide qui boucle entre slot 0 et slot 4 */
 .cinema-slide-item.is-wrapping {
   transition: none !important;
-  opacity: 0 !important;
   pointer-events: none !important;
 }
 
-/* SLOTS PLEIN ÉCRAN : 0 (coussin arrière) & 1 (création active) */
-.cinema-slide-item[data-slot="0"],
-.cinema-slide-item[data-slot="1"] {
+.cinema-slide-item.is-wrapping[data-slot="4"] {
+  opacity: 0 !important;
+}
+
+.cinema-slide-item.is-wrapping[data-slot="0"] {
+  opacity: 1 !important;
+}
+
+/* SLOT 0 : CRÉATION ACTIVE PLEIN ÉCRAN */
+.cinema-slide-item[data-slot="0"] {
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
   border-radius: 0;
   box-shadow: none;
   opacity: 1;
+  z-index: 3;
   pointer-events: none;
 }
 
-.cinema-slide-item[data-slot="0"] {
-  z-index: 1;
-}
-
+/* SLOTS 1, 2, 3 : 3 CARTES ÉLARGIES VISIBLES À DROITE + SLOT 4 : 4e CARTE MASQUÉE */
 .cinema-slide-item[data-slot="1"] {
-  z-index: 3;
+  left: var(--card-start);
+  z-index: 14;
+  opacity: 1;
+  cursor: pointer;
 }
 
-/* SLOTS CARTES APERÇU À DROITE : 2 (Suivante), 3 (+2), 4 (+3 hors bord droit) */
 .cinema-slide-item[data-slot="2"] {
-  left: var(--card-start);
+  left: calc(var(--card-start) + var(--card-step));
   z-index: 13;
   opacity: 1;
   cursor: pointer;
 }
 
 .cinema-slide-item[data-slot="3"] {
-  left: calc(var(--card-start) + var(--card-gap));
+  left: calc(var(--card-start) + var(--card-step) * 2);
   z-index: 12;
   opacity: 1;
   cursor: pointer;
 }
 
 .cinema-slide-item[data-slot="4"] {
-  left: calc(var(--card-start) + var(--card-gap) * 2);
+  left: calc(var(--card-start) + var(--card-step) * 3);
   z-index: 11;
   opacity: 0;
   pointer-events: none;
 }
 
-/* Sur PREV : la slide active rétrécit au-dessus de la slide précédente dévoilée (slot 1 -> slot 2) */
-.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="1"] {
+/* Sur PREV : l'image plein écran sortante (devenue slot 1) rétrécit AU-DESSUS de la slide révélée (slot 0) */
+.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="0"] {
   z-index: 2;
 }
 
-.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="2"] {
-  z-index: 14;
+.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="1"] {
+  z-index: 15;
 }
 
 .cinema-slide-item.is-card:hover {
-  transform: translateY(calc(-50% - 6px));
+  transform: translate3d(0, calc(-50% - 6px), 0);
   box-shadow:
-    0 28px 56px rgba(0, 0, 0, 0.65),
-    0 0 0 1.5px rgba(244, 236, 225, 0.62),
-    0 18px 28px rgba(255, 255, 255, 0.18) inset;
+    0 26px 50px rgba(0, 0, 0, 0.62),
+    0 0 0 1.5px rgba(244, 236, 225, 0.65),
+    0 18px 26px rgba(255, 255, 255, 0.18) inset;
 }
 
 /* ==========================================================================
-   RENDU PHOTOGRAPHIQUE 100% ORIGINAL NON MODIFIÉ (CLARTÉ NATIVE HD)
+   RENDU PHOTOGRAPHIQUE ULTRA-FLUIDE 60FPS (0 BLUR GPU + ORIGINAUX HD LÉGERS)
    ========================================================================== */
 .cinema-slide-backdrop {
   position: absolute;
-  inset: -8%;
-  width: 116%;
-  height: 116%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: center 20%;
-  filter: blur(44px) brightness(0.54) saturate(1.1);
-  opacity: 1;
   pointer-events: none;
 }
 
-/* Conteneur synchronisé pour la parallaxe GSAP avec le détourage avant-plan */
 .cinema-parallax-sync {
   position: absolute;
   inset: 0;
@@ -234,26 +246,25 @@
   will-change: transform;
 }
 
-/* L'image ORIGINALE HD conserve son ratio exact (height: 100%, width: auto, centrée) :
-   - En format carte (156x266) : remplit 100% de la carte net bord à bord
-   - En plein écran (100vw x 100vh) : 100% de la robe visible en netteté native (1500px),
-     avec fondu latéral soyeux dans l'ambiance studio assortie (aucune bordure sombre) */
+/* min-width: min(100%, 240px) assure un remplissage 100% bord à bord dans les cartes élargies,
+   tout en affichant la photo complète en hauteur 100vh sans aucun recadrage en plein écran */
 .cinema-slide-portrait {
   position: absolute;
   left: 50%;
   top: 0;
   height: 100%;
   width: auto;
+  min-width: min(100%, 240px);
   max-width: none;
   transform: translateX(-50%);
   display: block;
   object-fit: cover;
-  image-rendering: auto;
+  object-position: center 14%;
 }
 
+.cinema-slide-portrait.is-feathered,
 .cinema-slide-item[data-slot="0"] .cinema-slide-portrait,
-.cinema-slide-item[data-slot="1"] .cinema-slide-portrait,
-.cinema-hero-stage.is-transitioning.dir-prev .cinema-slide-item[data-slot="2"] .cinema-slide-portrait {
+.cinema-hero-stage.is-transitioning.dir-prev .cinema-slide-item[data-slot="1"] .cinema-slide-portrait {
   -webkit-mask-image: linear-gradient(
     90deg,
     transparent 0%,
@@ -280,32 +291,31 @@
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 2rem 0.8rem 0.72rem;
+  padding: 2rem 0.85rem 0.78rem;
   display: flex;
   flex-direction: column;
-  gap: 0.12rem;
+  gap: 0.14rem;
   background: linear-gradient(180deg, transparent 0%, rgba(12, 10, 9, 0.82) 100%);
   opacity: 1;
-  transition: opacity 0.28s ease;
+  transition: opacity 0.25s ease;
   pointer-events: none;
 }
 
-.cinema-slide-item[data-slot="0"] .cinema-card-caption,
-.cinema-slide-item[data-slot="1"] .cinema-card-caption {
+.cinema-slide-item[data-slot="0"] .cinema-card-caption {
   opacity: 0;
 }
 
 .cinema-card-num {
   font-family: 'Poppins', sans-serif;
-  font-size: 0.58rem;
+  font-size: 0.6rem;
   font-weight: 600;
   letter-spacing: 0.14em;
-  color: rgba(216, 200, 184, 0.88);
+  color: rgba(216, 200, 184, 0.9);
 }
 
 .cinema-card-keyword {
   font-family: 'Poppins', sans-serif;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -339,7 +349,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: calc(var(--home-nav-height, 4.5rem) + clamp(2.6rem, 7vh, 5.5rem));
+  padding-top: calc(var(--home-nav-height, 4.5rem) + clamp(2.4rem, 6.5vh, 5.2rem));
   padding-inline: 2.5%;
   pointer-events: none;
   overflow: hidden;
@@ -402,7 +412,7 @@
   left: 0;
   right: 0;
   bottom: 0;
-  height: 40%;
+  height: 38%;
   z-index: 8;
   pointer-events: none;
   background: linear-gradient(
@@ -709,7 +719,6 @@
   pointer-events: auto;
 }
 
-/* Pilule de navigation Prev / Compteur / Barre progression / Next */
 .cinema-nav-pill {
   display: inline-flex;
   align-items: center;
@@ -784,7 +793,7 @@
   will-change: transform;
 }
 
-/* Gros Bouton CTA à droite (pilule haute couture + pastille flèche circulaire) */
+/* Gros Bouton CTA à droite */
 .cinema-cta-group {
   display: inline-flex;
   align-items: center;
@@ -844,25 +853,27 @@
 /* ==========================================================================
    RESPONSIVE TABLETTE & MOBILE
    ========================================================================== */
-@media (max-width: 1280px) {
+@media (max-width: 1360px) {
+  .cinema-slide-item {
+    --card-w: clamp(164px, 13vw, 186px);
+    --card-h: clamp(232px, 18.2vw, 266px);
+    --card-step: calc(var(--card-w) + 14px);
+    --card-start: 54.5%;
+  }
+}
+
+@media (max-width: 1260px) {
   .cinema-hero-motto {
     display: none;
-  }
-
-  .cinema-slide-item {
-    --card-w: 142px;
-    --card-h: 242px;
-    --card-gap: 158px;
-    --card-start: 69%;
   }
 }
 
 @media (max-width: 1120px) {
   .cinema-slide-item {
-    --card-w: 128px;
-    --card-h: 218px;
-    --card-gap: 142px;
-    --card-start: 71%;
+    --card-w: 146px;
+    --card-h: 212px;
+    --card-step: 160px;
+    --card-start: 55%;
   }
 
   .cinema-hero-giant-word {
@@ -899,23 +910,23 @@
   }
 
   .cinema-slide-item {
-    --card-w: 96px;
-    --card-h: 156px;
-    --card-gap: 108px;
-    --card-start: 66%;
+    --card-w: 104px;
+    --card-h: 158px;
+    --card-step: 114px;
+    --card-start: 54%;
     top: 57%;
     border-radius: 15px;
   }
 
-  /* Sur mobile portrait, la photo originale remplit 100% bord à bord sans fondu latéral */
-  .cinema-slide-item[data-slot="0"] .cinema-slide-portrait,
-  .cinema-slide-item[data-slot="1"] .cinema-slide-portrait {
+  /* Sur mobile portrait, la photo remplit 100% bord à bord sans fondu latéral */
+  .cinema-slide-portrait.is-feathered,
+  .cinema-slide-item[data-slot="0"] .cinema-slide-portrait {
     -webkit-mask-image: none;
     mask-image: none;
   }
 
   .cinema-card-caption {
-    padding: 1.2rem 0.48rem 0.45rem;
+    padding: 1.2rem 0.5rem 0.48rem;
   }
 
   .cinema-card-num {

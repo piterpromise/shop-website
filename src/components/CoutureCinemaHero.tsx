@@ -16,6 +16,8 @@ export interface CoutureHeroSlide {
   name: string
   keyword: string
   image: string
+  heroImage: string
+  ambientImage: string
   cutoutImage: string
   wordColor?: string
   wordShadow?: string
@@ -37,7 +39,8 @@ interface CoutureCinemaHeroProps {
 type SlideDirection = "init" | "next" | "prev"
 
 const AUTOPLAY_DURATION = 7.5
-const TRANSITION_MS = 820
+const TRANSITION_MS = 740
+const CURSOR_IDLE_RESUME_MS = 450
 
 export default function CoutureCinemaHero({
   slides,
@@ -58,18 +61,18 @@ export default function CoutureCinemaHero({
   const storyWrapRef = useRef<HTMLDivElement>(null)
   const storyPopoverRef = useRef<HTMLDivElement>(null)
 
-  // Synchronisation parallax entre la photo active (slot 1) et son détourage avant-plan
+  // Synchronisation parallax entre la photo active (slot 0) et son détourage avant-plan
   const portraitSyncRefs = useRef<(HTMLDivElement | null)[]>([])
-  const scrollProgressRef = useRef<number>(0)
 
   const [direction, setDirection] = useState<SlideDirection>("init")
+  const [cushionIndex, setCushionIndex] = useState<number>(activeIndex)
   const [wrappingIndices, setWrappingIndices] = useState<number[]>([])
   const [isStoryOpen, setIsStoryOpen] = useState<boolean>(false)
   const [isTransitioning, setIsTransitioning] = useState<boolean>(false)
   const [isWordHidden, setIsWordHidden] = useState<boolean>(false)
 
   const isTransitioningRef = useRef<boolean>(false)
-  const isHoveredRef = useRef<boolean>(false)
+  const isCursorMovingRef = useRef<boolean>(false)
   const isStoryOpenRef = useRef<boolean>(false)
   const activeIndexRef = useRef<number>(activeIndex)
   const splitInstanceRef = useRef<SplitText | null>(null)
@@ -77,14 +80,15 @@ export default function CoutureCinemaHero({
   const revealTlRef = useRef<gsap.core.Timeline | null>(null)
   const transitionTimerRef = useRef<number | null>(null)
   const revealDelayTimerRef = useRef<number | null>(null)
+  const cursorIdleTimerRef = useRef<number | null>(null)
 
   activeIndexRef.current = activeIndex
   isStoryOpenRef.current = isStoryOpen
 
-  // Préchargement complet des 5 originaux HD + 5 détourages alpha pour 0 latence
+  // Préchargement léger des 5 photos optimisées HD + fonds pré-floutés + détourages alpha
   useEffect(() => {
     slides.forEach((slide) => {
-      ;[slide.image, slide.cutoutImage].forEach((src) => {
+      ;[slide.heroImage, slide.ambientImage, slide.cutoutImage].forEach((src) => {
         const img = new Image()
         img.src = src
         img.decode?.().catch(() => {})
@@ -104,7 +108,7 @@ export default function CoutureCinemaHero({
       opacity: 0,
       y: 12,
       scale: 0.95,
-      duration: 0.28,
+      duration: 0.26,
       ease: "power2.in",
       force3D: true,
       onComplete: () => {
@@ -128,7 +132,7 @@ export default function CoutureCinemaHero({
         opacity: 1,
         y: 0,
         scale: 1,
-        duration: 0.44,
+        duration: 0.42,
         ease: "coutureSilk",
         force3D: true,
       }
@@ -142,8 +146,8 @@ export default function CoutureCinemaHero({
         {
           opacity: 1,
           y: 0,
-          duration: 0.36,
-          stagger: 0.055,
+          duration: 0.34,
+          stagger: 0.05,
           delay: 0.06,
           ease: "power3.out",
           force3D: true,
@@ -200,7 +204,7 @@ export default function CoutureCinemaHero({
         }
       },
     })
-    if (isHoveredRef.current || isStoryOpenRef.current) {
+    if (isStoryOpenRef.current || isCursorMovingRef.current) {
       tween.pause()
     }
     autoplayTweenRef.current = tween
@@ -231,13 +235,13 @@ export default function CoutureCinemaHero({
     const tl = gsap.timeline({ defaults: { force3D: true } })
     revealTlRef.current = tl
 
-    // Le détourage avant-plan se synchronise instantanément (0 saut visuel, pixels 100% identiques)
+    // Le détourage avant-plan se synchronise sans saut visuel
     if (fgLayer) {
       tl.to(
         fgLayer,
         {
           opacity: 1,
-          duration: isInitialReload ? 0.5 : 0.24,
+          duration: isInitialReload ? 0.45 : 0.22,
           ease: "power2.out",
         },
         0
@@ -248,21 +252,21 @@ export default function CoutureCinemaHero({
     tl.fromTo(
       split.chars,
       {
-        yPercent: 112,
+        yPercent: 110,
         opacity: 0,
-        rotateX: -26,
-        scale: 0.92,
+        rotateX: -24,
+        scale: 0.93,
       },
       {
         yPercent: 0,
         opacity: 1,
         rotateX: 0,
         scale: 1,
-        duration: isInitialReload ? 1.08 : 0.88,
-        stagger: { each: 0.04, from: "center" },
+        duration: isInitialReload ? 1.02 : 0.84,
+        stagger: { each: 0.038, from: "center" },
         ease: "coutureSilk",
       },
-      isInitialReload ? 0.14 : 0.04
+      isInitialReload ? 0.12 : 0.04
     )
 
     // 2. Étiquettes supérieures
@@ -273,11 +277,11 @@ export default function CoutureCinemaHero({
         {
           opacity: 1,
           y: 0,
-          duration: 0.62,
-          stagger: 0.07,
+          duration: 0.58,
+          stagger: 0.06,
           ease: "power3.out",
         },
-        isInitialReload ? 0.32 : 0.16
+        isInitialReload ? 0.28 : 0.14
       )
     }
 
@@ -285,15 +289,15 @@ export default function CoutureCinemaHero({
     if (metricItems.length) {
       tl.fromTo(
         metricItems,
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 15 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.64,
-          stagger: 0.065,
+          duration: 0.6,
+          stagger: 0.06,
           ease: "power3.out",
         },
-        isInitialReload ? 0.44 : 0.26
+        isInitialReload ? 0.4 : 0.22
       )
     }
 
@@ -301,15 +305,15 @@ export default function CoutureCinemaHero({
     if (leftActionItems.length) {
       tl.fromTo(
         leftActionItems,
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 15 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.64,
-          stagger: 0.075,
+          duration: 0.6,
+          stagger: 0.07,
           ease: "power3.out",
         },
-        isInitialReload ? 0.56 : 0.36
+        isInitialReload ? 0.5 : 0.32
       )
     }
 
@@ -317,21 +321,23 @@ export default function CoutureCinemaHero({
     if (rightControls.length) {
       tl.fromTo(
         rightControls,
-        { opacity: 0, y: 16, scale: 0.96 },
+        { opacity: 0, y: 15, scale: 0.96 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.68,
-          stagger: 0.07,
+          duration: 0.62,
+          stagger: 0.065,
           ease: "coutureSilk",
         },
-        isInitialReload ? 0.64 : 0.44
+        isInitialReload ? 0.58 : 0.4
       )
     }
   }, [])
 
-  // Transition fluide bidirectionnelle (NEXT = agrandissement depuis la carte droite -> plein écran, PREV = rétrécissement du plein écran -> carte droite)
+  // Transition fluide bidirectionnelle :
+  // - NEXT : Carte 1 s'agrandit en plein écran, Cartes 2/3/4 se poussent dynamiquement vers la gauche
+  // - PREV : L'image plein écran rétrécit en Carte 1, Cartes 1/2/3 se poussent dynamiquement vers la droite
   const stepSlide = useCallback(
     (dir: "next" | "prev") => {
       if (isTransitioningRef.current) return
@@ -350,14 +356,14 @@ export default function CoutureCinemaHero({
         closeStory()
       }
 
-      // Sortie douce du mot-clé, du détourage avant-plan et du HUD avant l'expansion / rétrécissement
+      // Sortie douce du mot-clé, du détourage avant-plan et du HUD
       const outgoingChars = splitInstanceRef.current?.chars || []
       if (outgoingChars.length) {
         gsap.to(outgoingChars, {
-          yPercent: dir === "next" ? -64 : 64,
+          yPercent: dir === "next" ? -60 : 60,
           opacity: 0,
-          duration: 0.28,
-          stagger: { each: 0.014, from: "center" },
+          duration: 0.24,
+          stagger: { each: 0.012, from: "center" },
           ease: "power2.in",
           force3D: true,
         })
@@ -366,7 +372,7 @@ export default function CoutureCinemaHero({
       if (fgLayerRef.current) {
         gsap.to(fgLayerRef.current, {
           opacity: 0,
-          duration: 0.16,
+          duration: 0.14,
           ease: "power1.in",
           force3D: true,
         })
@@ -379,26 +385,28 @@ export default function CoutureCinemaHero({
         if (hudNodes.length) {
           gsap.to(hudNodes, {
             opacity: 0,
-            y: 10,
-            duration: 0.22,
+            y: 8,
+            duration: 0.2,
             ease: "power2.in",
             force3D: true,
           })
         }
       }
 
-      // Identifier l'unique slide qui boucle hors champ (0 -> 4 sur next, 4 -> 0 sur prev) afin d'éviter tout traversé d'écran
-      const wrapIdx =
-        dir === "next"
-          ? (cur - 1 + total) % total // ancien slot 0 -> nouveau slot 4
-          : (cur + 3) % total // ancien slot 4 -> nouveau slot 0
+      // Coussin arrière fixe :
+      // - Sur NEXT : garde l'ancienne slide active (cur) en plein écran sous la carte qui s'agrandit
+      // - Sur PREV : place immédiatement la nouvelle slide (targetIdx) en plein écran sous l'image qui rétrécit
+      setCushionIndex(dir === "next" ? cur : targetIdx)
+
+      // Unique slide qui boucle entre le plein écran (slot 0) et la 4e carte masquée (slot 4) sans traverser l'écran
+      const wrapIdx = dir === "next" ? cur : targetIdx
 
       setDirection(dir)
       setWrappingIndices([wrapIdx])
       setIsWordHidden(true)
       onChangeIndex(targetIdx)
 
-      // Réinitialiser les décalages parallax sur toutes les slides (pour que les cartes restent parfaitement alignées)
+      // Réinitialiser les décalages parallax sur toutes les slides
       portraitSyncRefs.current.forEach((node) => {
         if (node) gsap.set(node, { x: 0, y: 0, yPercent: 0, scale: 1 })
       })
@@ -409,38 +417,37 @@ export default function CoutureCinemaHero({
         gsap.set(wordLayerRef.current, { x: 0, y: 0 })
       }
 
-      // Révélation progressive des nouveaux éléments dès que la carte a presque terminé son agrandissement / rétrécissement
+      // Révélation progressive des nouveaux éléments dès l'arrivée de l'image
       revealDelayTimerRef.current = window.setTimeout(() => {
         setIsWordHidden(false)
         requestAnimationFrame(() => {
           playSlideElementsReveal(false)
         })
-      }, 610)
+      }, 540)
 
       transitionTimerRef.current = window.setTimeout(() => {
         setWrappingIndices([])
+        setCushionIndex(targetIdx)
         isTransitioningRef.current = false
         setIsTransitioning(false)
         startAutoplayProgress(() => stepSlide("next"))
-      }, TRANSITION_MS + 40)
+      }, TRANSITION_MS + 35)
     },
     [total, closeStory, onChangeIndex, playSlideElementsReveal, startAutoplayProgress]
   )
 
-  // Clic direct sur une carte aperçu (Carte 1 -> step next immédiat ; Carte 2 -> 2 pas fluides)
+  // Clic direct sur l'une des 3 cartes visibles à droite
   const handlePreviewCardClick = useCallback(
     (slot: number) => {
       if (isTransitioningRef.current) return
-      if (slot === 2) {
-        stepSlide("next")
-      } else if (slot === 3) {
+      if (slot >= 1 && slot <= 3) {
         stepSlide("next")
       }
     },
     [stepSlide]
   )
 
-  // Initialisation StrictMode-safe au chargement / reload (chaque effet nettoie uniquement ses propres tweens)
+  // Initialisation StrictMode-safe au chargement / reload
   useLayoutEffect(() => {
     playSlideElementsReveal(true)
     startAutoplayProgress(() => stepSlide("next"))
@@ -452,15 +459,16 @@ export default function CoutureCinemaHero({
       splitInstanceRef.current = null
       if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current)
       if (revealDelayTimerRef.current) window.clearTimeout(revealDelayTimerRef.current)
+      if (cursorIdleTimerRef.current) window.clearTimeout(cursorIdleTimerRef.current)
     }
   }, [playSlideElementsReveal, startAutoplayProgress, stepSlide])
 
-  // Pause/reprise de l'autoplay quand le panneau "En savoir plus" est ouvert
+  // Pause/reprise de l'autoplay quand le panneau "En savoir plus" est ouvert/fermé
   useEffect(() => {
     if (!autoplayTweenRef.current) return
-    if (isStoryOpen || isHoveredRef.current) {
+    if (isStoryOpen) {
       autoplayTweenRef.current.pause()
-    } else if (!isTransitioningRef.current) {
+    } else if (!isTransitioningRef.current && !isCursorMovingRef.current) {
       autoplayTweenRef.current.resume()
     }
   }, [isStoryOpen])
@@ -493,7 +501,6 @@ export default function CoutureCinemaHero({
             ease: "none",
             onUpdate: () => {
               const p = proxy.p
-              scrollProgressRef.current = p
               const activeNode = portraitSyncRefs.current[activeIndexRef.current]
               const yP = p * 4.5
               const sc = 1 + p * 0.03
@@ -518,22 +525,44 @@ export default function CoutureCinemaHero({
     }
   }, [])
 
-  // Micro-parallaxe 3D ultra-sobre au mouvement de la souris (desktop, gsap.quickTo 60fps)
+  // Pause fluide de la barre UNIQUEMENT pendant que le curseur bouge -> reprise automatique dès l'arrêt du curseur
+  // + Micro-parallaxe 3D sobre au curseur (desktop)
   useEffect(() => {
     const stage = stageRef.current
     const wordLayer = wordLayerRef.current
     const fgLayer = fgLayerRef.current
     if (!stage || !wordLayer || !fgLayer) return
-    if (window.matchMedia("(pointer: coarse)").matches) return
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-    const fgX = gsap.quickTo(fgLayer, "x", { duration: 0.85, ease: "power3.out" })
-    const fgY = gsap.quickTo(fgLayer, "y", { duration: 0.85, ease: "power3.out" })
-    const wordX = gsap.quickTo(wordLayer, "x", { duration: 1.0, ease: "power3.out" })
-    const wordY = gsap.quickTo(wordLayer, "y", { duration: 1.0, ease: "power3.out" })
+    const isCoarse = window.matchMedia("(pointer: coarse)").matches
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    const fgX = !isCoarse && !reducedMotion ? gsap.quickTo(fgLayer, "x", { duration: 0.75, ease: "power3.out" }) : null
+    const fgY = !isCoarse && !reducedMotion ? gsap.quickTo(fgLayer, "y", { duration: 0.75, ease: "power3.out" }) : null
+    const wordX = !isCoarse && !reducedMotion ? gsap.quickTo(wordLayer, "x", { duration: 0.9, ease: "power3.out" }) : null
+    const wordY = !isCoarse && !reducedMotion ? gsap.quickTo(wordLayer, "y", { duration: 0.9, ease: "power3.out" }) : null
+
+    const resumeAfterIdle = () => {
+      isCursorMovingRef.current = false
+      if (!isTransitioningRef.current && !isStoryOpenRef.current) {
+        autoplayTweenRef.current?.resume()
+      }
+    }
 
     const onMove = (e: PointerEvent) => {
-      if (isTransitioningRef.current) return
+      // 1. Pause temporaire pendant le mouvement du curseur, puis reprise automatique dès qu'il s'arrête
+      if (e.pointerType === "mouse") {
+        if (!isCursorMovingRef.current) {
+          isCursorMovingRef.current = true
+          autoplayTweenRef.current?.pause()
+        }
+        if (cursorIdleTimerRef.current) {
+          window.clearTimeout(cursorIdleTimerRef.current)
+        }
+        cursorIdleTimerRef.current = window.setTimeout(resumeAfterIdle, CURSOR_IDLE_RESUME_MS)
+      }
+
+      // 2. Micro-parallaxe 3D fluide sur desktop
+      if (isTransitioningRef.current || !fgX || !fgY || !wordX || !wordY) return
       const rect = stage.getBoundingClientRect()
       const nx = (e.clientX - rect.left) / rect.width - 0.5
       const ny = (e.clientY - rect.top) / rect.height - 0.5
@@ -548,32 +577,40 @@ export default function CoutureCinemaHero({
         gsap.to(activeSync, {
           x: tx,
           y: ty,
-          duration: 0.85,
+          duration: 0.75,
           ease: "power3.out",
           overwrite: "auto",
           force3D: true,
         })
       }
-      wordX(nx * 20)
-      wordY(ny * 12)
+      wordX(nx * 18)
+      wordY(ny * 11)
     }
 
     const onLeave = () => {
-      fgX(0)
-      fgY(0)
-      const activeSync = portraitSyncRefs.current[activeIndexRef.current]
-      if (activeSync) {
-        gsap.to(activeSync, {
-          x: 0,
-          y: 0,
-          duration: 0.85,
-          ease: "power3.out",
-          overwrite: "auto",
-          force3D: true,
-        })
+      if (cursorIdleTimerRef.current) {
+        window.clearTimeout(cursorIdleTimerRef.current)
+        cursorIdleTimerRef.current = null
       }
-      wordX(0)
-      wordY(0)
+      resumeAfterIdle()
+
+      if (fgX && fgY && wordX && wordY) {
+        fgX(0)
+        fgY(0)
+        const activeSync = portraitSyncRefs.current[activeIndexRef.current]
+        if (activeSync) {
+          gsap.to(activeSync, {
+            x: 0,
+            y: 0,
+            duration: 0.75,
+            ease: "power3.out",
+            overwrite: "auto",
+            force3D: true,
+          })
+        }
+        wordX(0)
+        wordY(0)
+      }
     }
 
     stage.addEventListener("pointermove", onMove, { passive: true })
@@ -581,21 +618,13 @@ export default function CoutureCinemaHero({
     return () => {
       stage.removeEventListener("pointermove", onMove)
       stage.removeEventListener("pointerleave", onLeave)
+      if (cursorIdleTimerRef.current) {
+        window.clearTimeout(cursorIdleTimerRef.current)
+      }
     }
   }, [])
 
-  const handleMouseEnterStage = () => {
-    isHoveredRef.current = true
-    autoplayTweenRef.current?.pause()
-  }
-
-  const handleMouseLeaveStage = () => {
-    isHoveredRef.current = false
-    if (!isTransitioningRef.current && !isStoryOpenRef.current) {
-      autoplayTweenRef.current?.resume()
-    }
-  }
-
+  const cushionSlide = slides[cushionIndex] || activeSlide
   const formattedCurrent = String(activeIndex + 1).padStart(2, "0")
   const formattedTotal = String(total).padStart(2, "0")
 
@@ -616,15 +645,31 @@ export default function CoutureCinemaHero({
       <div
         ref={stageRef}
         className={`cinema-hero-stage dir-${direction} ${isTransitioning ? "is-transitioning" : ""}`}
-        onMouseEnter={handleMouseEnterStage}
-        onMouseLeave={handleMouseLeaveStage}
       >
-        {/* CARROUSEL EXPANSIBLE BIDIRECTIONNEL (NEXT = AGRANDISSEMENT, PREV = RÉTRÉCISSEMENT) — PHOTOS ORIGINALES HD */}
+        {/* COUSSIN ARRIÈRE PLEIN ÉCRAN (permet d'afficher les 4 cartes restantes à droite : 3 visibles + 1 masquée) */}
+        <div className="cinema-bg-cushion" aria-hidden="true">
+          <img
+            src={cushionSlide.ambientImage}
+            alt=""
+            className="cinema-slide-backdrop"
+            loading="eager"
+            decoding="async"
+          />
+          <img
+            src={cushionSlide.heroImage}
+            alt=""
+            className="cinema-slide-portrait is-feathered"
+            loading="eager"
+            decoding="async"
+          />
+        </div>
+
+        {/* CARROUSEL EXPANSIBLE BIDIRECTIONNEL (Slot 0 = Plein écran | Slots 1,2,3 = 3 cartes visibles | Slot 4 = 4e carte masquée) */}
         <ul className="cinema-slider" aria-label="Créations Haute Couture">
           {slides.map((slide, idx) => {
-            const slot = (idx - activeIndex + 1 + total) % total
+            const slot = (idx - activeIndex + total) % total
             const isWrapping = wrappingIndices.includes(idx)
-            const isPreviewCard = slot === 2 || slot === 3
+            const isPreviewCard = slot >= 1 && slot <= 3
 
             return (
               <li
@@ -650,9 +695,9 @@ export default function CoutureCinemaHero({
                     : undefined
                 }
               >
-                {/* Fond ambiant plein cadre assorti à la tenue (révélé en douceur sur les côtés widescreen) */}
+                {/* Fond ambiant pré-flouté ultra-léger (0.4 Ko, 0 calcul blur GPU temps réel !) */}
                 <img
-                  src={slide.image}
+                  src={slide.ambientImage}
                   alt=""
                   aria-hidden="true"
                   className="cinema-slide-backdrop"
@@ -660,7 +705,7 @@ export default function CoutureCinemaHero({
                   decoding="async"
                 />
 
-                {/* Photographie ORIGINALE NON MODIFIÉE en clarté native 100% HD */}
+                {/* Photographie ORIGINALE HD allégée (netteté native préservée, 60fps fluides) */}
                 <div
                   ref={(el) => {
                     portraitSyncRefs.current[idx] = el
@@ -668,7 +713,7 @@ export default function CoutureCinemaHero({
                   className="cinema-parallax-sync"
                 >
                   <img
-                    src={slide.image}
+                    src={slide.heroImage}
                     alt={slide.name}
                     className="cinema-slide-portrait"
                     loading="eager"
@@ -676,7 +721,7 @@ export default function CoutureCinemaHero({
                   />
                 </div>
 
-                {/* Légende discrète visible uniquement lorsque la slide est en format carte aperçu */}
+                {/* Légende discrète visible uniquement sur les cartes aperçu */}
                 <div className="cinema-card-caption" aria-hidden="true">
                   <span className="cinema-card-num">
                     {String(idx + 1).padStart(2, "0")}
@@ -710,7 +755,7 @@ export default function CoutureCinemaHero({
           </h1>
         </div>
 
-        {/* Plan 3 : Détourage alpha HD issu de la photo originale exacte — occlusion 3D devant le mot-clé */}
+        {/* Plan 3 : Détourage alpha HD léger aligné au pixel — occlusion 3D devant le mot-clé */}
         <div ref={fgLayerRef} className="cinema-hero-fg-layer" aria-hidden="true">
           <img
             src={activeSlide.cutoutImage}
