@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useDeferredValue, useEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import "../carousel.css"
@@ -11,6 +11,7 @@ import GsapCoutureCard from "@/components/GsapCoutureCard"
 import CoutureTransitionVeil from "@/components/CoutureTransitionVeil"
 import CoutureCartOrderModal from "@/components/CoutureCartOrderModal"
 import CoutureServicesSection from "@/components/CoutureServicesSection"
+import CoutureCinemaHero, { type CoutureHeroSlide } from "@/components/CoutureCinemaHero"
 import { QuantityStepper } from "@/components/QuantityStepper"
 import {
   getSharedCart,
@@ -29,7 +30,6 @@ import {
   User,
   Bell,
   HeadphonesIcon,
-  TrendingUp,
   ChevronLeft,
   ChevronRight,
   Calendar,
@@ -1338,22 +1338,19 @@ const getMonthCalendarDays = (year: number, month: number): CalendarDayCell[] =>
   return cells
 }
 
-interface CarouselShoe {
-  name: string
+interface CarouselShoe extends CoutureHeroSlide {
   image: string
-  desc: string
   a: number
-  bg: string
-  accentLight: string
-  accentGlow: string
-  contrastText: string
-  paletteLabel: string
 }
 
 const CAROUSEL_SHOES: CarouselShoe[] = [
   {
     name: "Mariée Exquise",
+    keyword: "EXQUISE",
     image: "/couture/wedding4.webp",
+    wideImage: "/couture/hero-wide-0.webp",
+    cutoutImage: "/couture/hero-cutout-0.webp",
+    objectPosition: "center 20%",
     desc: "Dans la tradition chrétienne, une femme qui se marie est une femme qui a gardé sa virginité, a servi le Seigneur et sa communauté. En ce sens, elle porte en elle l’abondance spirituelle, toutes les qualités de la femme vertueuse. Elle est exquise parce qu’elle reflète la plus haute qualité de saveur sociale, spirituelle, et humaine.",
     a: -12,
     bg: "#29251c",
@@ -1364,7 +1361,11 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
   },
   {
     name: "Présence enivrante",
+    keyword: "PRÉSENCE",
     image: "/couture/party-dress3.webp",
+    wideImage: "/couture/hero-wide-1.webp",
+    cutoutImage: "/couture/hero-cutout-1.webp",
+    objectPosition: "center 18%",
     desc: "C’est la parure de cette femme qui arrive à un gala. Sa démarche, sa prestance font parler d’elle sans qu’elle n’ouvre la bouche. Les gens ne peuvent s’empêcher de la regarder, de la déchiffrer, de tenter de la comprendre, de l’admirer et de savoir d’où elle vient. Elle est difficile à catégoriser, difficile à cadrer, mais elle dégage le pouvoir, l’autorité, le succès, la discipline, toutes les valeurs positives. Elle est enivrante par ses accomplissements, par les affirmations qu’elle fait sans ouvrir la bouche : dans sa façon de s’asseoir, de tenir son verre, de regarder, de se mouvoir et de porter sa tenue.",
     a: -6,
     bg: "#74634f",
@@ -1375,7 +1376,11 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
   },
   {
     name: "Motif souverain",
+    keyword: "SOUVERAIN",
     image: "/couture/other-robes3.webp",
+    wideImage: "/couture/hero-wide-2.webp",
+    cutoutImage: "/couture/hero-cutout-2.webp",
+    objectPosition: "center 20%",
     desc: "Un modèle réalisé avec l’un de nos pagnes traditionnels ou culturels, qui représente la créativité d’un peuple et l’originalité d’une culture. Ce modèle montre la souveraineté d’une culture, celle du Cameroun. Il s’impose comme ayant la liberté et l’autorité d’exister sans avoir à demander l’autorisation de l’Occident, de l’Est ou de la modernité. C’est un motif souverain qui se moque des changements du temps, de la vitesse de la modernité et de la dégradation des richesses que Dieu nous a données en tant que peuple, en tant qu’humains, en tant que chrétiens.",
     a: 0,
     bg: "#3f2028",
@@ -1386,7 +1391,13 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
   },
   {
     name: "Éthérée",
-    image: "/couture/wedding6.webp",
+    keyword: "ÉTHÉRÉE",
+    image: "/couture/wedding1.webp",
+    wideImage: "/couture/hero-wide-3.webp",
+    cutoutImage: "/couture/hero-cutout-3.webp",
+    objectPosition: "center 24%",
+    wordColor: "rgba(38, 30, 22, 0.72)",
+    wordShadow: "0 10px 32px rgba(255, 249, 240, 0.28)",
     desc: "Un modèle en mousseline ou en organza, qui permet à la grande dame qui le porte de se mouvoir sans porter les fardeaux de sa journée, de son travail et de ses ambitions. La tenue lui donne l’autorisation de rire un peu plus follement, de se permettre des écarts, des plaisanteries, mesurés, bien sûr. Elle lui donne la liberté de mouvements de hanches plus prononcés, d’une démarche un peu plus osée, d’un esprit d’insouciance. Derrière cette robe se trouve une femme qui a traversé des mois, voire des années, très difficiles, et qui a simplement envie de laisser tomber le poids de la vie et de se plaire dans la beauté, la souplesse, la blancheur et les motifs élégants de cette robe.",
     a: 6,
     bg: "#111312",
@@ -1397,7 +1408,11 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
   },
   {
     name: "Silence noir",
+    keyword: "SILENCE",
     image: "/couture/party-dress4.webp",
+    wideImage: "/couture/hero-wide-4.webp",
+    cutoutImage: "/couture/hero-cutout-4.webp",
+    objectPosition: "center 10%",
     desc: "Une tenue noire, portée dans les situations graves. On a perdu un être cher. Il y a un drame national. Il y a une injustice qui nous outrage. Il y a un changement dans le cours de notre vie. On est à une étape où l’on pleure. On enterre certaines ambitions, certains désirs. On dit au revoir à des êtres chers. On est au seuil d’une époque, d’une étape, et on ne peut se permettre la légèreté d’esprit. On doit se recueillir, et on le fait dans un silence noir.",
     a: 12,
     bg: "#3f3d30",
@@ -2373,113 +2388,6 @@ export default function Home() {
   })
   const [k, setK] = useState(0)
   const deferredK = useDeferredValue(k)
-  const heroSlideRefs = useRef<(HTMLElement | null)[]>([])
-  const prevHeroKRef = useRef<number>(0)
-  const hasHeroCarouselInitRef = useRef<boolean>(false)
-  const heroFlipTlRef = useRef<gsap.core.Timeline | null>(null)
-
-  // Préchargement & décodage asynchrone des images du carrousel Hero pour 0 latence au changement
-  useEffect(() => {
-    CAROUSEL_SHOES.forEach((shoe) => {
-      const preloadImg = new Image()
-      preloadImg.src = shoe.image
-      preloadImg.decode?.().catch(() => {})
-    })
-  }, [])
-
-  // Carrousel Hero — Flip parabolique 100% GPU via GSAP (sans recalcul @property / subgrid)
-  useLayoutEffect(() => {
-    const total = CAROUSEL_SHOES.length
-    const articles = heroSlideRefs.current
-    if (!hasHeroCarouselInitRef.current) {
-      hasHeroCarouselInitRef.current = true
-      prevHeroKRef.current = k
-      articles.forEach((art, i) => {
-        if (!art) return
-        const img = art.querySelector("img")
-        const title = art.querySelector("h2")
-        const z = (total - 1 + i - k) % total
-        art.style.zIndex = String(z)
-        if (img) gsap.set(img, { xPercent: 0, rotation: CAROUSEL_SHOES[i].a, scale: 1, force3D: true })
-        if (title) gsap.set(title, { opacity: i === k ? 1 : 0, y: i === k ? 0 : 18, force3D: true })
-      })
-      return
-    }
-
-    const oldK = prevHeroKRef.current
-    if (oldK === k) return
-    prevHeroKRef.current = k
-
-    const isCompact = window.innerWidth <= 768
-    const arcX = isCompact ? -95 : window.innerWidth <= 1180 ? -112 : -128
-    const diffForward = (k - oldK + total) % total
-    const isForward = diffForward <= total / 2
-    const movingIdx = isForward ? oldK : k
-
-    const tl = gsap.timeline({ defaults: { overwrite: "auto", force3D: true } })
-    heroFlipTlRef.current?.kill()
-    heroFlipTlRef.current = tl
-
-    articles.forEach((art, i) => {
-      if (!art) return
-      const img = art.querySelector("img")
-      const title = art.querySelector("h2")
-      const targetZ = (total - 1 + i - k) % total
-
-      if (i !== movingIdx) {
-        art.style.zIndex = String(targetZ)
-        if (img) gsap.to(img, { xPercent: 0, rotation: CAROUSEL_SHOES[i].a, scale: 1, duration: 0.4, ease: "power2.out", force3D: true, overwrite: "auto" })
-      }
-
-      if (title) {
-        if (i === k) {
-          gsap.fromTo(
-            title,
-            { opacity: 0, y: 18 },
-            { opacity: 1, y: 0, duration: 0.45, delay: 0.22, ease: "power3.out", force3D: true, overwrite: "auto" }
-          )
-        } else if (i === oldK) {
-          gsap.to(title, { opacity: 0, y: 14, duration: 0.24, ease: "power2.in", force3D: true, overwrite: "auto" })
-        } else {
-          gsap.set(title, { opacity: 0, y: 18 })
-        }
-      }
-    })
-
-    const movingArt = articles[movingIdx]
-    const movingImg = movingArt?.querySelector("img")
-    if (movingArt && movingImg) {
-      const restAngle = CAROUSEL_SHOES[movingIdx].a
-      const targetZ = (total - 1 + movingIdx - k) % total
-      tl.to(
-        movingImg,
-        {
-          xPercent: arcX,
-          rotation: 0,
-          scale: 0.96,
-          duration: 0.36,
-          ease: "power2.out",
-          force3D: true,
-        },
-        0
-      )
-        .call(() => {
-          movingArt.style.zIndex = String(targetZ)
-        })
-        .to(movingImg, {
-          xPercent: 0,
-          rotation: restAngle,
-          scale: 1,
-          duration: 0.44,
-          ease: "power3.out",
-          force3D: true,
-        })
-    }
-
-    return () => {
-      tl.kill()
-    }
-  }, [k])
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     try {
       const saved = window.localStorage.getItem("atelier-theme")
@@ -2659,15 +2567,23 @@ export default function Home() {
   const eventsScrollRef = useRef<HTMLDivElement>(null)
   const [activeStudioId, setActiveStudioId] = useState<number>(1)
   const [isNavScrolled, setIsNavScrolled] = useState<boolean>(false)
+  const [isPastHero, setIsPastHero] = useState<boolean>(false)
 
   useEffect(() => {
     const onScroll = () => {
-      const scrolled = window.scrollY > 24
+      const y = window.scrollY
+      const scrolled = y > 24
+      const pastHero = y > Math.max(window.innerHeight - 92, 420)
       setIsNavScrolled((prev) => (prev === scrolled ? prev : scrolled))
+      setIsPastHero((prev) => (prev === pastHero ? prev : pastHero))
     }
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
-    return () => window.removeEventListener("scroll", onScroll)
+    window.addEventListener("resize", onScroll, { passive: true })
+    return () => {
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onScroll)
+    }
   }, [])
 
   // Unified Segmented Toggle Gliders (Product Sizes, Index 06 Flagship Stages, Contact Subject)
@@ -2764,128 +2680,6 @@ export default function Home() {
     }
     setActiveHeaderMenu(target)
   }
-
-  const [isHeroStoryOpen, setIsHeroStoryOpen] = useState(false)
-  const heroStoryWrapRef = useRef<HTMLDivElement>(null)
-  const heroStoryPanelRef = useRef<HTMLDivElement>(null)
-  const heroStoryInnerRef = useRef<HTMLDivElement>(null)
-
-  const openHeroStoryWithGsap = () => {
-    const panel = heroStoryPanelRef.current
-    const inner = heroStoryInnerRef.current
-    setIsHeroStoryOpen(true)
-    if (!panel) return
-
-    gsap.killTweensOf([panel, inner].filter(Boolean))
-    gsap.set(panel, { display: "block", pointerEvents: "auto" })
-    gsap.fromTo(
-      panel,
-      { opacity: 0, y: -12, scale: 0.94 },
-      {
-        opacity: 1,
-        y: 0,
-        scale: 1,
-        duration: 0.38,
-        ease: "power3.out",
-      }
-    )
-
-    if (inner) {
-      const items = inner.querySelectorAll(".story-gsap-item")
-      gsap.fromTo(
-        items.length ? items : inner,
-        { opacity: 0, y: 10 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.32,
-          stagger: 0.05,
-          delay: 0.05,
-          ease: "power2.out",
-        }
-      )
-    }
-  }
-
-  const closeHeroStoryWithGsap = () => {
-    const panel = heroStoryPanelRef.current
-    const inner = heroStoryInnerRef.current
-    if (!panel) {
-      setIsHeroStoryOpen(false)
-      return
-    }
-
-    gsap.killTweensOf([panel, inner].filter(Boolean))
-    gsap.to(panel, {
-      opacity: 0,
-      y: -10,
-      scale: 0.95,
-      duration: 0.28,
-      ease: "power2.in",
-      onComplete: () => {
-        gsap.set(panel, { display: "none", pointerEvents: "none" })
-        setIsHeroStoryOpen(false)
-      },
-    })
-  }
-
-  const toggleHeroStory = () => {
-    if (isHeroStoryOpen) {
-      closeHeroStoryWithGsap()
-    } else {
-      openHeroStoryWithGsap()
-    }
-  }
-
-  // Fermeture au clic extérieur et touche Échap pour le popup de l'histoire (comme les avis témoignages)
-  useEffect(() => {
-    if (!isHeroStoryOpen) return
-
-    const handleOutsideOrEsc = (e: MouseEvent | TouchEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent) {
-        if (e.key === "Escape") {
-          closeHeroStoryWithGsap()
-        }
-        return
-      }
-      if (
-        heroStoryWrapRef.current &&
-        !heroStoryWrapRef.current.contains(e.target as Node)
-      ) {
-        closeHeroStoryWithGsap()
-      }
-    }
-
-    document.addEventListener("mousedown", handleOutsideOrEsc)
-    document.addEventListener("touchstart", handleOutsideOrEsc)
-    document.addEventListener("keydown", handleOutsideOrEsc)
-
-    return () => {
-      document.removeEventListener("mousedown", handleOutsideOrEsc)
-      document.removeEventListener("touchstart", handleOutsideOrEsc)
-      document.removeEventListener("keydown", handleOutsideOrEsc)
-    }
-  }, [isHeroStoryOpen])
-
-  // Transition GSAP fluide du texte de l'histoire lorsqu'on change de photo alors que le panneau est ouvert
-  useEffect(() => {
-    if (!isHeroStoryOpen) return
-    const inner = heroStoryInnerRef.current
-    if (!inner) return
-    const items = inner.querySelectorAll(".story-gsap-item")
-    gsap.killTweensOf(items.length ? items : inner)
-    gsap.fromTo(
-      items.length ? items : inner,
-      { opacity: 0, y: 8 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.34,
-        stagger: 0.05,
-        ease: "power2.out",
-      }
-    )
-  }, [k, isHeroStoryOpen])
 
   const isCatalogTransitioningRef = useRef(false)
   const catalogSeeMoreBtnRef = useRef<HTMLButtonElement>(null)
@@ -3424,7 +3218,6 @@ export default function Home() {
       const pageTop = pageEl.getBoundingClientRect().top + window.scrollY
 
       const targets: { selector: string; varName: string }[] = [
-        { selector: ".home-hero", varName: "--hero-offset-y" },
         { selector: ".testimonials-container", varName: "--testimonials-offset-y" },
         { selector: ".events-pinned-section", varName: "--events-offset-y" },
         { selector: ".site-footer", varName: "--footer-offset-y" },
@@ -3507,7 +3300,6 @@ export default function Home() {
   }
 
   const activeTestimonial = testimonials.find((t) => t.id === activeTestimonialId) || testimonials[0]
-  const n = CAROUSEL_SHOES.length
 
   // Fenêtre glissante automatique pour les avatars de témoignages mobiles (zéro image coupée, slide Next/Prev fluide)
   useEffect(() => {
@@ -4962,27 +4754,6 @@ export default function Home() {
       // BRANCHE DESKTOP PC (>= 769px) — Animations originales intactes, zéro collision mobile
       // =========================================================================
       mm.add("(min-width: 769px)", () => {
-        gsap.fromTo(
-          ".hero-element",
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.9,
-            stagger: 0.12,
-            ease: "power3.out",
-            force3D: true,
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: ".home-hero",
-              start: "top 95%",
-              end: "bottom 10%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
-            },
-          }
-        )
-
         const trendingHeader = document.querySelector(".home-section-header")
         if (trendingHeader) {
           gsap.fromTo(
@@ -5224,25 +4995,6 @@ export default function Home() {
       // BRANCHE RESPONSIVE MOBILE (<= 768px) — Couverture complète & isolée
       // =========================================================================
       mm.add("(max-width: 768px)", () => {
-        gsap.fromTo(
-          ".hero-element",
-          { y: 20, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.72,
-            stagger: 0.09,
-            ease: "power3.out",
-            clearProps: "transform",
-            scrollTrigger: {
-              trigger: ".home-hero",
-              start: "top 96%",
-              end: "bottom 8%",
-              toggleActions: "play reverse play reverse",
-            },
-          }
-        )
-
         const trendingHeader = document.querySelector(".home-section-header")
         if (trendingHeader) {
           gsap.fromTo(
@@ -5495,8 +5247,10 @@ export default function Home() {
         counterValue={1}
         totalCount={32}
       />
-      {/* Navbar (Fixed) */}
-      <nav className={`home-navbar ${isNavScrolled ? "is-scrolled" : ""}`}>
+      {/* Navbar (Fixed — Transparente au-dessus du Hero 100vh, puis verre dépoli au scroll) */}
+      <nav
+        className={`home-navbar ${isNavScrolled ? "is-scrolled" : ""} ${!isPastHero ? "over-cinema-hero" : ""}`}
+      >
         <div className="home-nav-content">
           <div className="home-logo">
             <div className="home-logo-icon">
@@ -5815,8 +5569,16 @@ export default function Home() {
         </div>
       </nav>
 
-      {/* Announcements Marquee */}
-      <div className="home-marquee">
+      {/* Hero Section 3D Cinématique — Plein Écran 100vh couvrant le header et toute la première page visible */}
+      <CoutureCinemaHero
+        slides={CAROUSEL_SHOES}
+        activeIndex={k}
+        onChangeIndex={setK}
+        onPrimaryCta={() => scrollToSection("catalogue-creations")}
+      />
+
+      {/* Announcements Marquee (juste sous le Hero 100vh) */}
+      <div className="home-marquee home-marquee-below-hero">
         <div className="marquee-inner">
           <span><FontAwesomeIcon icon={faFireFlameSimple} /> Prise de Mesures Privée Offerte sur Rendez-Vous en Salon</span>
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
@@ -5833,154 +5595,6 @@ export default function Home() {
       </div>
 
       <main className="home-main">
-        {/* Hero Section */}
-        <section
-          id="hero-accueil"
-          className="home-hero"
-          style={{
-            backgroundColor: CAROUSEL_SHOES[k].bg,
-            "--hero-accent-light": CAROUSEL_SHOES[k].accentLight,
-            "--hero-accent-glow": CAROUSEL_SHOES[k].accentGlow,
-            "--hero-contrast-text": CAROUSEL_SHOES[k].contrastText,
-          } as React.CSSProperties}
-        >
-          <div className="home-hero-left">
-            <span className="hero-element home-tag">
-              Atelier de couture à Yaoundé, Cameroun
-            </span>
-            <h1 className="hero-element home-hero-title">
-              Vos ambitions <br />{" "}
-              <span className="home-hero-title-light">encouturées</span>
-            </h1>
-            <p className="hero-element home-hero-desc">
-              Les principes de la haute couture au service de toutes les familles.
-            </p>
-            <button type="button" onClick={() => scrollToSection("catalogue-creations")} className="hero-element home-hero-btn">
-              Découvrir l'Atelier <TrendingUp size={20} className="animate-draw-arrow" />
-            </button>
-            <div className="hero-element home-hero-brands">
-              <span className="brand-logo" title="Soie de Lyon">
-                <ion-icon name="Sparkles-outline"></ion-icon>
-              </span>
-              <span className="brand-logo" title="Dentelle de Calais">
-                <ion-icon name="diamond-outline"></ion-icon>
-              </span>
-              <span className="brand-logo" title="Sur-Mesure">
-                <ion-icon name="cut-outline"></ion-icon>
-              </span>
-              <span className="brand-logo" title="Broderie Main">
-                <ion-icon name="rose-outline"></ion-icon>
-              </span>
-              <span className="brand-logo" title="Haute Couture">
-                <ion-icon name="ribbon-outline"></ion-icon>
-              </span>
-            </div>
-            <div className="hero-element home-scroll-indicator">
-              <span>Défiler</span>
-              <div className="home-scroll-line">
-                <div className="home-scroll-fill"></div>
-              </div>
-            </div>
-          </div>
-          <div className="home-hero-right hero-element">
-            <section
-              className="carousel-section"
-              aria-label="Sélection Haute Couture en vedette"
-            >
-              {CAROUSEL_SHOES.map((shoe: CarouselShoe, i: number) => (
-                <article
-                  key={shoe.name}
-                  ref={(el) => {
-                    heroSlideRefs.current[i] = el
-                  }}
-                  onClick={() => setK(i)}
-                  style={{ cursor: i !== k ? 'pointer' : 'default' }}
-                >
-                  <h2>{shoe.name}</h2>
-                  <img
-                    src={shoe.image}
-                    alt={shoe.name}
-                    loading="eager"
-                    decoding="async"
-                  />
-                </article>
-              ))}
-              <div className="carousel-dots-container">
-                <button
-                  className="carousel-arrow-btn"
-                  aria-label="Previous slide"
-                  onClick={() => setK((prev) => (prev - 1 + n) % n)}
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                {CAROUSEL_SHOES.map((_: CarouselShoe, i: number) => (
-                  <button
-                    key={i}
-                    aria-label={`Go to slide ${i + 1}`}
-                    className={`carousel-dot-btn ${i === k ? 'active' : ''}`}
-                    onClick={() => setK(i)}
-                  />
-                ))}
-                <button
-                  className="carousel-arrow-btn"
-                  aria-label="Next slide"
-                  onClick={() => setK((prev) => (prev + 1) % n)}
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-
-              {/* Bouton & Popup pour révéler l'histoire de la tenue sans étirer la hero section (style popover témoignages) */}
-              <div ref={heroStoryWrapRef} className="carousel-story-trigger-wrap">
-                <button
-                  type="button"
-                  className={`carousel-story-toggle-btn ${isHeroStoryOpen ? "active" : ""}`}
-                  onClick={toggleHeroStory}
-                  aria-expanded={isHeroStoryOpen}
-                >
-                  <Sparkles size={13} className="story-btn-sparkle" />
-                  <span>
-                    {isHeroStoryOpen
-                      ? "Masquer l'histoire de la tenue"
-                      : "Découvrir l'histoire de la tenue"}
-                  </span>
-                </button>
-
-                {/* Popup Flottant Absolu — Ne modifie JAMAIS la hauteur ni le flux de la hero section */}
-                <div
-                  ref={heroStoryPanelRef}
-                  className="carousel-story-popover-card"
-                  style={{ display: "none", opacity: 0 }}
-                  role="dialog"
-                  aria-label="Histoire de la création"
-                >
-                  {/* Flèche orientée vers le bouton (comme les avis témoignages) */}
-                  <div className="carousel-story-popover-arrow" aria-hidden="true" />
-
-                  <div ref={heroStoryInnerRef} className="carousel-story-popover-inner">
-                    <div className="carousel-story-header story-gsap-item">
-                      <span className="carousel-story-kicker">
-                        Histoire de la création · {CAROUSEL_SHOES[k].name}
-                      </span>
-                      <button
-                        type="button"
-                        className="carousel-story-close-btn"
-                        onClick={closeHeroStoryWithGsap}
-                        aria-label="Fermer l'histoire"
-                      >
-                        <X size={13} />
-                      </button>
-                    </div>
-                    <p className="carousel-story-body story-gsap-item">
-                      {CAROUSEL_SHOES[k].desc}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-        </section>
-
         {/* SECTION SERVICES DE LA MAISON (4 Services — Balayage transparent & Carte GSAP à débordements) */}
         <CoutureServicesSection
           onSelectService={(subject) => {
@@ -6024,7 +5638,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="flagship-header-desc">
-                  Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis aquarellé jusqu'à l'essayage final, chaque robe naît d'un dialogue intime entre vos envies et la main de l'artisane.
+                  Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis jusqu'à l'essayage final, chaque tenue est le résultat d'un dialogue fidèle entre vos envies et l'expertise de nos couturières.
                 </p>
                 <div
                   className="flagship-city-pills"
@@ -6099,7 +5713,7 @@ export default function Home() {
                         <div className="flagship-dossier-code-group">
                           <span className="flagship-dossier-index">{studio.index}</span>
                           <span className="flagship-dossier-divider">/</span>
-                          <span className="flagship-dossier-code">{studio.code} — ÉTAPE SUR-MESURE</span>
+                          <span className="flagship-dossier-code">{studio.code} — ESQUISSE</span>
                         </div>
                         <div className="flagship-dossier-telemetry">
                           <span className="flagship-telemetry-coords">{studio.coordinates}</span>
