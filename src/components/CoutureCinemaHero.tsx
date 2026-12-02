@@ -3,11 +3,10 @@ import gsap from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { SplitText } from "gsap/SplitText"
 import { CustomEase } from "gsap/CustomEase"
-import { Flip } from "gsap/Flip"
 import { ArrowUpRight, ChevronLeft, ChevronRight, Plus, X } from "lucide-react"
 import "./CoutureCinemaHero.css"
 
-gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase, Flip)
+gsap.registerPlugin(ScrollTrigger, SplitText, CustomEase)
 
 // Courbes haute couture personnalisées via GSAP CustomEase
 CustomEase.create("coutureSilk", "0.22, 1, 0.36, 1")
@@ -16,9 +15,8 @@ CustomEase.create("coutureExpand", "0.76, 0, 0.24, 1")
 export interface CoutureHeroSlide {
   name: string
   keyword: string
-  wideImage: string
+  image: string
   cutoutImage: string
-  objectPosition: string
   wordColor?: string
   wordShadow?: string
   desc: string
@@ -36,7 +34,10 @@ interface CoutureCinemaHeroProps {
   onPrimaryCta: () => void
 }
 
+type SlideDirection = "init" | "next" | "prev"
+
 const AUTOPLAY_DURATION = 7.5
+const TRANSITION_MS = 820
 
 export default function CoutureCinemaHero({
   slides,
@@ -45,49 +46,46 @@ export default function CoutureCinemaHero({
   onPrimaryCta,
 }: CoutureCinemaHeroProps) {
   const total = slides.length
-  const nextIndex = (activeIndex + 1) % total
-  const prevIndex = (activeIndex - 1 + total) % total
-
   const activeSlide = slides[activeIndex]
-  const nextSlide = slides[nextIndex]
 
   const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const sceneRef = useRef<HTMLDivElement>(null)
-  const bgLayerRef = useRef<HTMLDivElement>(null)
   const wordLayerRef = useRef<HTMLDivElement>(null)
   const giantWordRef = useRef<HTMLHeadingElement>(null)
   const fgLayerRef = useRef<HTMLDivElement>(null)
   const hudRef = useRef<HTMLDivElement>(null)
-  const nextThumbBtnRef = useRef<HTMLButtonElement>(null)
-  const nextCardRef = useRef<HTMLDivElement>(null)
   const progressFillRef = useRef<HTMLSpanElement>(null)
-
-  const flyerRef = useRef<HTMLDivElement>(null)
-  const flyerImgRef = useRef<HTMLImageElement>(null)
-
   const storyWrapRef = useRef<HTMLDivElement>(null)
   const storyPopoverRef = useRef<HTMLDivElement>(null)
 
-  const [flyerSlideIndex, setFlyerSlideIndex] = useState<number>(nextIndex)
+  // Synchronisation parallax entre la photo active (slot 1) et son détourage avant-plan
+  const portraitSyncRefs = useRef<(HTMLDivElement | null)[]>([])
+  const scrollProgressRef = useRef<number>(0)
+
+  const [direction, setDirection] = useState<SlideDirection>("init")
+  const [wrappingIndices, setWrappingIndices] = useState<number[]>([])
   const [isStoryOpen, setIsStoryOpen] = useState<boolean>(false)
+  const [isTransitioning, setIsTransitioning] = useState<boolean>(false)
+  const [isWordHidden, setIsWordHidden] = useState<boolean>(false)
+
   const isTransitioningRef = useRef<boolean>(false)
   const isHoveredRef = useRef<boolean>(false)
   const isStoryOpenRef = useRef<boolean>(false)
   const hasMountedRef = useRef<boolean>(false)
+  const activeIndexRef = useRef<number>(activeIndex)
   const splitInstanceRef = useRef<SplitText | null>(null)
   const autoplayTweenRef = useRef<gsap.core.Tween | null>(null)
   const revealTlRef = useRef<gsap.core.Timeline | null>(null)
-  const activeIndexRef = useRef<number>(activeIndex)
-  const pendingRevealRef = useRef<boolean>(false)
+  const transitionTimerRef = useRef<number | null>(null)
+  const revealDelayTimerRef = useRef<number | null>(null)
 
   activeIndexRef.current = activeIndex
   isStoryOpenRef.current = isStoryOpen
 
-  // Préchargement complet des 5 plans 16:9 + 5 détourages alpha WebP pour 0 latence
+  // Préchargement complet des 5 originaux HD + 5 détourages alpha pour 0 latence
   useEffect(() => {
     slides.forEach((slide) => {
-      ;[slide.wideImage, slide.cutoutImage].forEach((src) => {
+      ;[slide.image, slide.cutoutImage].forEach((src) => {
         const img = new Image()
         img.src = src
         img.decode?.().catch(() => {})
@@ -185,10 +183,35 @@ export default function CoutureCinemaHero({
     }
   }, [isStoryOpen, closeStory])
 
-  // Animation progressive des éléments de la slide active (mot-clé SplitText + HUD un à un)
+  // Démarrage / relance de la barre de progression auto-play GSAP
+  const startAutoplayProgress = useCallback((triggerAdvance: () => void) => {
+    const fill = progressFillRef.current
+    autoplayTweenRef.current?.kill()
+    if (!fill) return
+
+    gsap.set(fill, { scaleX: 0 })
+    const tween = gsap.to(fill, {
+      scaleX: 1,
+      duration: AUTOPLAY_DURATION,
+      ease: "none",
+      force3D: true,
+      onComplete: () => {
+        if (!isTransitioningRef.current && !isStoryOpenRef.current) {
+          triggerAdvance()
+        }
+      },
+    })
+    if (isHoveredRef.current || isStoryOpenRef.current) {
+      tween.pause()
+    }
+    autoplayTweenRef.current = tween
+  }, [])
+
+  // Révélation progressive GSAP des éléments de la slide active (détourage 3D + mot-clé SplitText + HUD un à un)
   const playSlideElementsReveal = useCallback((isInitialReload: boolean) => {
     const stage = stageRef.current
     const giantWord = giantWordRef.current
+    const fgLayer = fgLayerRef.current
     if (!stage || !giantWord) return
 
     revealTlRef.current?.kill()
@@ -204,38 +227,50 @@ export default function CoutureCinemaHero({
     const topItems = stage.querySelectorAll(".cinema-reveal-top")
     const metricItems = stage.querySelectorAll(".cinema-reveal-metric")
     const leftActionItems = stage.querySelectorAll(".cinema-reveal-left")
-    const rightCta = stage.querySelector(".cinema-reveal-cta")
-    const nextCard = nextCardRef.current
+    const rightControls = stage.querySelectorAll(".cinema-reveal-right")
+    const previewCards = stage.querySelectorAll(
+      '.cinema-slide-item[data-slot="2"], .cinema-slide-item[data-slot="3"]'
+    )
 
-    const tl = gsap.timeline({
-      defaults: { force3D: true },
-    })
+    const tl = gsap.timeline({ defaults: { force3D: true } })
     revealTlRef.current = tl
 
-    if (isInitialReload) {
-      // Orchestration complète du reload initial de la hero-section
-      if (bgLayerRef.current && fgLayerRef.current) {
-        tl.fromTo(
-          [bgLayerRef.current, fgLayerRef.current],
-          { scale: 1.09, opacity: 0.2 },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 1.25,
-            ease: "coutureSilk",
-          },
-          0
-        )
-      }
+    // Le détourage avant-plan se synchronise instantanément (0 saut visuel, pixels 100% identiques)
+    if (fgLayer) {
+      tl.to(
+        fgLayer,
+        {
+          opacity: 1,
+          duration: isInitialReload ? 0.5 : 0.24,
+          ease: "power2.out",
+        },
+        0
+      )
     }
 
-    // 1. Apparition du mot-clé monumental derrière le modèle (caractère par caractère depuis le centre)
+    if (isInitialReload && previewCards.length) {
+      tl.fromTo(
+        previewCards,
+        { opacity: 0, x: 46 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.9,
+          stagger: 0.1,
+          ease: "coutureSilk",
+          clearProps: "x,opacity",
+        },
+        0.35
+      )
+    }
+
+    // 1. Mot-clé monumental derrière le modèle (caractère par caractère depuis le centre)
     tl.fromTo(
       split.chars,
       {
-        yPercent: 118,
+        yPercent: 112,
         opacity: 0,
-        rotateX: -28,
+        rotateX: -26,
         scale: 0.92,
       },
       {
@@ -243,26 +278,26 @@ export default function CoutureCinemaHero({
         opacity: 1,
         rotateX: 0,
         scale: 1,
-        duration: isInitialReload ? 1.1 : 0.92,
-        stagger: { each: 0.042, from: "center" },
+        duration: isInitialReload ? 1.08 : 0.88,
+        stagger: { each: 0.04, from: "center" },
         ease: "coutureSilk",
       },
-      isInitialReload ? 0.16 : 0.04
+      isInitialReload ? 0.14 : 0.04
     )
 
-    // 2. Étiquettes supérieures discrètes
+    // 2. Étiquettes supérieures
     if (topItems.length) {
       tl.fromTo(
         topItems,
-        { opacity: 0, y: -14 },
+        { opacity: 0, y: -12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.65,
+          duration: 0.62,
           stagger: 0.07,
           ease: "power3.out",
         },
-        isInitialReload ? 0.34 : 0.18
+        isInitialReload ? 0.32 : 0.16
       )
     }
 
@@ -270,15 +305,15 @@ export default function CoutureCinemaHero({
     if (metricItems.length) {
       tl.fromTo(
         metricItems,
-        { opacity: 0, y: 18 },
+        { opacity: 0, y: 16 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.68,
-          stagger: 0.07,
+          duration: 0.64,
+          stagger: 0.065,
           ease: "power3.out",
         },
-        isInitialReload ? 0.44 : 0.28
+        isInitialReload ? 0.44 : 0.26
       )
     }
 
@@ -286,244 +321,155 @@ export default function CoutureCinemaHero({
     if (leftActionItems.length) {
       tl.fromTo(
         leftActionItems,
-        { opacity: 0, y: 18 },
+        { opacity: 0, y: 16 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.68,
-          stagger: 0.08,
+          duration: 0.64,
+          stagger: 0.075,
           ease: "power3.out",
         },
-        isInitialReload ? 0.56 : 0.38
+        isInitialReload ? 0.56 : 0.36
       )
     }
 
-    // 5. Gros bouton CTA à droite
-    if (rightCta) {
+    // 5. Contrôles de navigation + Gros CTA à droite
+    if (rightControls.length) {
       tl.fromTo(
-        rightCta,
-        { opacity: 0, y: 18, scale: 0.96 },
+        rightControls,
+        { opacity: 0, y: 16, scale: 0.96 },
         {
           opacity: 1,
           y: 0,
           scale: 1,
-          duration: 0.72,
+          duration: 0.68,
+          stagger: 0.07,
           ease: "coutureSilk",
         },
-        isInitialReload ? 0.64 : 0.46
-      )
-    }
-
-    // 6. Nouvelle carte image suivante en bas à droite
-    if (nextCard) {
-      tl.fromTo(
-        nextCard,
-        { opacity: 0, y: 22, scale: 0.9 },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          duration: 0.76,
-          ease: "coutureSilk",
-        },
-        isInitialReload ? 0.72 : 0.54
+        isInitialReload ? 0.64 : 0.44
       )
     }
   }, [])
 
-  // Démarrage / relance de la barre de progression auto-play GSAP
-  const startAutoplayProgress = useCallback(
-    (triggerAdvance: () => void) => {
-      const fill = progressFillRef.current
-      autoplayTweenRef.current?.kill()
-      if (!fill) return
-
-      gsap.set(fill, { scaleX: 0 })
-      const tween = gsap.to(fill, {
-        scaleX: 1,
-        duration: AUTOPLAY_DURATION,
-        ease: "none",
-        force3D: true,
-        onComplete: () => {
-          if (!isTransitioningRef.current && !isStoryOpenRef.current) {
-            triggerAdvance()
-          }
-        },
-      })
-      if (isHoveredRef.current || isStoryOpenRef.current) {
-        tween.pause()
-      }
-      autoplayTweenRef.current = tween
-    },
-    []
-  )
-
-  // Transition visible : la carte bas-droite se déplace et s'étend sur tout l'écran via GSAP Flip
-  const transitionToSlide = useCallback(
-    (targetIdx: number) => {
-      if (isTransitioningRef.current || targetIdx === activeIndexRef.current) return
+  // Transition fluide bidirectionnelle (NEXT = agrandissement depuis la carte droite -> plein écran, PREV = rétrécissement du plein écran -> carte droite)
+  const stepSlide = useCallback(
+    (dir: "next" | "prev") => {
+      if (isTransitioningRef.current) return
       const stage = stageRef.current
-      const flyer = flyerRef.current
-      const flyerImg = flyerImgRef.current
-      const thumbBtn = nextThumbBtnRef.current
-
-      if (!stage || !flyer || !flyerImg || !thumbBtn) {
-        onChangeIndex(targetIdx)
-        return
-      }
+      const cur = activeIndexRef.current
+      const targetIdx = dir === "next" ? (cur + 1) % total : (cur - 1 + total) % total
 
       isTransitioningRef.current = true
+      setIsTransitioning(true)
       autoplayTweenRef.current?.kill()
       revealTlRef.current?.kill()
+      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current)
+      if (revealDelayTimerRef.current) window.clearTimeout(revealDelayTimerRef.current)
 
       if (isStoryOpenRef.current) {
         closeStory()
       }
 
-      // Mesure exacte de la carte miniature en bas à droite relative à la scène
-      const stageRect = stage.getBoundingClientRect()
-      const thumbRect = thumbBtn.getBoundingClientRect()
-      const startLeft = thumbRect.left - stageRect.left
-      const startTop = thumbRect.top - stageRect.top
-      const startW = thumbRect.width
-      const startH = thumbRect.height
-
-      setFlyerSlideIndex(targetIdx)
-      flyerImg.src = slides[targetIdx].wideImage
-      flyerImg.style.objectPosition = slides[targetIdx].objectPosition
-
+      // Sortie douce du mot-clé, du détourage avant-plan et du HUD avant l'expansion / rétrécissement
       const outgoingChars = splitInstanceRef.current?.chars || []
-      const hudNodes = stage.querySelectorAll(
-        ".cinema-reveal-top, .cinema-reveal-metric, .cinema-reveal-left, .cinema-reveal-cta"
-      )
-
-      // 1. Sortie douce des éléments de l'image précédente en parallèle
       if (outgoingChars.length) {
         gsap.to(outgoingChars, {
-          yPercent: -68,
+          yPercent: dir === "next" ? -64 : 64,
           opacity: 0,
-          duration: 0.34,
-          stagger: { each: 0.016, from: "center" },
+          duration: 0.28,
+          stagger: { each: 0.014, from: "center" },
           ease: "power2.in",
           force3D: true,
         })
       }
 
-      if (hudNodes.length) {
-        gsap.to(hudNodes, {
+      if (fgLayerRef.current) {
+        gsap.to(fgLayerRef.current, {
           opacity: 0,
-          y: 12,
-          duration: 0.26,
-          ease: "power2.in",
+          duration: 0.16,
+          ease: "power1.in",
           force3D: true,
         })
       }
 
-      if (nextCardRef.current) {
-        gsap.to(nextCardRef.current, {
-          opacity: 0,
-          scale: 0.94,
-          duration: 0.22,
-          ease: "power2.in",
-          force3D: true,
-        })
+      if (stage) {
+        const hudNodes = stage.querySelectorAll(
+          ".cinema-reveal-top, .cinema-reveal-metric, .cinema-reveal-left, .cinema-reveal-right"
+        )
+        if (hudNodes.length) {
+          gsap.to(hudNodes, {
+            opacity: 0,
+            y: 10,
+            duration: 0.22,
+            ease: "power2.in",
+            force3D: true,
+          })
+        }
       }
 
-      // 2. Positionnement initial exact sur la carte bas-droite puis capture GSAP Flip (0 flash)
-      flyer.classList.remove("is-expanded")
-      gsap.set(flyer, {
-        clearProps: "x,y,scale,scaleX,scaleY",
-        left: startLeft,
-        top: startTop,
-        width: startW,
-        height: startH,
-        borderRadius: 14,
-        opacity: 1,
-        visibility: "visible",
+      // Identifier l'unique slide qui boucle hors champ (0 -> 4 sur next, 4 -> 0 sur prev) afin d'éviter tout traversé d'écran
+      const wrapIdx =
+        dir === "next"
+          ? (cur - 1 + total) % total // ancien slot 0 -> nouveau slot 4
+          : (cur + 3) % total // ancien slot 4 -> nouveau slot 0
+
+      setDirection(dir)
+      setWrappingIndices([wrapIdx])
+      setIsWordHidden(true)
+      onChangeIndex(targetIdx)
+
+      // Réinitialiser les décalages parallax sur toutes les slides (pour que les cartes restent parfaitement alignées)
+      portraitSyncRefs.current.forEach((node) => {
+        if (node) gsap.set(node, { x: 0, y: 0, yPercent: 0, scale: 1 })
       })
-      gsap.set(flyerImg, { scale: 1.12, force3D: true })
-
-      const flipState = Flip.getState(flyer, { props: "borderRadius" })
-
-      // Passage en état plein écran exact (-3% / 106% identique au bgLayer)
-      flyer.classList.add("is-expanded")
-
-      // 3. Déplacement visible & expansion plein écran orchestrés immédiatement par GSAP Flip + CustomEase
-      if (bgLayerRef.current && fgLayerRef.current) {
-        gsap.to([bgLayerRef.current, fgLayerRef.current], {
-          scale: 0.96,
-          opacity: 0.5,
-          duration: 0.84,
-          ease: "power2.inOut",
-          force3D: true,
-        })
+      if (fgLayerRef.current) {
+        gsap.set(fgLayerRef.current, { x: 0, y: 0, yPercent: 0, scale: 1 })
+      }
+      if (wordLayerRef.current) {
+        gsap.set(wordLayerRef.current, { x: 0, y: 0 })
       }
 
-      gsap.to(flyerImg, {
-        scale: 1,
-        duration: 0.96,
-        ease: "coutureExpand",
-        force3D: true,
-      })
+      // Révélation progressive des nouveaux éléments dès que la carte a presque terminé son agrandissement / rétrécissement
+      revealDelayTimerRef.current = window.setTimeout(() => {
+        setIsWordHidden(false)
+        requestAnimationFrame(() => {
+          playSlideElementsReveal(false)
+        })
+      }, 610)
 
-      Flip.from(flipState, {
-        duration: 0.96,
-        ease: "coutureExpand",
-        scale: false,
-        absolute: false,
-        props: "borderRadius",
-        onComplete: () => {
-          pendingRevealRef.current = true
-          onChangeIndex(targetIdx)
-        },
-      })
+      transitionTimerRef.current = window.setTimeout(() => {
+        setWrappingIndices([])
+        isTransitioningRef.current = false
+        setIsTransitioning(false)
+        startAutoplayProgress(() => stepSlide("next"))
+      }, TRANSITION_MS + 40)
     },
-    [slides, onChangeIndex, closeStory]
+    [total, closeStory, onChangeIndex, playSlideElementsReveal, startAutoplayProgress]
   )
 
-  // Stabilisation après mise à jour de activeIndex : fondu instantané du flyer + révélation progressive un à un
+  // Clic direct sur une carte aperçu (Carte 1 -> step next immédiat ; Carte 2 -> 2 pas fluides)
+  const handlePreviewCardClick = useCallback(
+    (slot: number) => {
+      if (isTransitioningRef.current) return
+      if (slot === 2) {
+        stepSlide("next")
+      } else if (slot === 3) {
+        stepSlide("next")
+      }
+    },
+    [stepSlide]
+  )
+
+  // Initialisation au premier chargement de la page (reload)
   useLayoutEffect(() => {
     if (!hasMountedRef.current) {
       hasMountedRef.current = true
       playSlideElementsReveal(true)
-      startAutoplayProgress(() => transitionToSlide((activeIndexRef.current + 1) % total))
-      return
+      startAutoplayProgress(() => stepSlide("next"))
     }
+  }, [playSlideElementsReveal, startAutoplayProgress, stepSlide])
 
-    if (pendingRevealRef.current) {
-      pendingRevealRef.current = false
-      const flyer = flyerRef.current
-
-      if (bgLayerRef.current && fgLayerRef.current) {
-        gsap.set([bgLayerRef.current, fgLayerRef.current], { scale: 1, opacity: 1, force3D: true })
-      }
-
-      if (flyer) {
-        gsap.to(flyer, {
-          opacity: 0,
-          duration: 0.22,
-          ease: "power1.out",
-          onComplete: () => {
-            flyer.classList.remove("is-expanded")
-            gsap.set(flyer, { visibility: "hidden", opacity: 0 })
-            isTransitioningRef.current = false
-            startAutoplayProgress(() => transitionToSlide((activeIndexRef.current + 1) % total))
-          },
-        })
-      } else {
-        isTransitioningRef.current = false
-        startAutoplayProgress(() => transitionToSlide((activeIndexRef.current + 1) % total))
-      }
-
-      playSlideElementsReveal(false)
-    } else {
-      // Changement externe éventuel
-      playSlideElementsReveal(false)
-      startAutoplayProgress(() => transitionToSlide((activeIndexRef.current + 1) % total))
-    }
-  }, [activeIndex, total, playSlideElementsReveal, startAutoplayProgress, transitionToSlide])
-
-  // Pause/reprise propre de l'autoplay quand le panneau "En savoir plus" s'ouvre/ferme
+  // Pause/reprise de l'autoplay quand le panneau "En savoir plus" est ouvert
   useEffect(() => {
     if (!autoplayTweenRef.current) return
     if (isStoryOpen || isHoveredRef.current) {
@@ -533,15 +479,15 @@ export default function CoutureCinemaHero({
     }
   }, [isStoryOpen])
 
-  // GSAP ScrollTrigger : Parallaxe 3D 3 plans (Fond -> Mot monumental -> Sujet avant-plan) au scroll-up, scroll-down et sortie
+  // GSAP ScrollTrigger : Parallaxe 3D synchronisée sur toutes les slides (Portrait actif + Détourage verrouillés, mot-clé en profondeur)
   useEffect(() => {
     const stage = stageRef.current
-    const bgLayer = bgLayerRef.current
     const wordLayer = wordLayerRef.current
     const fgLayer = fgLayerRef.current
     const hud = hudRef.current
-    if (!stage || !bgLayer || !wordLayer || !fgLayer || !hud) return
+    if (!stage || !wordLayer || !fgLayer || !hud) return
 
+    const proxy = { p: 0 }
     const ctx = gsap.context(() => {
       const scrollTl = gsap.timeline({
         scrollTrigger: {
@@ -553,13 +499,24 @@ export default function CoutureCinemaHero({
         },
       })
 
-      // Fond et sujet détouré restent 100% synchronisés (zéro contour fantôme),
-      // tandis que le mot-clé monumental glisse en profondeur 3D derrière la silhouette
-      // au scroll-down (sortie) comme au scroll-up (retour fluide)
       scrollTl
         .to(
-          [bgLayer, fgLayer],
-          { yPercent: 5, scale: 1.035, ease: "none", force3D: true },
+          proxy,
+          {
+            p: 1,
+            ease: "none",
+            onUpdate: () => {
+              const p = proxy.p
+              scrollProgressRef.current = p
+              const activeNode = portraitSyncRefs.current[activeIndexRef.current]
+              const yP = p * 4.5
+              const sc = 1 + p * 0.03
+              gsap.set(fgLayer, { yPercent: yP, scale: sc, force3D: true })
+              if (activeNode) {
+                gsap.set(activeNode, { yPercent: yP, scale: sc, force3D: true })
+              }
+            },
+          },
           0
         )
         .to(
@@ -575,21 +532,20 @@ export default function CoutureCinemaHero({
       autoplayTweenRef.current?.kill()
       revealTlRef.current?.kill()
       splitInstanceRef.current?.revert()
+      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current)
+      if (revealDelayTimerRef.current) window.clearTimeout(revealDelayTimerRef.current)
     }
   }, [])
 
-  // Micro-parallaxe 3D ultra-sobre au mouvement de la souris (desktop uniquement, gsap.quickTo 60fps)
+  // Micro-parallaxe 3D ultra-sobre au mouvement de la souris (desktop, gsap.quickTo 60fps)
   useEffect(() => {
     const stage = stageRef.current
-    const bgLayer = bgLayerRef.current
     const wordLayer = wordLayerRef.current
     const fgLayer = fgLayerRef.current
-    if (!stage || !bgLayer || !wordLayer || !fgLayer) return
+    if (!stage || !wordLayer || !fgLayer) return
     if (window.matchMedia("(pointer: coarse)").matches) return
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
-    const bgX = gsap.quickTo(bgLayer, "x", { duration: 0.85, ease: "power3.out" })
-    const bgY = gsap.quickTo(bgLayer, "y", { duration: 0.85, ease: "power3.out" })
     const fgX = gsap.quickTo(fgLayer, "x", { duration: 0.85, ease: "power3.out" })
     const fgY = gsap.quickTo(fgLayer, "y", { duration: 0.85, ease: "power3.out" })
     const wordX = gsap.quickTo(wordLayer, "x", { duration: 1.0, ease: "power3.out" })
@@ -601,21 +557,40 @@ export default function CoutureCinemaHero({
       const nx = (e.clientX - rect.left) / rect.width - 0.5
       const ny = (e.clientY - rect.top) / rect.height - 0.5
 
-      // Fond et sujet avant-plan bougent en cohésion parfaite (zéro décalage de contour),
-      // tandis que le mot-clé monumental glisse dans l'espace 3D intermédiaire
-      bgX(nx * -12)
-      bgY(ny * -8)
-      fgX(nx * -12)
-      fgY(ny * -8)
+      const activeSync = portraitSyncRefs.current[activeIndexRef.current]
+      const tx = nx * -10
+      const ty = ny * -7
+
+      fgX(tx)
+      fgY(ty)
+      if (activeSync) {
+        gsap.to(activeSync, {
+          x: tx,
+          y: ty,
+          duration: 0.85,
+          ease: "power3.out",
+          overwrite: "auto",
+          force3D: true,
+        })
+      }
       wordX(nx * 20)
       wordY(ny * 12)
     }
 
     const onLeave = () => {
-      bgX(0)
-      bgY(0)
       fgX(0)
       fgY(0)
+      const activeSync = portraitSyncRefs.current[activeIndexRef.current]
+      if (activeSync) {
+        gsap.to(activeSync, {
+          x: 0,
+          y: 0,
+          duration: 0.85,
+          ease: "power3.out",
+          overwrite: "auto",
+          force3D: true,
+        })
+      }
       wordX(0)
       wordY(0)
     }
@@ -659,75 +634,118 @@ export default function CoutureCinemaHero({
     >
       <div
         ref={stageRef}
-        className="cinema-hero-stage"
+        className={`cinema-hero-stage dir-${direction} ${isTransitioning ? "is-transitioning" : ""}`}
         onMouseEnter={handleMouseEnterStage}
         onMouseLeave={handleMouseLeaveStage}
       >
-        {/* SCÈNE 3D 3 PLANS : FOND -> MOT-CLÉ MONUMENTAL -> SILHOUETTE DÉTOURÉE */}
-        <div ref={sceneRef} className="cinema-hero-scene">
-          {/* Plan 1 : Photographie 16:9 plein cadre */}
-          <div ref={bgLayerRef} className="cinema-hero-bg-layer">
-            <img
-              src={activeSlide.wideImage}
-              alt={activeSlide.name}
-              className="cinema-hero-bg-img"
-              style={{ objectPosition: activeSlide.objectPosition }}
-              loading="eager"
-              decoding="async"
-            />
-          </div>
+        {/* CARROUSEL EXPANSIBLE BIDIRECTIONNEL (NEXT = AGRANDISSEMENT, PREV = RÉTRÉCISSEMENT) — PHOTOS ORIGINALES HD */}
+        <ul className="cinema-slider" aria-label="Créations Haute Couture">
+          {slides.map((slide, idx) => {
+            const slot = (idx - activeIndex + 1 + total) % total
+            const isWrapping = wrappingIndices.includes(idx)
+            const isPreviewCard = slot === 2 || slot === 3
 
-          {/* Voile atmosphérique sobre */}
-          <div className="cinema-hero-atmosphere" aria-hidden="true" />
+            return (
+              <li
+                key={slide.name}
+                data-slot={slot}
+                className={`cinema-slide-item ${isWrapping ? "is-wrapping" : ""} ${
+                  isPreviewCard ? "is-card" : ""
+                }`}
+                onClick={isPreviewCard ? () => handlePreviewCardClick(slot) : undefined}
+                role={isPreviewCard ? "button" : undefined}
+                tabIndex={isPreviewCard ? 0 : undefined}
+                aria-label={
+                  isPreviewCard ? `Afficher la création : ${slide.name}` : undefined
+                }
+                onKeyDown={
+                  isPreviewCard
+                    ? (e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault()
+                          handlePreviewCardClick(slot)
+                        }
+                      }
+                    : undefined
+                }
+              >
+                {/* Fond ambiant plein cadre assorti à la tenue (révélé en douceur sur les côtés widescreen) */}
+                <img
+                  src={slide.image}
+                  alt=""
+                  aria-hidden="true"
+                  className="cinema-slide-backdrop"
+                  loading="eager"
+                  decoding="async"
+                />
 
-          {/* Plan 2 : Mot-clé monumental unique camouflé derrière le modèle (SplitText GSAP) */}
-          <div ref={wordLayerRef} className="cinema-hero-word-layer" aria-hidden="true">
-            <h1
-              ref={giantWordRef}
-              key={activeSlide.keyword}
-              className="cinema-hero-giant-word"
-              style={{
-                color: activeSlide.wordColor,
-                textShadow: activeSlide.wordShadow,
-              }}
-            >
-              {activeSlide.keyword}
-            </h1>
-          </div>
+                {/* Photographie ORIGINALE NON MODIFIÉE en clarté native 100% HD */}
+                <div
+                  ref={(el) => {
+                    portraitSyncRefs.current[idx] = el
+                  }}
+                  className="cinema-parallax-sync"
+                >
+                  <img
+                    src={slide.image}
+                    alt={slide.name}
+                    className="cinema-slide-portrait"
+                    loading="eager"
+                    decoding="async"
+                  />
+                </div>
 
-          {/* Plan 3 : Détourage alpha exact du sujet au-dessus du mot-clé pour véritable profondeur 3D */}
-          <div ref={fgLayerRef} className="cinema-hero-fg-layer" aria-hidden="true">
-            <img
-              src={activeSlide.cutoutImage}
-              alt=""
-              className="cinema-hero-fg-img"
-              style={{ objectPosition: activeSlide.objectPosition }}
-              loading="eager"
-              decoding="async"
-            />
-          </div>
+                {/* Légende discrète visible uniquement lorsque la slide est en format carte aperçu */}
+                <div className="cinema-card-caption" aria-hidden="true">
+                  <span className="cinema-card-num">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <span className="cinema-card-keyword">{slide.keyword}</span>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
 
-          {/* Vignette inférieure douce pour lisibilité parfaite du HUD */}
-          <div className="cinema-hero-bottom-vignette" aria-hidden="true" />
+        {/* Voile atmosphérique sobre pour lisibilité du header transparent & du HUD */}
+        <div className="cinema-hero-atmosphere" aria-hidden="true" />
+
+        {/* Plan 2 : Mot-clé monumental unique camouflé derrière la silhouette (GSAP SplitText) */}
+        <div
+          ref={wordLayerRef}
+          className={`cinema-hero-word-layer ${isWordHidden ? "is-hidden" : ""}`}
+          aria-hidden="true"
+        >
+          <h1
+            ref={giantWordRef}
+            key={activeSlide.keyword}
+            className="cinema-hero-giant-word"
+            style={{
+              color: activeSlide.wordColor,
+              textShadow: activeSlide.wordShadow,
+            }}
+          >
+            {activeSlide.keyword}
+          </h1>
         </div>
 
-        {/* CALQUE DE TRANSITION VISIBLE : EXPANSION CARTE BAS-DROITE -> PLEIN ÉCRAN (GSAP FLIP) */}
-        <div ref={flyerRef} className="cinema-hero-flyer" aria-hidden="true">
+        {/* Plan 3 : Détourage alpha HD issu de la photo originale exacte — occlusion 3D devant le mot-clé */}
+        <div ref={fgLayerRef} className="cinema-hero-fg-layer" aria-hidden="true">
           <img
-            ref={flyerImgRef}
-            src={slides[flyerSlideIndex]?.wideImage || nextSlide.wideImage}
+            src={activeSlide.cutoutImage}
             alt=""
-            className="cinema-hero-flyer-img"
-            style={{
-              objectPosition:
-                slides[flyerSlideIndex]?.objectPosition || nextSlide.objectPosition,
-            }}
+            className="cinema-hero-fg-img"
+            loading="eager"
+            decoding="async"
           />
         </div>
 
+        {/* Vignette inférieure douce pour contraste net des contrôles */}
+        <div className="cinema-hero-bottom-vignette" aria-hidden="true" />
+
         {/* OVERLAY HUD ÉDITORIAL */}
         <div ref={hudRef} className="cinema-hero-hud">
-          {/* Barre supérieure sobre */}
+          {/* Barre supérieure sobre sous le header transparent */}
           <div className="cinema-hero-top-bar">
             <span className="cinema-hero-atelier-pill cinema-reveal-top">
               <span className="cinema-pill-dot" />
@@ -740,7 +758,7 @@ export default function CoutureCinemaHero({
             </span>
           </div>
 
-          {/* Barre inférieure : Gauche (Métriques + En savoir plus) | Droite (Gros CTA + Image suivante) */}
+          {/* Barre inférieure : Gauche (Métriques + En savoir plus) | Droite (Navigation Prev/Next + Gros CTA) */}
           <div className="cinema-hero-bottom-bar">
             {/* GAUCHE : Métriques + Bouton "En savoir plus" */}
             <div ref={storyWrapRef} className="cinema-hero-left-col">
@@ -809,11 +827,39 @@ export default function CoutureCinemaHero({
               </div>
             </div>
 
-            {/* DROITE : Gros Bouton CTA + Carte Image Suivante */}
+            {/* DROITE : Navigation fluide Prev/Next + Progression + Gros Bouton CTA */}
             <div className="cinema-hero-right-col">
+              <div className="cinema-nav-pill cinema-reveal-right">
+                <button
+                  type="button"
+                  className="cinema-nav-arrow"
+                  onClick={() => stepSlide("prev")}
+                  aria-label="Création précédente"
+                >
+                  <ChevronLeft size={16} />
+                </button>
+
+                <span className="cinema-nav-counter">
+                  {formattedCurrent}/{formattedTotal}
+                </span>
+
+                <span className="cinema-nav-progress-track" aria-hidden="true">
+                  <span ref={progressFillRef} className="cinema-nav-progress-fill" />
+                </span>
+
+                <button
+                  type="button"
+                  className="cinema-nav-arrow"
+                  onClick={() => stepSlide("next")}
+                  aria-label="Création suivante"
+                >
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+
               <button
                 type="button"
-                className="cinema-cta-group cinema-reveal-cta"
+                className="cinema-cta-group cinema-reveal-right"
                 onClick={onPrimaryCta}
               >
                 <span className="cinema-cta-pill">Découvrir la Collection</span>
@@ -821,58 +867,6 @@ export default function CoutureCinemaHero({
                   <ArrowUpRight size={20} strokeWidth={2} />
                 </span>
               </button>
-
-              {/* Carte miniature de l'image suivante en bas à droite */}
-              <div ref={nextCardRef} className="cinema-next-card">
-                <button
-                  ref={nextThumbBtnRef}
-                  type="button"
-                  className="cinema-next-thumb-btn"
-                  onClick={() => transitionToSlide(nextIndex)}
-                  aria-label={`Afficher la création suivante : ${nextSlide.name}`}
-                >
-                  <img
-                    src={nextSlide.wideImage}
-                    alt={nextSlide.name}
-                    className="cinema-next-thumb-img"
-                    style={{ objectPosition: nextSlide.objectPosition }}
-                    loading="eager"
-                    decoding="async"
-                  />
-                  <span className="cinema-next-thumb-scrim" aria-hidden="true" />
-                  <span className="cinema-next-thumb-caption">
-                    <span className="cinema-next-eyebrow">Suivante</span>
-                    <span className="cinema-next-keyword">{nextSlide.keyword}</span>
-                  </span>
-                </button>
-
-                <div className="cinema-next-footer">
-                  <span className="cinema-next-counter">
-                    {formattedCurrent}/{formattedTotal}
-                  </span>
-                  <span className="cinema-next-progress-track" aria-hidden="true">
-                    <span ref={progressFillRef} className="cinema-next-progress-fill" />
-                  </span>
-                  <div className="cinema-next-nav-btns">
-                    <button
-                      type="button"
-                      className="cinema-mini-arrow"
-                      onClick={() => transitionToSlide(prevIndex)}
-                      aria-label="Création précédente"
-                    >
-                      <ChevronLeft size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className="cinema-mini-arrow"
-                      onClick={() => transitionToSlide(nextIndex)}
-                      aria-label="Création suivante"
-                    >
-                      <ChevronRight size={13} />
-                    </button>
-                  </div>
-                </div>
-              </div>
             </div>
           </div>
         </div>

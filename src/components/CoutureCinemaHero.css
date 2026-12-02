@@ -1,9 +1,8 @@
 /* ==========================================================================
-   COUTURE CINEMA HERO — 3D DEPTH STAGE (WINZY-INSPIRED HAUTE COUTURE)
-   - Plan 1 : Photographie 16:9 plein cadre
-   - Plan 2 : Mot-clé monumental en arrière-plan (SplitText GSAP)
-   - Plan 3 : Détourage alpha exact du sujet au premier plan (effet profondeur 3D)
-   - Transition : Déplacement visible & expansion plein écran depuis la carte bas-droite
+   COUTURE CINEMA HERO — 100VH FULL-SCREEN + EXPAND/SHRINK CAROUSEL + 3D DEPTH
+   - Images ORIGINALES NON MODIFIÉES en netteté native 100% HD (zéro flou)
+   - Agrandissement fluide (NEXT) & Rétrécissement fluide (PREV) inspirés du carrousel à slots
+   - Mot-clé monumental camouflé derrière le détourage exact (GSAP SplitText + ScrollTrigger)
    ========================================================================== */
 
 .cinema-hero-section {
@@ -23,7 +22,7 @@
   height: 100%;
   border-radius: 0;
   overflow: hidden;
-  background-color: #141210;
+  background-color: #110f0d;
   perspective: 1400px;
   isolation: isolate;
   user-select: none;
@@ -100,49 +99,235 @@
 }
 
 /* ==========================================================================
-   3-PLANE 3D PARALLAX SCENE
+   CARROUSEL EXPANSIBLE BIDIRECTIONNEL (NEXT -> EXPAND / PREV -> SHRINK)
    ========================================================================== */
-.cinema-hero-scene {
+.cinema-slider {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  width: 100%;
+  height: 100%;
+}
+
+.cinema-slide-item {
+  --card-w: 156px;
+  --card-h: 266px;
+  --card-gap: 174px;
+  --card-start: 68%;
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  top: 56%;
+  left: var(--card-start);
+  transform: translateY(-50%);
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #141210;
+  box-shadow:
+    0 24px 48px rgba(0, 0, 0, 0.54),
+    0 0 0 1px rgba(244, 236, 225, 0.28),
+    0 18px 28px rgba(255, 255, 255, 0.14) inset;
+  transition:
+    left 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    top 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    width 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    height 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    transform 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    border-radius 0.82s cubic-bezier(0.76, 0, 0.24, 1),
+    opacity 0.55s ease,
+    box-shadow 0.65s ease;
+  will-change: left, top, width, height, transform, border-radius, opacity;
+}
+
+/* Téléportation instantanée de l'unique slide qui boucle hors champ (zéro traversée parasite) */
+.cinema-slide-item.is-wrapping {
+  transition: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* SLOTS PLEIN ÉCRAN : 0 (coussin arrière) & 1 (création active) */
+.cinema-slide-item[data-slot="0"],
+.cinema-slide-item[data-slot="1"] {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  transform: translateY(0);
+  border-radius: 0;
+  box-shadow: none;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.cinema-slide-item[data-slot="0"] {
+  z-index: 1;
+}
+
+.cinema-slide-item[data-slot="1"] {
+  z-index: 3;
+}
+
+/* SLOTS CARTES APERÇU À DROITE : 2 (Suivante), 3 (+2), 4 (+3 hors bord droit) */
+.cinema-slide-item[data-slot="2"] {
+  left: var(--card-start);
+  z-index: 13;
+  opacity: 1;
+  cursor: pointer;
+}
+
+.cinema-slide-item[data-slot="3"] {
+  left: calc(var(--card-start) + var(--card-gap));
+  z-index: 12;
+  opacity: 0.94;
+  cursor: pointer;
+}
+
+.cinema-slide-item[data-slot="4"] {
+  left: calc(var(--card-start) + var(--card-gap) * 2);
+  z-index: 11;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Sur PREV : la slide active rétrécit au-dessus de la slide précédente dévoilée (slot 1 -> slot 2) */
+.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="1"] {
+  z-index: 2;
+}
+
+.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="2"] {
+  z-index: 14;
+}
+
+.cinema-slide-item.is-card:hover {
+  transform: translateY(calc(-50% - 6px));
+  box-shadow:
+    0 28px 56px rgba(0, 0, 0, 0.65),
+    0 0 0 1.5px rgba(244, 236, 225, 0.62),
+    0 18px 28px rgba(255, 255, 255, 0.18) inset;
+}
+
+/* ==========================================================================
+   RENDU PHOTOGRAPHIQUE 100% ORIGINAL NON MODIFIÉ (CLARTÉ NATIVE HD)
+   ========================================================================== */
+.cinema-slide-backdrop {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+  object-fit: cover;
+  object-position: center 20%;
+  filter: blur(44px) brightness(0.54) saturate(1.1);
+  opacity: 1;
+  pointer-events: none;
+}
+
+/* Conteneur synchronisé pour la parallaxe GSAP avec le détourage avant-plan */
+.cinema-parallax-sync {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
+  pointer-events: none;
   will-change: transform;
 }
 
-/* Plan 1 : Photographie 16:9 complète */
-.cinema-hero-bg-layer {
+/* L'image ORIGINALE HD conserve son ratio exact (height: 100%, width: auto, centrée) :
+   - En format carte (156x266) : remplit 100% de la carte net bord à bord
+   - En plein écran (100vw x 100vh) : 100% de la robe visible en netteté native (1500px),
+     avec fondu latéral soyeux dans l'ambiance studio assortie (aucune bordure sombre) */
+.cinema-slide-portrait {
   position: absolute;
-  inset: -3%;
-  width: 106%;
-  height: 106%;
-  z-index: 1;
-  will-change: transform, opacity;
-}
-
-.cinema-hero-bg-img {
-  width: 100%;
+  left: 50%;
+  top: 0;
   height: 100%;
-  object-fit: cover;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
   display: block;
-  will-change: transform;
+  object-fit: cover;
+  image-rendering: auto;
 }
 
-/* Voile atmosphérique très sobre pour contraste haut (header transparent) & bas (HUD) */
+.cinema-slide-item[data-slot="0"] .cinema-slide-portrait,
+.cinema-slide-item[data-slot="1"] .cinema-slide-portrait,
+.cinema-hero-stage.is-transitioning.dir-prev .cinema-slide-item[data-slot="2"] .cinema-slide-portrait {
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.52) 10%,
+    #000 22%,
+    #000 78%,
+    rgba(0, 0, 0, 0.52) 90%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(0, 0, 0, 0.52) 10%,
+    #000 22%,
+    #000 78%,
+    rgba(0, 0, 0, 0.52) 90%,
+    transparent 100%
+  );
+}
+
+/* Légende élégante sur les cartes aperçu uniquement */
+.cinema-card-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2rem 0.8rem 0.72rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(12, 10, 9, 0.82) 100%);
+  opacity: 1;
+  transition: opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.cinema-slide-item[data-slot="0"] .cinema-card-caption,
+.cinema-slide-item[data-slot="1"] .cinema-card-caption {
+  opacity: 0;
+}
+
+.cinema-card-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(216, 200, 184, 0.88);
+}
+
+.cinema-card-keyword {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   SCÈNE 3D : VOILE -> MOT-CLÉ MONUMENTAL (Z:5) -> DÉTOURAGE ORIGINAL HD (Z:6)
+   ========================================================================== */
 .cinema-hero-atmosphere {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 4;
   pointer-events: none;
   background:
     linear-gradient(
       180deg,
       rgba(12, 10, 9, 0.52) 0%,
-      rgba(12, 10, 9, 0.16) 22%,
-      rgba(12, 10, 9, 0.06) 48%,
-      rgba(12, 10, 9, 0.14) 66%,
-      rgba(12, 10, 9, 0.8) 100%
+      rgba(12, 10, 9, 0.14) 22%,
+      rgba(12, 10, 9, 0.04) 48%,
+      rgba(12, 10, 9, 0.14) 68%,
+      rgba(12, 10, 9, 0.78) 100%
     );
 }
 
@@ -150,126 +335,103 @@
 .cinema-hero-word-layer {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 5;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding-top: calc(var(--home-nav-height, 4.5rem) + clamp(2.8rem, 7.2vh, 5.8rem));
+  padding-top: calc(var(--home-nav-height, 4.5rem) + clamp(2.6rem, 7vh, 5.5rem));
   padding-inline: 2.5%;
   pointer-events: none;
   overflow: hidden;
   will-change: transform, opacity;
 }
 
+.cinema-hero-word-layer.is-hidden {
+  visibility: hidden;
+  opacity: 0 !important;
+}
+
 .cinema-hero-giant-word {
   margin: 0;
   font-family: 'Poppins', sans-serif;
-  font-size: clamp(4.6rem, 14.8vw, 15.6rem);
+  font-size: clamp(4.6rem, 14.5vw, 15.2rem);
   font-weight: 700;
   line-height: 0.92;
   letter-spacing: 0.045em;
   text-transform: uppercase;
   text-align: center;
   white-space: nowrap;
-  color: rgba(247, 241, 232, 0.85);
-  text-shadow: 0 12px 42px rgba(0, 0, 0, 0.28);
+  color: rgba(247, 241, 232, 0.88);
+  text-shadow: 0 12px 44px rgba(0, 0, 0, 0.34);
   perspective: 900px;
   will-change: transform, opacity;
 }
 
-/* Caractères générés par GSAP SplitText */
 .cinema-hero-giant-word .cinema-char {
   display: inline-block;
   will-change: transform, opacity;
   transform-origin: center bottom;
 }
 
-/* Plan 3 : Détourage alpha exact du modèle + robe au-dessus du mot-clé */
+/* Plan 3 : Détourage alpha exact issu de la photo originale HD (alignement 0.0px) */
 .cinema-hero-fg-layer {
   position: absolute;
-  inset: -3%;
-  width: 106%;
-  height: 106%;
-  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 6;
   pointer-events: none;
   will-change: transform, opacity;
 }
 
 .cinema-hero-fg-img {
-  width: 100%;
+  position: absolute;
+  left: 50%;
+  top: 0;
   height: 100%;
-  object-fit: cover;
+  width: auto;
+  max-width: none;
+  transform: translateX(-50%);
   display: block;
-  will-change: transform;
+  pointer-events: none;
 }
 
-/* Légère ombre douce au bas de l'image au-dessus du cutout pour lisibilité HUD */
+/* Vignette inférieure douce au-dessus du détourage pour lisibilité parfaite du HUD */
 .cinema-hero-bottom-vignette {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 44%;
-  z-index: 4;
+  height: 40%;
+  z-index: 8;
   pointer-events: none;
   background: linear-gradient(
     180deg,
     rgba(12, 10, 9, 0) 0%,
-    rgba(12, 10, 9, 0.36) 46%,
-    rgba(12, 10, 9, 0.84) 100%
+    rgba(12, 10, 9, 0.34) 48%,
+    rgba(12, 10, 9, 0.86) 100%
   );
 }
 
 /* ==========================================================================
-   CALQUE DE TRANSITION VISIBLE : EXPANSION CARTE BAS-DROITE -> PLEIN ÉCRAN
-   ========================================================================== */
-.cinema-hero-flyer {
-  position: absolute;
-  z-index: 18;
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  visibility: hidden;
-  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.55);
-  will-change: transform, left, top, width, height, border-radius, opacity;
-}
-
-.cinema-hero-flyer.is-expanded {
-  left: -3% !important;
-  top: -3% !important;
-  width: 106% !important;
-  height: 106% !important;
-  border-radius: 0 !important;
-}
-
-.cinema-hero-flyer-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  will-change: transform;
-}
-
-/* ==========================================================================
-   OVERLAY ÉDITORIAL : HAUT + BAS (SOBRE, CLAIR, ÉLÉGANT)
+   OVERLAY HUD ÉDITORIAL (Z:20)
    ========================================================================== */
 .cinema-hero-hud {
   position: absolute;
   inset: 0;
-  z-index: 10;
+  z-index: 20;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding:
     calc(var(--home-nav-height, 4.5rem) + 0.85rem)
     max(5%, 5.75rem)
-    clamp(1.75rem, 3.8vh, 2.85rem)
+    clamp(1.75rem, 3.6vh, 2.75rem)
     5%;
   pointer-events: none;
   will-change: transform, opacity;
 }
 
-/* Barre supérieure très discrète */
 .cinema-hero-top-bar {
   display: flex;
   align-items: center;
@@ -285,7 +447,7 @@
   gap: 0.55rem;
   padding: 0.42rem 0.95rem;
   border-radius: 9999px;
-  background: rgba(16, 14, 12, 0.42);
+  background: rgba(16, 14, 12, 0.44);
   border: 1px solid rgba(244, 236, 225, 0.22);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -312,7 +474,7 @@
   gap: 0.6rem;
   padding: 0.42rem 0.95rem;
   border-radius: 9999px;
-  background: rgba(16, 14, 12, 0.42);
+  background: rgba(16, 14, 12, 0.44);
   border: 1px solid rgba(244, 236, 225, 0.2);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -334,7 +496,7 @@
 }
 
 /* ==========================================================================
-   BARRE INFÉRIEURE : GAUCHE (STATS + EN SAVOIR PLUS) | DROITE (GROS CTA + CARTE SUIVANTE)
+   BARRE INFÉRIEURE : GAUCHE (STATS + EN SAVOIR PLUS) | DROITE (PREV/NEXT + GROS CTA)
    ========================================================================== */
 .cinema-hero-bottom-bar {
   display: flex;
@@ -344,18 +506,16 @@
   width: 100%;
 }
 
-/* Colonne Bas-Gauche */
 .cinema-hero-left-col {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1.15rem;
+  gap: 1.1rem;
   max-width: min(500px, 46%);
   pointer-events: auto;
 }
 
-/* Métriques couture épurées (style 20K+ / 2K+ / 5K+ de la référence) */
 .cinema-hero-metrics {
   display: flex;
   align-items: flex-start;
@@ -381,11 +541,10 @@
   font-family: 'Poppins', sans-serif;
   font-size: 0.72rem;
   font-weight: 400;
-  color: rgba(244, 236, 225, 0.76);
+  color: rgba(244, 236, 225, 0.78);
   white-space: nowrap;
 }
 
-/* Ligne En savoir plus + courte signature */
 .cinema-hero-left-actions {
   display: flex;
   align-items: center;
@@ -401,7 +560,7 @@
   height: 50px;
   padding: 0 1.4rem;
   border-radius: 9999px;
-  border: 1px solid rgba(244, 236, 225, 0.4);
+  border: 1px solid rgba(244, 236, 225, 0.42);
   background: rgba(18, 16, 14, 0.56);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
@@ -452,25 +611,25 @@
   font-family: 'Poppins', sans-serif;
   font-size: 0.78rem;
   line-height: 1.5;
-  color: rgba(244, 236, 225, 0.78);
+  color: rgba(244, 236, 225, 0.8);
   max-width: 245px;
 }
 
-/* Panneau descriptif de l'image ouvert au clic sur "En savoir plus" */
+/* Panneau descriptif de l'image ("En savoir plus") */
 .cinema-story-popover {
   position: absolute;
   left: 0;
   bottom: calc(100% + 14px);
-  width: min(440px, calc(100vw - 3.5rem));
+  width: min(440px, calc(100vw - 3rem));
   padding: 1.35rem 1.5rem;
   border-radius: 20px;
-  background: rgba(16, 14, 12, 0.88);
+  background: rgba(16, 14, 12, 0.9);
   border: 1px solid rgba(216, 200, 184, 0.28);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.56);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
   color: #f4ece1;
-  z-index: 25;
+  z-index: 30;
   transform-origin: left bottom;
   pointer-events: none;
   will-change: transform, opacity;
@@ -541,13 +700,88 @@
 }
 
 /* ==========================================================================
-   COLONNE BAS-DROITE : GROS CTA PRINCIPAL + CARTE IMAGE SUIVANTE
+   COLONNE BAS-DROITE : PILULE NAVIGATION PREV/NEXT + GROS CTA
    ========================================================================== */
 .cinema-hero-right-col {
   display: flex;
-  align-items: flex-end;
-  gap: clamp(1rem, 1.8vw, 1.65rem);
+  align-items: center;
+  gap: clamp(0.85rem, 1.5vw, 1.35rem);
   pointer-events: auto;
+}
+
+/* Pilule de navigation Prev / Compteur / Barre progression / Next */
+.cinema-nav-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  height: 58px;
+  padding: 0 0.65rem;
+  border-radius: 9999px;
+  background: rgba(16, 14, 12, 0.56);
+  border: 1px solid rgba(244, 236, 225, 0.26);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+}
+
+.cinema-nav-arrow {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 236, 225, 0.26);
+  background: rgba(244, 236, 225, 0.08);
+  color: #f7f1e8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  flex-shrink: 0;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.2s ease;
+}
+
+.cinema-nav-arrow:hover {
+  background: #f7f1e8;
+  border-color: #f7f1e8;
+  color: #141210;
+  transform: scale(1.06);
+}
+
+.cinema-nav-arrow:active {
+  transform: scale(0.95);
+}
+
+.cinema-nav-counter {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+  color: rgba(244, 236, 225, 0.92);
+  flex-shrink: 0;
+}
+
+.cinema-nav-progress-track {
+  position: relative;
+  width: 56px;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(244, 236, 225, 0.22);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.cinema-nav-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: #f7f1e8;
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
 }
 
 /* Gros Bouton CTA à droite (pilule haute couture + pastille flèche circulaire) */
@@ -607,164 +841,41 @@
   transform: translateY(-2px) rotate(45deg);
 }
 
-/* Carte Image Suivante (en bas à droite — point d'origine de l'expansion plein écran) */
-.cinema-next-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: clamp(190px, 16.5vw, 242px);
-  padding: 0.52rem;
-  border-radius: 20px;
-  background: rgba(16, 14, 12, 0.56);
-  border: 1px solid rgba(244, 236, 225, 0.24);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
-  will-change: transform, opacity;
-}
-
-.cinema-next-thumb-btn {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 16 / 9.4;
-  border-radius: 14px;
-  overflow: hidden;
-  border: none;
-  padding: 0;
-  background: #1a1714;
-  cursor: pointer;
-  display: block;
-}
-
-.cinema-next-thumb-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.cinema-next-thumb-btn:hover .cinema-next-thumb-img {
-  transform: scale(1.07);
-}
-
-.cinema-next-thumb-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, transparent 35%, rgba(12, 10, 9, 0.72) 100%);
-  pointer-events: none;
-}
-
-.cinema-next-thumb-caption {
-  position: absolute;
-  left: 0.65rem;
-  right: 0.65rem;
-  bottom: 0.5rem;
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.4rem;
-  pointer-events: none;
-}
-
-.cinema-next-eyebrow {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(216, 200, 184, 0.85);
-}
-
-.cinema-next-keyword {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffffff;
-}
-
-/* Pied de la carte : compteur 01/05 + barre de progression + flèches */
-.cinema-next-footer {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.22rem 0.08rem;
-}
-
-.cinema-next-counter {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.68rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
-  color: rgba(244, 236, 225, 0.88);
-  flex-shrink: 0;
-}
-
-.cinema-next-progress-track {
-  position: relative;
-  flex: 1;
-  height: 2px;
-  border-radius: 999px;
-  background: rgba(244, 236, 225, 0.22);
-  overflow: hidden;
-}
-
-.cinema-next-progress-fill {
-  position: absolute;
-  inset: 0;
-  background: #f4ece1;
-  transform-origin: left center;
-  transform: scaleX(0);
-  will-change: transform;
-}
-
-.cinema-next-nav-btns {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  flex-shrink: 0;
-}
-
-.cinema-mini-arrow {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 1px solid rgba(244, 236, 225, 0.24);
-  background: rgba(244, 236, 225, 0.08);
-  color: #f4ece1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
-}
-
-.cinema-mini-arrow:hover {
-  background: #f4ece1;
-  border-color: #f4ece1;
-  color: #141210;
-}
-
 /* ==========================================================================
    RESPONSIVE TABLETTE & MOBILE
    ========================================================================== */
-@media (max-width: 1260px) {
+@media (max-width: 1280px) {
   .cinema-hero-motto {
     display: none;
+  }
+
+  .cinema-slide-item {
+    --card-w: 142px;
+    --card-h: 242px;
+    --card-gap: 158px;
+    --card-start: 69%;
   }
 }
 
 @media (max-width: 1120px) {
-  .cinema-hero-stage {
-    min-height: 560px;
+  .cinema-slide-item {
+    --card-w: 128px;
+    --card-h: 218px;
+    --card-gap: 142px;
+    --card-start: 71%;
   }
 
   .cinema-hero-giant-word {
     font-size: clamp(3.6rem, 12.6vw, 9.5rem);
+  }
+
+  .cinema-nav-pill {
+    height: 52px;
+  }
+
+  .cinema-nav-arrow {
+    width: 36px;
+    height: 36px;
   }
 
   .cinema-cta-pill {
@@ -787,17 +898,40 @@
     margin: 0;
   }
 
-  .cinema-hero-stage {
-    height: 100%;
-    border-radius: 0;
+  .cinema-slide-item {
+    --card-w: 96px;
+    --card-h: 156px;
+    --card-gap: 108px;
+    --card-start: 66%;
+    top: 57%;
+    border-radius: 15px;
+  }
+
+  /* Sur mobile portrait, la photo originale remplit 100% bord à bord sans fondu latéral */
+  .cinema-slide-item[data-slot="0"] .cinema-slide-portrait,
+  .cinema-slide-item[data-slot="1"] .cinema-slide-portrait {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .cinema-card-caption {
+    padding: 1.2rem 0.48rem 0.45rem;
+  }
+
+  .cinema-card-num {
+    font-size: 0.5rem;
+  }
+
+  .cinema-card-keyword {
+    font-size: 0.56rem;
   }
 
   .cinema-hero-word-layer {
-    padding-top: calc(var(--home-nav-height, 3.85rem) + clamp(3.6rem, 11vh, 6rem));
+    padding-top: calc(var(--home-nav-height, 3.85rem) + clamp(3.2rem, 10vh, 5.2rem));
   }
 
   .cinema-hero-giant-word {
-    font-size: clamp(3rem, 15.2vw, 5.6rem);
+    font-size: clamp(3rem, 15.2vw, 5.4rem);
     letter-spacing: 0.03em;
   }
 
@@ -805,7 +939,7 @@
     padding:
       calc(var(--home-nav-height, 3.85rem) + 0.65rem)
       1rem
-      5.2rem;
+      5.15rem;
   }
 
   .cinema-hero-top-bar {
@@ -833,7 +967,7 @@
 
   .cinema-hero-left-col {
     max-width: 100%;
-    gap: 0.7rem;
+    gap: 0.68rem;
   }
 
   .cinema-hero-metrics {
@@ -851,7 +985,7 @@
   .cinema-hero-right-col {
     width: 100%;
     justify-content: space-between;
-    align-items: flex-end;
+    align-items: center;
     gap: 0.55rem;
   }
 
@@ -861,54 +995,39 @@
     font-size: 0.76rem;
   }
 
+  .cinema-nav-pill {
+    height: 44px;
+    padding: 0 0.4rem;
+    gap: 0.4rem;
+  }
+
+  .cinema-nav-arrow {
+    width: 30px;
+    height: 30px;
+  }
+
+  .cinema-nav-counter {
+    font-size: 0.64rem;
+  }
+
+  .cinema-nav-progress-track {
+    width: 24px;
+  }
+
   .cinema-cta-group {
     gap: 0.32rem;
     min-width: 0;
   }
 
   .cinema-cta-pill {
-    height: 42px;
-    padding: 0 0.9rem;
+    height: 44px;
+    padding: 0 0.92rem;
     font-size: 0.72rem;
   }
 
   .cinema-cta-circle {
-    width: 42px;
-    height: 42px;
-  }
-
-  .cinema-next-card {
-    width: 132px;
-    padding: 0.34rem;
-    border-radius: 14px;
-    flex-shrink: 0;
-  }
-
-  .cinema-next-thumb-caption {
-    left: 0.45rem;
-    right: 0.45rem;
-    bottom: 0.35rem;
-  }
-
-  .cinema-next-eyebrow {
-    display: none;
-  }
-
-  .cinema-next-keyword {
-    font-size: 0.58rem;
-  }
-
-  .cinema-next-footer {
-    gap: 0.3rem;
-  }
-
-  .cinema-next-counter {
-    font-size: 0.6rem;
-  }
-
-  .cinema-mini-arrow {
-    width: 20px;
-    height: 20px;
+    width: 44px;
+    height: 44px;
   }
 
   .cinema-story-popover {

@@ -1339,7 +1339,6 @@ const getMonthCalendarDays = (year: number, month: number): CalendarDayCell[] =>
 }
 
 interface CarouselShoe extends CoutureHeroSlide {
-  image: string
   a: number
 }
 
@@ -1348,9 +1347,7 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     name: "Mariée Exquise",
     keyword: "EXQUISE",
     image: "/couture/wedding4.webp",
-    wideImage: "/couture/hero-wide-0.webp",
-    cutoutImage: "/couture/hero-cutout-0.webp",
-    objectPosition: "center 20%",
+    cutoutImage: "/couture/orig-cutout-0.webp",
     desc: "Dans la tradition chrétienne, une femme qui se marie est une femme qui a gardé sa virginité, a servi le Seigneur et sa communauté. En ce sens, elle porte en elle l’abondance spirituelle, toutes les qualités de la femme vertueuse. Elle est exquise parce qu’elle reflète la plus haute qualité de saveur sociale, spirituelle, et humaine.",
     a: -12,
     bg: "#29251c",
@@ -1363,9 +1360,7 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     name: "Présence enivrante",
     keyword: "PRÉSENCE",
     image: "/couture/party-dress3.webp",
-    wideImage: "/couture/hero-wide-1.webp",
-    cutoutImage: "/couture/hero-cutout-1.webp",
-    objectPosition: "center 18%",
+    cutoutImage: "/couture/orig-cutout-1.webp",
     desc: "C’est la parure de cette femme qui arrive à un gala. Sa démarche, sa prestance font parler d’elle sans qu’elle n’ouvre la bouche. Les gens ne peuvent s’empêcher de la regarder, de la déchiffrer, de tenter de la comprendre, de l’admirer et de savoir d’où elle vient. Elle est difficile à catégoriser, difficile à cadrer, mais elle dégage le pouvoir, l’autorité, le succès, la discipline, toutes les valeurs positives. Elle est enivrante par ses accomplissements, par les affirmations qu’elle fait sans ouvrir la bouche : dans sa façon de s’asseoir, de tenir son verre, de regarder, de se mouvoir et de porter sa tenue.",
     a: -6,
     bg: "#74634f",
@@ -1378,9 +1373,7 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     name: "Motif souverain",
     keyword: "SOUVERAIN",
     image: "/couture/other-robes3.webp",
-    wideImage: "/couture/hero-wide-2.webp",
-    cutoutImage: "/couture/hero-cutout-2.webp",
-    objectPosition: "center 20%",
+    cutoutImage: "/couture/orig-cutout-2.webp",
     desc: "Un modèle réalisé avec l’un de nos pagnes traditionnels ou culturels, qui représente la créativité d’un peuple et l’originalité d’une culture. Ce modèle montre la souveraineté d’une culture, celle du Cameroun. Il s’impose comme ayant la liberté et l’autorité d’exister sans avoir à demander l’autorisation de l’Occident, de l’Est ou de la modernité. C’est un motif souverain qui se moque des changements du temps, de la vitesse de la modernité et de la dégradation des richesses que Dieu nous a données en tant que peuple, en tant qu’humains, en tant que chrétiens.",
     a: 0,
     bg: "#3f2028",
@@ -1392,12 +1385,10 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
   {
     name: "Éthérée",
     keyword: "ÉTHÉRÉE",
-    image: "/couture/wedding1.webp",
-    wideImage: "/couture/hero-wide-3.webp",
-    cutoutImage: "/couture/hero-cutout-3.webp",
-    objectPosition: "center 24%",
-    wordColor: "rgba(38, 30, 22, 0.72)",
-    wordShadow: "0 10px 32px rgba(255, 249, 240, 0.28)",
+    image: "/couture/wedding6.webp",
+    cutoutImage: "/couture/orig-cutout-3.webp",
+    wordColor: "rgba(247, 241, 232, 0.92)",
+    wordShadow: "0 10px 38px rgba(18, 15, 12, 0.55)",
     desc: "Un modèle en mousseline ou en organza, qui permet à la grande dame qui le porte de se mouvoir sans porter les fardeaux de sa journée, de son travail et de ses ambitions. La tenue lui donne l’autorisation de rire un peu plus follement, de se permettre des écarts, des plaisanteries, mesurés, bien sûr. Elle lui donne la liberté de mouvements de hanches plus prononcés, d’une démarche un peu plus osée, d’un esprit d’insouciance. Derrière cette robe se trouve une femme qui a traversé des mois, voire des années, très difficiles, et qui a simplement envie de laisser tomber le poids de la vie et de se plaire dans la beauté, la souplesse, la blancheur et les motifs élégants de cette robe.",
     a: 6,
     bg: "#111312",
@@ -1410,9 +1401,7 @@ const CAROUSEL_SHOES: CarouselShoe[] = [
     name: "Silence noir",
     keyword: "SILENCE",
     image: "/couture/party-dress4.webp",
-    wideImage: "/couture/hero-wide-4.webp",
-    cutoutImage: "/couture/hero-cutout-4.webp",
-    objectPosition: "center 10%",
+    cutoutImage: "/couture/orig-cutout-4.webp",
     desc: "Une tenue noire, portée dans les situations graves. On a perdu un être cher. Il y a un drame national. Il y a une injustice qui nous outrage. Il y a un changement dans le cours de notre vie. On est à une étape où l’on pleure. On enterre certaines ambitions, certains désirs. On dit au revoir à des êtres chers. On est au seuil d’une époque, d’une étape, et on ne peut se permettre la légèreté d’esprit. On doit se recueillir, et on le fait dans un silence noir.",
     a: 12,
     bg: "#3f3d30",
