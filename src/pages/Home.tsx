@@ -1837,6 +1837,7 @@ interface FlagshipStudio {
   id: number
   index: string
   code: string
+  shortLabel: string
   city: string
   district: string
   address: string
@@ -1855,6 +1856,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     id: 1,
     index: "01",
     code: "ESQ",
+    shortLabel: "Esquisse",
     city: "Esquisse & Style",
     district: "Étape 01 · Rencontre & Dessin de votre Robe",
     address: "Écoute de vos envies, étude de votre morphologie et création du croquis original",
@@ -1871,6 +1873,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     id: 2,
     index: "02",
     code: "MES",
+    shortLabel: "Mesures",
     city: "Prise de Mesures",
     district: "Étape 02 · Patronage Individuel Haute Précision",
     address: "Relevé anatomique complet et tracé d'un patron unique exclusivement à vos mesures",
@@ -1887,6 +1890,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     id: 3,
     index: "03",
     code: "COU",
+    shortLabel: "Coupe",
     city: "Coupe & Moulage",
     district: "Étape 03 · Sculpture du Tissu sur Mannequin",
     address: "Premier essayage de la toile puis coupe dans les tissus nobles et montage du bustier",
@@ -1903,6 +1907,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     id: 4,
     index: "04",
     code: "BRO",
+    shortLabel: "Broderie",
     city: "Dentelle & Perlage",
     district: "Étape 04 · Ennoblissement & Broderie Main",
     address: "Pose minutieuse des dentelles incrustées, perles de cristal et finitions invisibles",
@@ -1919,6 +1924,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     id: 5,
     index: "05",
     code: "ESS",
+    shortLabel: "Essayage",
     city: "Essayage Final",
     district: "Étape 05 · Sublimation & Remise de votre Création",
     address: "Validation finale avec vos chaussures et accessoires, pressage vapeur et remise sous housse",
@@ -1938,6 +1944,7 @@ class MzaCarousel {
   viewport: HTMLElement
   track: HTMLElement
   slides: HTMLElement[]
+  cardBgs: (HTMLElement | null)[]
   prevBtn: HTMLElement | null
   nextBtn: HTMLElement | null
   pagination: HTMLElement | null
@@ -1951,10 +1958,9 @@ class MzaCarousel {
   io: IntersectionObserver | null = null
   isInView: boolean = true
   cachedRect: { left: number; top: number; width: number; height: number } | null = null
-  _tiltX: number = 0
-  _tiltY: number = 0
-  _pendingTiltClient: { x: number; y: number } | null = null
   _slideHidden: boolean[] = []
+  _lastActiveDot: number = -1
+  _animRaf: number = 0
   dots: HTMLButtonElement[] = []
   _cleanups: (() => void)[] = []
 
@@ -1963,6 +1969,7 @@ class MzaCarousel {
     this.viewport = root.querySelector(".mzaCarousel-viewport") as HTMLElement
     this.track = root.querySelector(".mzaCarousel-track") as HTMLElement
     this.slides = Array.from(root.querySelectorAll(".mzaCarousel-slide")) as HTMLElement[]
+    this.cardBgs = this.slides.map((sl) => sl.querySelector(".mzaCard-bg-img") as HTMLElement | null)
     this.prevBtn = root.querySelector(".mzaCarousel-prev")
     this.nextBtn = root.querySelector(".mzaCarousel-next")
     this.pagination = root.querySelector(".mzaCarousel-pagination")
@@ -1990,21 +1997,20 @@ class MzaCarousel {
       {
         gap: 28,
         peek: 0.15,
-        rotateY: 34,
-        zDepth: 150,
-        scaleDrop: 0.09,
-        blurMax: 2.0,
+        rotateY: 30,
+        zDepth: 130,
+        scaleDrop: 0.085,
         activeLeftBias: 0.12,
-        interval: 4500,
-        transitionMs: 900,
+        interval: 4800,
+        transitionMs: 680,
         keyboard: true,
         breakpoints: [
           {
             mq: "(max-width: 1200px)",
             gap: 24,
             peek: 0.12,
-            rotateY: 28,
-            zDepth: 120,
+            rotateY: 24,
+            zDepth: 110,
             scaleDrop: 0.08,
             activeLeftBias: 0.1,
           },
@@ -2012,8 +2018,8 @@ class MzaCarousel {
             mq: "(max-width: 1000px)",
             gap: 18,
             peek: 0.09,
-            rotateY: 22,
-            zDepth: 90,
+            rotateY: 20,
+            zDepth: 85,
             scaleDrop: 0.07,
             activeLeftBias: 0.09,
           },
@@ -2042,14 +2048,15 @@ class MzaCarousel {
     if (this.isFF) {
       this.opts.rotateY = 10
       this.opts.zDepth = 0
-      this.opts.blurMax = 0
     }
     this._init()
   }
 
   destroy() {
     if (this.state.rafId) cancelAnimationFrame(this.state.rafId)
-    if (this._tiltRaf) cancelAnimationFrame(this._tiltRaf)
+    if (this._animRaf) cancelAnimationFrame(this._animRaf)
+    this.state.rafId = 0
+    this._animRaf = 0
     if (this.ro) this.ro.disconnect()
     if (this.io) this.io.disconnect()
     this._cleanups.forEach((fn) => fn())
@@ -2064,36 +2071,41 @@ class MzaCarousel {
     if (typeof IntersectionObserver !== "undefined") {
       this.io = new IntersectionObserver(
         (entries) => {
-          this.isInView = Boolean(entries[0]?.isIntersecting)
-          if (this.isInView) {
+          const visible = Boolean(entries[0]?.isIntersecting)
+          this.isInView = visible
+          if (visible) {
             this.state.startTime = performance.now()
+            this._ensureLoop()
+          } else if (this.state.rafId) {
+            cancelAnimationFrame(this.state.rafId)
+            this.state.rafId = 0
           }
         },
-        { rootMargin: "140px 0px" }
+        { rootMargin: "120px 0px" }
       )
       this.io.observe(this.root)
     }
     const onVisChange = () => {
-      if (!document.hidden) {
+      if (!document.hidden && this.isInView) {
         this.state.startTime = performance.now()
+        this._ensureLoop()
+      } else if (document.hidden && this.state.rafId) {
+        cancelAnimationFrame(this.state.rafId)
+        this.state.rafId = 0
       }
     }
     document.addEventListener("visibilitychange", onVisChange)
     this._cleanups.push(() => document.removeEventListener("visibilitychange", onVisChange))
     this.goTo(0, false)
     this._startCycle()
-    this._loop()
+    this._ensureLoop()
   }
 
   _preloadImages() {
-    this.slides.forEach((sl) => {
-      const card = sl.querySelector(".mzaCard")
-      if (!card) return
-      const bg = getComputedStyle(card).getPropertyValue("--mzaCard-bg")
-      const m = /url\((?:'|")?([^'")]+)(?:'|")?\)/.exec(bg)
-      if (m && m[1]) {
-        const img = new Image()
-        img.src = m[1]
+    this.cardBgs.forEach((el) => {
+      const img = el as HTMLImageElement | null
+      if (img && typeof img.decode === "function") {
+        img.decode().catch(() => {})
       }
     })
   }
@@ -2138,7 +2150,6 @@ class MzaCarousel {
       pe.addEventListener("pointermove", (e: PointerEvent) => this._onDragMove(e))
       pe.addEventListener("pointerup", (e: PointerEvent) => this._onDragEnd(e))
       pe.addEventListener("pointercancel", (e: PointerEvent) => this._onDragEnd(e))
-      pe.addEventListener("pointermove", (e: PointerEvent) => this._onTilt(e))
     }
     this.root.addEventListener("mouseenter", () => {
       this.state.hovering = true
@@ -2195,30 +2206,6 @@ class MzaCarousel {
     this.root.style.setProperty("--mzaCardH", `${cardH}px`)
   }
 
-  _tiltRaf: number = 0
-
-  _onTilt(e: PointerEvent) {
-    if (!this.viewport || this.state.animating || this.state.dragging || !this.isInView) return
-    this._pendingTiltClient = { x: e.clientX, y: e.clientY }
-    if (this._tiltRaf) return
-
-    this._tiltRaf = requestAnimationFrame(() => {
-      this._tiltRaf = 0
-      const pt = this._pendingTiltClient
-      if (!pt || !this.viewport) return
-      const r = this.cachedRect || this.viewport.getBoundingClientRect()
-      if (!this.cachedRect) {
-        this.cachedRect = { left: r.left, top: r.top, width: Math.max(1, r.width), height: Math.max(1, r.height) }
-      }
-      const mx = (pt.x - r.left) / r.width - 0.5
-      const my = (pt.y - r.top) / r.height - 0.5
-      this._tiltX = Number((my * -4).toFixed(2))
-      this._tiltY = Number((mx * 4).toFixed(2))
-      this.root.style.setProperty("--mzaTiltX", String(this._tiltX))
-      this.root.style.setProperty("--mzaTiltY", String(this._tiltY))
-    })
-  }
-
   _onDragStart(e: PointerEvent) {
     const target = e.target as HTMLElement | null
     if (target && target.closest("button, a, input, select, textarea")) {
@@ -2226,6 +2213,11 @@ class MzaCarousel {
     }
     if (e.pointerType === "mouse" && e.button !== 0) return
     e.preventDefault()
+    if (this._animRaf) {
+      cancelAnimationFrame(this._animRaf)
+      this._animRaf = 0
+      this.state.animating = false
+    }
     this.state.dragging = true
     this.state.pointerId = e.pointerId
     this.viewport.setPointerCapture(e.pointerId)
@@ -2260,7 +2252,7 @@ class MzaCarousel {
     }
     const v = this.state.v
     const threshold = 0.18
-    let target = Math.round(
+    const target = Math.round(
       this.state.pos - Math.sign(v) * (Math.abs(v) > threshold ? 0.5 : 0)
     )
     this.goTo(this._mod(target, this.n))
@@ -2271,11 +2263,14 @@ class MzaCarousel {
     this._renderProgress(0)
   }
 
-  _loop() {
+  _ensureLoop() {
+    if (this.state.rafId || !this.isInView || document.hidden) return
     const step = (t: number) => {
+      if (!this.isInView || document.hidden) {
+        this.state.rafId = 0
+        return
+      }
       if (
-        this.isInView &&
-        !document.hidden &&
         !this.state.dragging &&
         !this.state.hovering &&
         !this.state.animating
@@ -2305,21 +2300,34 @@ class MzaCarousel {
   }
 
   goTo(i: number, animate = true) {
+    if (this._animRaf) {
+      cancelAnimationFrame(this._animRaf)
+      this._animRaf = 0
+    }
     const start = this.state.pos || this.state.index
     const end = this._nearest(start, i)
     const dur = animate ? this.opts.transitionMs : 0
+    if (!dur) {
+      this.state.pos = end
+      this._afterSnap(i)
+      return
+    }
     const t0 = performance.now()
     const ease = (x: number) => 1 - Math.pow(1 - x, 3)
     this.state.animating = true
     const step = (now: number) => {
       const t = Math.min(1, (now - t0) / dur)
-      const p = dur ? ease(t) : 1
+      const p = ease(t)
       this.state.pos = start + (end - start) * p
       this._render()
-      if (t < 1) requestAnimationFrame(step)
-      else this._afterSnap(i)
+      if (t < 1) {
+        this._animRaf = requestAnimationFrame(step)
+      } else {
+        this._animRaf = 0
+        this._afterSnap(i)
+      }
     }
-    requestAnimationFrame(step)
+    this._animRaf = requestAnimationFrame(step)
   }
 
   _afterSnap(i: number) {
@@ -2343,8 +2351,6 @@ class MzaCarousel {
 
   _render(markActive = false) {
     const span = this.slideW + this.state.gap
-    const tiltX = this._tiltX
-    const tiltY = this._tiltY
     for (let i = 0; i < this.n; i++) {
       let d = i - this.state.pos
       if (d > this.n / 2) d -= this.n
@@ -2353,8 +2359,8 @@ class MzaCarousel {
       const s = this.slides[i]
       if (!s) continue
 
-      // Cacher hors-champ via visibility (évite le recalcul layout CSS display: none/grid à chaque frame)
-      const shouldHide = absD > 2.8
+      // Masquer hors-champ via visibility (0 reflow layout, 0 surcoût GPU)
+      const shouldHide = absD > 2.4
       if (this._slideHidden[i] !== shouldHide) {
         this._slideHidden[i] = shouldHide
         s.style.visibility = shouldHide ? "hidden" : "visible"
@@ -2364,35 +2370,32 @@ class MzaCarousel {
 
       const weight = Math.max(0, 1 - absD * 2)
       const biasActive = -this.slideW * this.opts.activeLeftBias * weight
-      const tx = Math.round((d * span + biasActive) * 10) / 10
-      const depth = Math.round(-absD * this.opts.zDepth * 10) / 10
-      const rot = Math.round(-d * this.opts.rotateY * 100) / 100
-      const scale = Math.round((1 - Math.min(absD * this.opts.scaleDrop, 0.42)) * 1000) / 1000
+      const tx = (d * span + biasActive).toFixed(1)
+      const depth = (-absD * this.opts.zDepth).toFixed(1)
+      const rot = (-d * this.opts.rotateY).toFixed(2)
+      const scale = (1 - Math.min(absD * this.opts.scaleDrop, 0.36)).toFixed(3)
       const z = Math.round(1000 - absD * 10)
 
+      // Pur transform GPU compositor (zéro setProperty CSS, zéro transition en conflit)
       s.style.transform = `translate3d(${tx}px,-50%,${depth}px) rotateY(${rot}deg) scale(${scale})`
-      s.style.zIndex = z.toString()
-      if (markActive)
-        s.dataset.state =
-          Math.round(this.state.index) === i ? "active" : "rest"
+      s.style.zIndex = String(z)
+      if (markActive) {
+        s.dataset.state = Math.round(this.state.index) === i ? "active" : "rest"
+      }
 
-      if (absD <= 1.5) {
-        const card = s.querySelector(".mzaCard") as HTMLElement
-        if (!card) continue
-        const parBase = Math.max(-1, Math.min(1, -d))
-        const parX = parBase * 48 + tiltY * 2.0
-        const parY = tiltX * -1.5
-        const bgX = parBase * -64 + tiltY * -2.4
-        card.style.setProperty("--mzaParX", `${parX.toFixed(1)}px`)
-        card.style.setProperty("--mzaParY", `${parY.toFixed(1)}px`)
-        card.style.setProperty("--mzaParBgX", `${bgX.toFixed(1)}px`)
-        card.style.setProperty("--mzaParBgY", `${(parY * 0.35).toFixed(1)}px`)
+      const bgImg = this.cardBgs[i]
+      if (bgImg && absD <= 1.6) {
+        const bgX = (Math.max(-1, Math.min(1, -d)) * -28).toFixed(1)
+        bgImg.style.transform = `translate3d(${bgX}px,0,0) scale(1.09)`
       }
     }
     const active = this._mod(Math.round(this.state.pos), this.n)
-    this.dots.forEach((d, i) =>
-      d.setAttribute("aria-selected", i === active ? "true" : "false")
-    )
+    if (active !== this._lastActiveDot) {
+      this._lastActiveDot = active
+      this.dots.forEach((d, i) =>
+        d.setAttribute("aria-selected", i === active ? "true" : "false")
+      )
+    }
   }
 }
 
@@ -6098,8 +6101,9 @@ export default function Home() {
                       className={`flagship-city-pill ${activeStudioId === studio.id ? "active" : ""}`}
                       onClick={() => setActiveStudioId(studio.id)}
                     >
-                      <span>{studio.code}</span>
+                      <span className="flagship-pill-code">{studio.code}</span>
                       <span className="flagship-pill-city-name">{studio.city}</span>
+                      <span className="flagship-pill-short">{studio.shortLabel}</span>
                     </button>
                   ))}
                 </div>
@@ -6175,7 +6179,7 @@ export default function Home() {
                           </div>
                         </div>
 
-                        {/* Deliverables & Couture Signature Ornament */}
+                        {/* Deliverables */}
                         <div className="flagship-dossier-footer">
                           <div className="flagship-spaces-list">
                             {studio.spaces.map((space, sIdx) => (
@@ -6183,15 +6187,6 @@ export default function Home() {
                                 {space}
                               </span>
                             ))}
-                          </div>
-
-                          <div className="flagship-couture-ornament" aria-hidden="true">
-                            <span className="flagship-ornament-line" />
-                            <span className="flagship-ornament-diamond" />
-                            <span className="flagship-ornament-label">
-                              Atelier · Étape {studio.index}
-                            </span>
-                            <span className="flagship-ornament-diamond" />
                           </div>
                         </div>
                       </div>
@@ -6392,7 +6387,15 @@ export default function Home() {
               <div className="mzaCarousel-track">
                 {carouselCategories.map((col, idx) => (
                   <article key={col.key} className="mzaCarousel-slide" role="group" aria-roledescription="slide" aria-label={`${idx + 1} of ${carouselCategories.length}`}>
-                    <div className="mzaCard" style={{ "--mzaCard-bg": `url('${col.image || "/couture/wedding8.webp"}')` } as React.CSSProperties}>
+                    <div className="mzaCard">
+                      <img
+                        src={col.image || "/couture/wedding8.webp"}
+                        alt=""
+                        aria-hidden="true"
+                        className="mzaCard-bg-img"
+                        loading="eager"
+                        decoding="async"
+                      />
                       <header className="mzaCard-head mzaPar-1">
                         <h2 className="mzaCard-title">{col.label}</h2>
                         <p className="mzaCard-kicker">{col.kicker || "Ligne Haute Couture"}</p>
@@ -7881,7 +7884,7 @@ export default function Home() {
                       }}
                     >
                       <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
-                      <span>Commander ce modèle • {selectedProduct.price}</span>
+                      <span>Commander</span>
                     </button>
                   </div>
                 </div>

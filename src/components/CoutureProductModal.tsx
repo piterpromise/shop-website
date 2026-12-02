@@ -633,7 +633,7 @@ export default function CoutureProductModal({
                 }}
               >
                 <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
-                <span>Commander ce modèle • {product.price}</span>
+                <span>Commander</span>
               </button>
             </div>
 

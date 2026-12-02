@@ -324,7 +324,7 @@ export default function ProductDetailModal({
               onClick={handleAdd}
             >
               <ShoppingBag size={17} />
-              <span>Commander ce modèle • {product.price}</span>
+              <span>Commander</span>
             </button>
           </div>
 
