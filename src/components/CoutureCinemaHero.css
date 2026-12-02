@@ -181,7 +181,7 @@
 .cinema-slide-item[data-slot="3"] {
   left: calc(var(--card-start) + var(--card-gap));
   z-index: 12;
-  opacity: 0.94;
+  opacity: 1;
   cursor: pointer;
 }
 

@@ -71,7 +71,6 @@ export default function CoutureCinemaHero({
   const isTransitioningRef = useRef<boolean>(false)
   const isHoveredRef = useRef<boolean>(false)
   const isStoryOpenRef = useRef<boolean>(false)
-  const hasMountedRef = useRef<boolean>(false)
   const activeIndexRef = useRef<number>(activeIndex)
   const splitInstanceRef = useRef<SplitText | null>(null)
   const autoplayTweenRef = useRef<gsap.core.Tween | null>(null)
@@ -228,9 +227,6 @@ export default function CoutureCinemaHero({
     const metricItems = stage.querySelectorAll(".cinema-reveal-metric")
     const leftActionItems = stage.querySelectorAll(".cinema-reveal-left")
     const rightControls = stage.querySelectorAll(".cinema-reveal-right")
-    const previewCards = stage.querySelectorAll(
-      '.cinema-slide-item[data-slot="2"], .cinema-slide-item[data-slot="3"]'
-    )
 
     const tl = gsap.timeline({ defaults: { force3D: true } })
     revealTlRef.current = tl
@@ -245,22 +241,6 @@ export default function CoutureCinemaHero({
           ease: "power2.out",
         },
         0
-      )
-    }
-
-    if (isInitialReload && previewCards.length) {
-      tl.fromTo(
-        previewCards,
-        { opacity: 0, x: 46 },
-        {
-          opacity: 1,
-          x: 0,
-          duration: 0.9,
-          stagger: 0.1,
-          ease: "coutureSilk",
-          clearProps: "x,opacity",
-        },
-        0.35
       )
     }
 
@@ -460,12 +440,18 @@ export default function CoutureCinemaHero({
     [stepSlide]
   )
 
-  // Initialisation au premier chargement de la page (reload)
+  // Initialisation StrictMode-safe au chargement / reload (chaque effet nettoie uniquement ses propres tweens)
   useLayoutEffect(() => {
-    if (!hasMountedRef.current) {
-      hasMountedRef.current = true
-      playSlideElementsReveal(true)
-      startAutoplayProgress(() => stepSlide("next"))
+    playSlideElementsReveal(true)
+    startAutoplayProgress(() => stepSlide("next"))
+
+    return () => {
+      revealTlRef.current?.kill()
+      autoplayTweenRef.current?.kill()
+      splitInstanceRef.current?.revert()
+      splitInstanceRef.current = null
+      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current)
+      if (revealDelayTimerRef.current) window.clearTimeout(revealDelayTimerRef.current)
     }
   }, [playSlideElementsReveal, startAutoplayProgress, stepSlide])
 
@@ -529,11 +515,6 @@ export default function CoutureCinemaHero({
 
     return () => {
       ctx.revert()
-      autoplayTweenRef.current?.kill()
-      revealTlRef.current?.kill()
-      splitInstanceRef.current?.revert()
-      if (transitionTimerRef.current) window.clearTimeout(transitionTimerRef.current)
-      if (revealDelayTimerRef.current) window.clearTimeout(revealDelayTimerRef.current)
     }
   }, [])
 
