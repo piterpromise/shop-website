@@ -1,17 +1,20 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import {
   ArrowRight,
   ArrowUpRight,
   CalendarDays,
+  Check,
+  CheckCircle2,
   Clock3,
   Expand,
+  Gem,
   Lock,
   LockOpen,
   MessageSquare,
-  MoreVertical,
   Pencil,
   Plus,
+  RefreshCw,
   Scissors,
   Search,
   Share2,
@@ -203,26 +206,52 @@ export default function Overview() {
     { value: "week" as Period, label: "Hebdo" },
   ];
 
-  /* ---------------- Capacité ---------------- */
-  const capacity = Math.min(100, Math.round((activeOrders.length / 8) * 100));
-  const R = 46;
-  const C = 2 * Math.PI * R;
-
   /* ---------------- Prochaine livraison ---------------- */
   const next = [...activeOrders].filter((o) => daysUntil(o.dueDate) >= 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   const nextDays = next ? daysUntil(next.dueDate) : 0;
   const stepIdx = next ? STEPS.indexOf(next.step) : 0;
   const filledDots = Math.round(((stepIdx + 1) / STEPS.length) * 30);
 
-  /* ---------------- Ligne Mariée ---------------- */
+  /* ---------------- Ligne Mariée (Courbe Bézier interactive) ---------------- */
   const bridal = data.orders.filter((o) => /mari|céleste|éternité/i.test(o.creation)).reduce((s, o) => s + o.total, 0);
-  const wave = useMemo(() => {
-    const pts = Array.from({ length: 40 }, (_, i) => {
-      const y = 34 + Math.sin(i * 0.55) * 10 + Math.sin(i * 1.7) * 6 - i * 0.35;
-      return `${(i / 39) * 300},${y.toFixed(1)}`;
+  const [hoveredBridalIdx, setHoveredBridalIdx] = useState<number | null>(null);
+  const bridalChart = useMemo(() => {
+    const base = Math.max(2400, bridal);
+    const weights = [0.54, 0.68, 0.61, 0.82, 0.76, 1.0];
+    const months = ["Oct", "Nov", "Déc", "Jan", "Fév", "Mar"];
+    const values = weights.map((w) => Math.round((base * w) / 10) * 10);
+    const maxV = Math.max(...values, 1);
+    const minV = Math.min(...values) * 0.72;
+    const W = 360;
+    const H = 86;
+    const padX = 14;
+    const padTop = 14;
+    const padBot = 12;
+    const pts = values.map((v, i) => {
+      const x = padX + (i / (values.length - 1)) * (W - padX * 2);
+      const ratio = (v - minV) / Math.max(1, maxV - minV);
+      const y = H - padBot - ratio * (H - padTop - padBot);
+      return { x, y, val: v, label: months[i] };
     });
-    return `M${pts.join(" L")}`;
-  }, []);
+
+    // Courbe Bézier cubique douce (Monotone-like smooth spline)
+    let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[Math.max(0, i - 1)];
+      const p1 = pts[i];
+      const p2 = pts[i + 1];
+      const p3 = pts[Math.min(pts.length - 1, i + 2)];
+      const cp1x = p1.x + (p2.x - p0.x) / 6;
+      const cp1y = p1.y + (p2.y - p0.y) / 6;
+      const cp2x = p2.x - (p3.x - p1.x) / 6;
+      const cp2y = p2.y - (p3.y - p1.y) / 6;
+      lineD += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+    }
+    const last = pts[pts.length - 1];
+    const areaD = `${lineD} L ${last.x.toFixed(1)} ${H} L ${pts[0].x.toFixed(1)} ${H} Z`;
+    return { pts, lineD, areaD, W, H };
+  }, [bridal]);
+  const activeBridalPt = bridalChart.pts[hoveredBridalIdx ?? bridalChart.pts.length - 1];
 
   /* ---------------- Revenus par ligne ---------------- */
   const [year, setYear] = useState<"2026" | "2025">("2026");
@@ -238,55 +267,312 @@ export default function Overview() {
     return (Object.keys(base) as Category[]).map((k) => ({ k, v: Math.round(base[k] * factor) })).sort((a, b) => b.v - a.v);
   }, [data, year]);
 
-  /* ---------------- Gestionnaire d'atelier ---------------- */
+  /* ---------------- Gestionnaire d'atelier (Dynamique, Interactif & Synchro BD) ---------------- */
   const [q, setQ] = useState("");
-  const [kinds, setKinds] = useState({ orders: true, fittings: true, messages: true });
+  const [kinds, setKinds] = useState({ orders: true, fittings: true, messages: true, creations: true });
   const [metric, setMetric] = useState(0);
-  const [stepPick, setStepPick] = useState<Step>("BRODERIE");
+  const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+  const [stepPick, setStepPick] = useState<Step>(() => {
+    const firstActive = data.orders.find((o) => o.status !== "LIVREE");
+    return firstActive?.step ?? "BRODERIE";
+  });
   const [syncing, setSyncing] = useState(false);
   const [cacheInfo, setCacheInfo] = useState<string | null>(null);
+
+  const stepsIndicatorRef = useRef<HTMLSpanElement>(null);
+  const liveIndicatorRef = useRef<HTMLSpanElement>(null);
+  const resultsIndicatorRef = useRef<HTMLSpanElement>(null);
+  const stepsListRef = useRef<HTMLUListElement>(null);
+
+  // Même physique GSAP que le menu déroulant PillSelect ("Dossier 153")
+  const moveDropdownHover = useCallback((ind: HTMLElement | null, target: HTMLElement | null) => {
+    if (!ind) return;
+    if (!target) {
+      gsap.to(ind, { opacity: 0, duration: 0.22, ease: "power2.out", overwrite: "auto" });
+      return;
+    }
+    gsap.to(ind, {
+      y: target.offsetTop,
+      height: target.offsetHeight,
+      opacity: 1,
+      duration: 0.28,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  }, []);
+
+  // Positionne l'indicateur sur l'étape active au repos
+  const snapStepIndicator = useCallback(() => {
+    const list = stepsListRef.current;
+    const ind = stepsIndicatorRef.current;
+    if (!list || !ind) return;
+    const activeBtn = list.querySelector<HTMLElement>(`[data-step-btn="${stepPick}"]`);
+    if (activeBtn) {
+      moveDropdownHover(ind, activeBtn);
+    }
+  }, [stepPick, moveDropdownHover]);
+
+  useLayoutEffect(() => {
+    snapStepIndicator();
+  }, [snapStepIndicator, q]);
 
   const results = useMemo(() => {
     const lq = q.trim().toLowerCase();
     if (!lq) return [];
-    const r: { id: string; tab: TabId; title: string; sub: string }[] = [];
-    if (kinds.orders) data.orders.filter((o) => `${o.ref} ${o.client} ${o.creation}`.toLowerCase().includes(lq)).forEach((o) => r.push({ id: o.id, tab: "orders", title: `${o.ref} · ${o.client}`, sub: o.creation }));
-    if (kinds.fittings) data.fittings.filter((f) => `${f.client} ${f.type} ${f.salon}`.toLowerCase().includes(lq)).forEach((f) => r.push({ id: f.id, tab: "fittings", title: f.client, sub: `${f.type} — ${fmtDay(f.date)} ${f.time}` }));
-    if (kinds.messages) data.messages.filter((m) => `${m.name} ${m.subject}`.toLowerCase().includes(lq)).forEach((m) => r.push({ id: m.id, tab: "concierge", title: m.name, sub: m.subject }));
-    return r.slice(0, 6);
-  }, [q, kinds, data]);
+    const r: { id: string; tab: TabId; kind: string; title: string; sub: string; meta: string }[] = [];
+    if (kinds.orders) {
+      data.orders
+        .filter((o) => `${o.ref} ${o.client} ${o.creation} ${STEP_LABEL[o.step]}`.toLowerCase().includes(lq))
+        .forEach((o) =>
+          r.push({
+            id: o.id,
+            tab: "orders",
+            kind: "Commande",
+            title: `${o.ref} · ${o.client}`,
+            sub: `${o.creation} · ${STEP_LABEL[o.step]}`,
+            meta: shownPrivate ? "•••" : `${euro(o.total)} €`,
+          })
+        );
+    }
+    if (kinds.fittings) {
+      data.fittings
+        .filter((f) => `${f.client} ${f.type} ${f.salon} ${f.stylist}`.toLowerCase().includes(lq))
+        .forEach((f) =>
+          r.push({
+            id: f.id,
+            tab: "fittings",
+            kind: "Essayage",
+            title: f.client,
+            sub: `${f.type} — ${f.salon}`,
+            meta: `${fmtDay(f.date)} · ${f.time}`,
+          })
+        );
+    }
+    if (kinds.messages) {
+      data.messages
+        .filter((m) => `${m.name} ${m.subject} ${m.body}`.toLowerCase().includes(lq))
+        .forEach((m) =>
+          r.push({
+            id: m.id,
+            tab: "concierge",
+            kind: m.read ? "Message" : "VIP Non lu",
+            title: m.name,
+            sub: m.subject,
+            meta: m.read ? "Lu" : "Nouveau",
+          })
+        );
+    }
+    if (kinds.creations) {
+      data.creations
+        .filter((c) => `${c.title} ${c.fabric} ${CATEGORY_LABEL[c.category] ?? c.category}`.toLowerCase().includes(lq))
+        .forEach((c) =>
+          r.push({
+            id: c.id,
+            tab: "creations",
+            kind: "Création",
+            title: c.title,
+            sub: c.fabric,
+            meta: shownPrivate ? "•••" : `${euro(c.price)} €`,
+          })
+        );
+    }
+    return r.slice(0, 7);
+  }, [q, kinds, data, shownPrivate]);
 
-  const metrics = [
-    { label: "Panier moyen", unit: "€", value: Math.round(data.orders.reduce((s, o) => s + o.total, 0) / Math.max(1, data.orders.length)), bars: data.orders.map((o) => o.total) },
-    { label: "Heures / création", unit: "h", value: Math.round(data.creations.reduce((s, c) => s + c.hours, 0) / Math.max(1, data.creations.length)), bars: data.creations.map((c) => c.hours) },
-    { label: "Acompte moyen", unit: "€", value: Math.round(data.orders.reduce((s, o) => s + o.deposit, 0) / Math.max(1, data.orders.length)), bars: data.orders.map((o) => o.deposit) },
-  ];
-  const m = metrics[metric];
-  const barsMax = Math.max(...m.bars, 1);
-  const bars = Array.from({ length: 14 }, (_, i) => m.bars[i % m.bars.length] * (0.55 + ((i * 37) % 45) / 100));
+  // Analytique 100% connectée aux vrais enregistrements de la BD
+  const metrics = useMemo(() => {
+    const avgBasket = Math.round(data.orders.reduce((s, o) => s + o.total, 0) / Math.max(1, data.orders.length));
+    const avgHours = Math.round(data.creations.reduce((s, c) => s + c.hours, 0) / Math.max(1, data.creations.length));
+    const avgDeposit = Math.round(data.orders.reduce((s, o) => s + o.deposit, 0) / Math.max(1, data.orders.length));
+    const publishedReviews = data.reviews.filter((rv) => rv.published);
+    const avgRating = publishedReviews.length
+      ? Number((publishedReviews.reduce((s, rv) => s + rv.rating, 0) / publishedReviews.length).toFixed(1))
+      : 5;
+
+    return [
+      {
+        key: "basket",
+        label: "Panier moyen",
+        unit: "€" as const,
+        value: avgBasket,
+        sub: `${data.orders.length} commandes en base`,
+        items: data.orders.slice(0, 10).map((o) => ({
+          id: o.id,
+          tab: "orders" as TabId,
+          val: o.total,
+          title: `${o.ref} · ${o.client.split(" ")[0]}`,
+          detail: shownPrivate ? "•••" : `${euro(o.total)} €`,
+          accent: o.status !== "LIVREE",
+        })),
+      },
+      {
+        key: "deposit",
+        label: "Acompte moyen",
+        unit: "€" as const,
+        value: avgDeposit,
+        sub: `${collectionRate}% encaissé global`,
+        items: data.orders.slice(0, 10).map((o) => ({
+          id: o.id,
+          tab: "orders" as TabId,
+          val: o.deposit,
+          title: `${o.ref} · ${o.client.split(" ")[0]}`,
+          detail: shownPrivate ? "•••" : `${euro(o.deposit)} / ${euro(o.total)} €`,
+          accent: o.deposit >= o.total * 0.5,
+        })),
+      },
+      {
+        key: "hours",
+        label: "Heures / création",
+        unit: "h" as const,
+        value: avgHours,
+        sub: `${data.creations.length} silhouettes actives`,
+        items: data.creations.slice(0, 10).map((c) => ({
+          id: c.id,
+          tab: "creations" as TabId,
+          val: c.hours,
+          title: c.title,
+          detail: `${c.hours}h · ${c.fabric.split(",")[0]}`,
+          accent: c.featured,
+        })),
+      },
+      {
+        key: "reviews",
+        label: "Note clientes",
+        unit: "/5" as const,
+        value: avgRating,
+        sub: `${publishedReviews.length} avis publiés`,
+        items: data.reviews.slice(0, 10).map((rv) => ({
+          id: rv.id,
+          tab: "reviews" as TabId,
+          val: rv.rating,
+          title: rv.client,
+          detail: `${rv.rating}/5 · ${rv.model}`,
+          accent: rv.rating >= 5,
+        })),
+      },
+    ];
+  }, [data, collectionRate, shownPrivate]);
+
+  const m = metrics[metric] ?? metrics[0];
+  const barsMax = Math.max(...m.items.map((it) => it.val), 1);
+  const activeBarItem = hoveredBarIdx !== null ? m.items[hoveredBarIdx] : m.items[0];
+
+  const ordersAtStep = useMemo(
+    () => data.orders.filter((o) => o.step === stepPick && o.status !== "LIVREE"),
+    [data.orders, stepPick]
+  );
+
+  // Mutation réelle BD : faire avancer une commande d'une étape d'atelier
+  const advanceOrderStep = (targetOrderId: string) => {
+    const target = data.orders.find((o) => o.id === targetOrderId);
+    if (!target) return;
+    const idx = STEPS.indexOf(target.step);
+    if (idx < STEPS.length - 1) {
+      const nextStep = STEPS[idx + 1];
+      update("orders", (list) =>
+        list.map((o) => (o.id === target.id ? { ...o, step: nextStep } : o))
+      );
+      setStepPick(nextStep);
+      notify(`${target.ref} (${target.client.split(" ")[0]}) avancée vers « ${STEP_LABEL[nextStep]} »`);
+    } else {
+      update("orders", (list) =>
+        list.map((o) => (o.id === target.id ? { ...o, status: "PRETE" } : o))
+      );
+      notify(`${target.ref} marquée Prête pour livraison`);
+    }
+  };
+
+  // File d'actions prioritaires en temps réel synchronisée avec les filtres actifs
+  const liveActions = useMemo(() => {
+    type LiveAction = {
+      id: string;
+      kind: "orders" | "fittings" | "messages";
+      badge: string;
+      title: string;
+      sub: string;
+      actionLabel: string;
+      onAction: () => void;
+      onOpen: () => void;
+    };
+    const items: LiveAction[] = [];
+
+    if (kinds.fittings) {
+      data.fittings
+        .filter((f) => f.status === "EN_ATTENTE")
+        .slice(0, 2)
+        .forEach((f) => {
+          items.push({
+            id: `fit-${f.id}`,
+            kind: "fittings",
+            badge: "Essayage",
+            title: f.client,
+            sub: `${f.type} · ${fmtDay(f.date)} ${f.time}`,
+            actionLabel: "Confirmer",
+            onAction: () => {
+              update("fittings", (list) =>
+                list.map((x) => (x.id === f.id ? { ...x, status: "CONFIRME" } : x))
+              );
+              notify(`Essayage de ${f.client} confirmé en base`);
+            },
+            onOpen: () => goTo("fittings", `open:${f.id}`),
+          });
+        });
+    }
+
+    if (kinds.messages) {
+      data.messages
+        .filter((msg) => !msg.read)
+        .slice(0, 2)
+        .forEach((msg) => {
+          items.push({
+            id: `msg-${msg.id}`,
+            kind: "messages",
+            badge: "VIP",
+            title: msg.name,
+            sub: msg.subject,
+            actionLabel: "Marquer lu",
+            onAction: () => {
+              update("messages", (list) =>
+                list.map((x) => (x.id === msg.id ? { ...x, read: true } : x))
+              );
+              notify(`Message de ${msg.name} marqué comme lu`);
+            },
+            onOpen: () => goTo("concierge", `open:${msg.id}`),
+          });
+        });
+    }
+
+    if (kinds.orders) {
+      data.orders
+        .filter((o) => o.status !== "LIVREE")
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+        .slice(0, 3)
+        .forEach((o) => {
+          const dLeft = daysUntil(o.dueDate);
+          items.push({
+            id: `ord-${o.id}`,
+            kind: "orders",
+            badge: dLeft <= 7 ? `J-${Math.max(0, dLeft)}` : STEP_LABEL[o.step],
+            title: `${o.ref} · ${o.client.split(" ")[0]}`,
+            sub: o.creation,
+            actionLabel: "Avancer",
+            onAction: () => advanceOrderStep(o.id),
+            onOpen: () => goTo("orders", `open:${o.id}`),
+          });
+        });
+    }
+
+    return items.slice(0, 4);
+  }, [data, kinds, update, notify, goTo]);
 
   const syncCache = async () => {
     setSyncing(true);
     await cache.delPattern("couture:*");
     const res = await getOrSetCache(CACHE_KEYS.STATS_KPIS, async () => ({ revenue, deposits, at: Date.now() }), TTL.KPIS);
     const hit = await getOrSetCache(CACHE_KEYS.STATS_KPIS, async () => ({ revenue, deposits, at: Date.now() }), TTL.KPIS);
-    setCacheInfo(`PostgreSQL ${res.latencyMs} ms → Redis ${hit.latencyMs} ms`);
+    setCacheInfo(`PG ${res.latencyMs}ms → Redis ${hit.latencyMs}ms`);
     setSyncing(false);
     notify("Cache Redis resynchronisé depuis PostgreSQL");
-  };
-
-  /* ---------------- Satisfaction ---------------- */
-  const QUESTIONS = ["Comment s'est passé le dernier essayage ?", "Les délais de confection sont-ils tenus ?", "L'accueil en salon privé était-il parfait ?"];
-  const [qIdx, setQIdx] = useState(0);
-  const [voted, setVoted] = useState<number | null>(null);
-  const votes = data.satisfaction;
-  const total = votes.reduce((s, v) => s + v, 0);
-  const avg = total ? (votes.reduce((s, v, i) => s + v * (i + 1), 0) / total).toFixed(1) : "—";
-
-  const vote = (i: number) => {
-    setVoted(i);
-    update("satisfaction", (v) => v.map((n, k) => (k === i ? n + 1 : n)));
-    notify("Merci, votre retour a été enregistré");
   };
 
   const exportReport = () => {
@@ -532,20 +818,6 @@ export default function Overview() {
           </span>
         </button>
 
-        {/* Anneau de capacité */}
-        <div className="cd-a-ring" data-anim>
-          <div className="cd-ring">
-            <svg viewBox="0 0 110 110" aria-hidden>
-              <circle cx="55" cy="55" r={R} className="cd-ring-track" />
-              <circle cx="55" cy="55" r={R} className="cd-ring-value" strokeDasharray={`${(capacity / 100) * C} ${C}`} />
-            </svg>
-            <div>
-              <strong>{capacity}%</strong>
-              <small>Capacité</small>
-            </div>
-          </div>
-        </div>
-
         {/* Prochaine livraison */}
         <article className="cd-card cd-a-days" data-anim>
           <span className="cd-round-ico">
@@ -576,12 +848,21 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Ligne Mariée */}
+        {/* Ligne Mariée (Étendue + Courbe Bézier interactive) */}
         <article className="cd-card cd-a-stock" data-anim>
           <div className="cd-row-between">
-            <span className="cd-round-ico">
-              <Zap size={15} />
-            </span>
+            <div className="cd-stock-head-left">
+              <span className="cd-round-ico">
+                <Zap size={15} />
+              </span>
+              {activeBridalPt && (
+                <span className="cd-stock-point-pill">
+                  <i aria-hidden="true" />
+                  <span>{activeBridalPt.label}</span>
+                  <strong>€ {money(activeBridalPt.val)}</strong>
+                </span>
+              )}
+            </div>
             <div className="cd-money cd-money-lg">
               <em>€</em>{" "}
               <span className="cd-money-val" data-money>
@@ -589,9 +870,64 @@ export default function Overview() {
               </span>
             </div>
           </div>
-          <svg className="cd-wave" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden>
-            <path d={wave} />
-          </svg>
+
+          <div className="cd-spline-wrap" onMouseLeave={() => setHoveredBridalIdx(null)}>
+            <svg
+              className="cd-spline"
+              viewBox={`0 0 ${bridalChart.W} ${bridalChart.H}`}
+              preserveAspectRatio="none"
+              role="img"
+              aria-label="Évolution mensuelle Ligne Mariée"
+            >
+              <defs>
+                <linearGradient id="cdBridalAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--cd-accent)" stopOpacity="0.28" />
+                  <stop offset="100%" stopColor="var(--cd-accent)" stopOpacity="0.01" />
+                </linearGradient>
+              </defs>
+              <line x1="0" y1="22" x2={bridalChart.W} y2="22" className="cd-spline-grid" />
+              <line x1="0" y1="54" x2={bridalChart.W} y2="54" className="cd-spline-grid" />
+              <path d={bridalChart.areaD} className="cd-spline-area" fill="url(#cdBridalAreaGrad)" />
+              <path d={bridalChart.lineD} className="cd-spline-line" />
+              {activeBridalPt && (
+                <line
+                  x1={activeBridalPt.x}
+                  y1={activeBridalPt.y}
+                  x2={activeBridalPt.x}
+                  y2={bridalChart.H}
+                  className="cd-spline-guide"
+                />
+              )}
+              {bridalChart.pts.map((pt, i) => {
+                const isLit = (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i;
+                return (
+                  <g
+                    key={pt.label}
+                    className={cx("cd-spline-node", isLit && "is-lit")}
+                    onMouseEnter={() => setHoveredBridalIdx(i)}
+                  >
+                    <circle cx={pt.x} cy={pt.y} r="14" className="cd-spline-hit" />
+                    {isLit && <circle cx={pt.x} cy={pt.y} r="7" className="cd-spline-halo" />}
+                    <circle cx={pt.x} cy={pt.y} r={isLit ? 4 : 2.6} className="cd-spline-dot" />
+                  </g>
+                );
+              })}
+            </svg>
+            <div className="cd-spline-months">
+              {bridalChart.pts.map((pt, i) => (
+                <button
+                  key={pt.label}
+                  type="button"
+                  className={cx("cd-spline-month", (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i && "is-lit")}
+                  onMouseEnter={() => setHoveredBridalIdx(i)}
+                  onFocus={() => setHoveredBridalIdx(i)}
+                >
+                  {pt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div className="cd-row-between cd-align-end">
             <div>
               <h3 className="cd-h3">Ligne Mariée</h3>
@@ -622,174 +958,314 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Gestionnaire d'atelier */}
+        {/* Gestionnaire d'atelier (Étendu pleine largeur, dynamique & synchronisé BD) */}
         <article className="cd-card cd-a-act" data-anim>
-          <div className="cd-row-between">
-            <h3 className="cd-h3">Gestionnaire d'atelier</h3>
+          <div className="cd-row-between cd-act-head">
+            <div className="cd-act-title-wrap">
+              <h3 className="cd-h3">Gestionnaire d&apos;atelier</h3>
+              <span className="cd-act-live-pill">
+                <i aria-hidden="true" />
+                {activeOrders.length} en cours · {data.fittings.filter((f) => f.status !== "ANNULE").length} essayages
+              </span>
+            </div>
             <div className="cd-inline">
-              <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => goTo("settings")} aria-label="Options">
-                <MoreVertical size={15} />
+              <button
+                type="button"
+                className={cx("cd-pill-btn cd-act-sync-pill", syncing && "is-syncing")}
+                onClick={syncCache}
+                disabled={syncing}
+                title="Resynchroniser Redis depuis PostgreSQL"
+              >
+                <RefreshCw size={13} className={cx(syncing && "cd-spin")} />
+                <span>{syncing ? "Sync…" : cacheInfo ?? "Sync BD"}</span>
               </button>
-              <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => goTo("orders")} aria-label="Agrandir">
+              <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => goTo("orders")} aria-label="Voir toutes les commandes" title="Voir toutes les commandes">
                 <Expand size={14} />
               </button>
-              <button type="button" className="cd-pill-btn" onClick={() => setKinds({ orders: true, fittings: true, messages: true })}>
+              <button
+                type="button"
+                className="cd-pill-btn"
+                onClick={() => {
+                  setQ("");
+                  setKinds({ orders: true, fittings: true, messages: true, creations: true });
+                }}
+                title="Réinitialiser les filtres"
+              >
                 <SlidersHorizontal size={13} /> Filtres
               </button>
             </div>
           </div>
 
           <div className="cd-act-toolbar">
-            <div className="cd-field cd-field-sm">
+            <div className="cd-field cd-act-search-field">
               <span className="cd-field-icon">
-                <Search size={15} />
+                <Search size={16} />
               </span>
               <div className="input-effect">
-                <input className={cx("effect-21", q && "has-content")} value={q} placeholder="" aria-label="Rechercher dans l'activité" onChange={(e) => setQ(e.target.value)} />
-                <label>Rechercher dans l'activité…</label>
+                <input
+                  className={cx("effect-21", q && "has-content")}
+                  value={q}
+                  placeholder=""
+                  aria-label="Rechercher dans l'activité de l'atelier"
+                  onChange={(e) => setQ(e.target.value)}
+                />
+                <label>Rechercher une commande, cliente, essayage ou création…</label>
                 <span className="focus-border">
                   <i />
                 </span>
               </div>
+              {q && (
+                <button
+                  type="button"
+                  className="cd-act-search-clear"
+                  onClick={() => setQ("")}
+                  aria-label="Effacer la recherche"
+                >
+                  <X size={14} />
+                </button>
+              )}
             </div>
             <div className="cd-tags">
               {(
                 [
-                  ["orders", "Commandes"],
-                  ["fittings", "Essayages"],
-                  ["messages", "Messages"],
+                  ["orders", "Commandes", data.orders.length],
+                  ["fittings", "Essayages", data.fittings.length],
+                  ["messages", "Messages", data.messages.length],
+                  ["creations", "Créations", data.creations.length],
                 ] as const
-              ).map(([k, label]) => (
-                <button key={k} type="button" className={cx("cd-tag", kinds[k] && "is-on")} onClick={() => setKinds((s) => ({ ...s, [k]: !s[k] }))}>
-                  {label} {kinds[k] ? <X size={11} /> : <Plus size={11} />}
+              ).map(([k, label, count]) => (
+                <button
+                  key={k}
+                  type="button"
+                  className={cx("cd-tag cd-dd-hoverable", kinds[k] && "is-on")}
+                  onClick={() => setKinds((s) => ({ ...s, [k]: !s[k] }))}
+                >
+                  <span className="cd-pillselect-dot" aria-hidden="true" />
+                  <span>{label}</span>
+                  <em>{count}</em>
+                  {kinds[k] ? <X size={11} /> : <Plus size={11} />}
                 </button>
               ))}
             </div>
           </div>
 
           {q.trim() ? (
-            <ul className="cd-results">
-              {results.length === 0 && <li className="cd-muted">Aucun résultat pour « {q} »</li>}
+            <ul
+              className="cd-results cd-dd-list"
+              onMouseLeave={() => moveDropdownHover(resultsIndicatorRef.current, null)}
+            >
+              <span ref={resultsIndicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+              {results.length === 0 && <li className="cd-muted cd-results-empty">Aucun résultat en base pour « {q} »</li>}
               {results.map((r) => (
-                <li key={r.id}>
-                  <button type="button" onClick={() => goTo(r.tab, `open:${r.id}`)}>
-                    <strong>{r.title}</strong>
-                    <small>{r.sub}</small>
-                    <ArrowUpRight size={14} />
+                <li key={`${r.tab}-${r.id}`}>
+                  <button
+                    type="button"
+                    className="cd-dd-row"
+                    onMouseEnter={(e) => moveDropdownHover(resultsIndicatorRef.current, e.currentTarget)}
+                    onFocus={(e) => moveDropdownHover(resultsIndicatorRef.current, e.currentTarget)}
+                    onClick={() => goTo(r.tab, `open:${r.id}`)}
+                  >
+                    <span className="cd-dd-row-main">
+                      <span className="cd-pillselect-dot" aria-hidden="true" />
+                      <strong>{r.title}</strong>
+                      <small>{r.sub}</small>
+                    </span>
+                    <span className="cd-dd-row-right">
+                      <span className="cd-act-kind-badge">{r.kind}</span>
+                      <em>{r.meta}</em>
+                      <ArrowUpRight size={14} />
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
           ) : (
             <div className="cd-act-grid">
-              <div className="cd-sub">
-                <div className="cd-money cd-money-xl">
-                  {m.unit === "€" && <em>€</em>}{" "}
-                  {m.unit === "€" ? (
-                    <span className="cd-money-val" data-money>
-                      {money(m.value)}
-                    </span>
-                  ) : (
-                    m.value
-                  )}
-                  <small>{m.unit === "€" ? "EUR" : "heures"}</small>
+              {/* Colonne 1 : Analytique Live interactive sur les vrais enregistrements BD */}
+              <div className="cd-sub cd-act-kpi-panel">
+                <div className="cd-row-between">
+                  <div>
+                    <div className="cd-money cd-money-xl">
+                      {m.unit === "€" && <em>€</em>}{" "}
+                      {m.unit === "€" ? (
+                        <span className="cd-money-val" data-money>
+                          {money(m.value)}
+                        </span>
+                      ) : (
+                        <span>{m.value}</span>
+                      )}
+                      <small>{m.unit === "€" ? "EUR" : m.unit === "h" ? "heures" : "/ 5"}</small>
+                    </div>
+                    <small className="cd-muted">{m.label} · {m.sub}</small>
+                  </div>
                 </div>
-                <small className="cd-muted">{m.label}</small>
-                <div className="cd-bars" aria-hidden>
-                  {bars.map((b, i) => (
-                    <i key={i} className={cx(i % 3 === 0 && "is-accent")} style={{ height: `${Math.max(14, (b / barsMax) * 100)}%` }} />
-                  ))}
+
+                <div className="cd-act-bars-interactive" onMouseLeave={() => setHoveredBarIdx(null)}>
+                  {m.items.map((item, i) => {
+                    const pct = Math.max(18, Math.round((item.val / barsMax) * 100));
+                    const isActiveBar = hoveredBarIdx === i;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        className={cx("cd-act-bar-col", item.accent && "is-accent", isActiveBar && "is-hovered")}
+                        onMouseEnter={() => setHoveredBarIdx(i)}
+                        onFocus={() => setHoveredBarIdx(i)}
+                        onClick={() => goTo(item.tab, `open:${item.id}`)}
+                        aria-label={`${item.title} — ${item.detail}`}
+                        title={`${item.title} (${item.detail})`}
+                      >
+                        <i style={{ height: `${pct}%` }} />
+                      </button>
+                    );
+                  })}
                 </div>
-                <div className="cd-carousel-dots">
-                  {metrics.map((_, i) => (
-                    <button key={i} type="button" className={cx(i === metric && "is-active")} onClick={() => setMetric(i)} aria-label={metrics[i].label} />
+
+                {activeBarItem && (
+                  <div className="cd-act-bar-caption">
+                    <span className="cd-pillselect-dot is-lit" aria-hidden="true" />
+                    <strong>{activeBarItem.title}</strong>
+                    <em>{activeBarItem.detail}</em>
+                  </div>
+                )}
+
+                <div className="cd-act-metric-tabs">
+                  {metrics.map((met, i) => (
+                    <button
+                      key={met.key}
+                      type="button"
+                      className={cx("cd-act-metric-tab cd-dd-hoverable", i === metric && "is-active")}
+                      onClick={() => {
+                        setMetric(i);
+                        setHoveredBarIdx(null);
+                      }}
+                    >
+                      {met.label.split(" ")[0]}
+                    </button>
                   ))}
                 </div>
               </div>
 
-              <div className="cd-sub">
+              {/* Colonne 2 : Pipeline des 5 étapes d'atelier (Hover Dropdown + Avancement BD 1-clic) */}
+              <div className="cd-sub cd-act-pipeline-panel">
                 <div className="cd-row-between">
-                  <strong className="cd-sub-title">Étapes d'atelier</strong>
+                  <strong className="cd-sub-title">Pipeline d&apos;atelier</strong>
                   <button type="button" className="cd-icon-btn cd-icon-btn-xs" onClick={() => goTo("orders")} aria-label="Toutes les commandes">
-                    <MoreVertical size={13} />
+                    <ArrowUpRight size={13} />
                   </button>
                 </div>
-                <ul className="cd-steps">
-                  {(["BRODERIE", "COUPE", "FINITIONS"] as Step[]).map((s) => {
+
+                <ul
+                  ref={stepsListRef}
+                  className="cd-steps cd-dd-list"
+                  onMouseLeave={snapStepIndicator}
+                >
+                  <span ref={stepsIndicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+                  {STEPS.map((s) => {
                     const count = data.orders.filter((o) => o.step === s && o.status !== "LIVREE").length;
+                    const active = stepPick === s;
                     return (
                       <li key={s}>
-                        <button type="button" className={cx(stepPick === s && "is-active")} onClick={() => setStepPick(s)}>
-                          <i>{count}</i>
-                          {STEP_LABEL[s]}
+                        <button
+                          type="button"
+                          data-step-btn={s}
+                          className={cx("cd-dd-row", active && "is-active")}
+                          onMouseEnter={(e) => moveDropdownHover(stepsIndicatorRef.current, e.currentTarget)}
+                          onFocus={(e) => moveDropdownHover(stepsIndicatorRef.current, e.currentTarget)}
+                          onClick={() => setStepPick(s)}
+                        >
+                          <span className="cd-dd-row-main">
+                            <span className="cd-pillselect-dot" aria-hidden="true" />
+                            <span>{STEP_LABEL[s]}</span>
+                          </span>
+                          <span className="cd-dd-row-right">
+                            <i>{count}</i>
+                            {active && <Check size={12} className="cd-pillselect-check" />}
+                          </span>
                         </button>
                       </li>
                     );
                   })}
                 </ul>
-                <small className="cd-muted cd-steps-foot">
-                  {data.orders
-                    .filter((o) => o.step === stepPick && o.status !== "LIVREE")
-                    .map((o) => o.client.split(" ")[0])
-                    .join(", ") || "Aucune pièce à cette étape"}
-                </small>
+
+                <div className="cd-act-step-detail">
+                  {ordersAtStep.length > 0 ? (
+                    <div className="cd-act-step-card">
+                      <div className="cd-act-step-card-info" onClick={() => goTo("orders", `open:${ordersAtStep[0].id}`)}>
+                        <strong>{ordersAtStep[0].client.split(" ")[0]}</strong>
+                        <small>{ordersAtStep[0].creation}</small>
+                      </div>
+                      <button
+                        type="button"
+                        className="cd-act-quick-btn cd-dd-hoverable"
+                        onClick={() => advanceOrderStep(ordersAtStep[0].id)}
+                        title="Passer à l'étape suivante en base"
+                      >
+                        <span>Étape +</span>
+                        <ArrowRight size={12} />
+                      </button>
+                    </div>
+                  ) : (
+                    <small className="cd-muted">Aucune pièce active à « {STEP_LABEL[stepPick]} »</small>
+                  )}
+                </div>
               </div>
 
-              <div className="cd-sub cd-sub-center">
-                <svg className="cd-sunburst" viewBox="0 0 60 60" aria-hidden>
-                  {Array.from({ length: 16 }, (_, i) => (
-                    <line key={i} x1="30" y1="30" x2={30 + 26 * Math.cos((i * Math.PI) / 8)} y2={30 + 26 * Math.sin((i * Math.PI) / 8)} />
-                  ))}
-                  <circle cx="30" cy="30" r="10" />
-                </svg>
-                <strong className="cd-sub-title">Cache Redis</strong>
-                <small className="cd-muted">{cacheInfo ?? "Accélérez les lectures en resynchronisant le cache depuis PostgreSQL."}</small>
-                <button type="button" className="cd-btn cd-btn-accent cd-btn-sm cd-btn-block" onClick={syncCache} disabled={syncing}>
-                  {syncing ? "Synchronisation…" : "Synchroniser"}
-                </button>
+              {/* Colonne 3 : File d'actions prioritaires Live (Synchro BD 1-clic + Hover Dropdown) */}
+              <div className="cd-sub cd-act-live-panel">
+                <div className="cd-row-between">
+                  <strong className="cd-sub-title">Actions prioritaires</strong>
+                  <span className="cd-act-db-tag">
+                    <Gem size={11} /> Live BD
+                  </span>
+                </div>
+
+                {liveActions.length > 0 ? (
+                  <ul
+                    className="cd-act-live-list cd-dd-list"
+                    onMouseLeave={() => moveDropdownHover(liveIndicatorRef.current, null)}
+                  >
+                    <span ref={liveIndicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+                    {liveActions.map((act) => (
+                      <li key={act.id}>
+                        <div
+                          className="cd-dd-row cd-act-live-row"
+                          onMouseEnter={(e) => moveDropdownHover(liveIndicatorRef.current, e.currentTarget)}
+                        >
+                          <button
+                            type="button"
+                            className="cd-act-live-open"
+                            onFocus={(e) => moveDropdownHover(liveIndicatorRef.current, e.currentTarget.parentElement)}
+                            onClick={act.onOpen}
+                          >
+                            <span className="cd-pillselect-dot" aria-hidden="true" />
+                            <span className="cd-act-live-copy">
+                              <strong>{act.title}</strong>
+                              <small>{act.sub}</small>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            className="cd-act-quick-btn cd-dd-hoverable"
+                            onClick={act.onAction}
+                          >
+                            <CheckCircle2 size={12} />
+                            <span>{act.actionLabel}</span>
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="cd-act-all-clear">
+                    <CheckCircle2 size={22} />
+                    <strong>Atelier à jour</strong>
+                    <small className="cd-muted">Toutes les actions filtrées sont traitées.</small>
+                  </div>
+                )}
               </div>
             </div>
           )}
-        </article>
-
-        {/* Satisfaction clientes */}
-        <article className="cd-card cd-a-review" data-anim>
-          <div className="cd-row-between">
-            <div className="cd-carousel-dots cd-carousel-dots-left">
-              {QUESTIONS.map((_, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  className={cx(i === qIdx && "is-active")}
-                  onClick={() => {
-                    setQIdx(i);
-                    setVoted(null);
-                  }}
-                  aria-label={`Question ${i + 1}`}
-                />
-              ))}
-            </div>
-            <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => setVoted(null)} aria-label="Réinitialiser">
-              <X size={14} />
-            </button>
-          </div>
-          <small className="cd-muted">Note d'expérience · moyenne {avg}/5</small>
-          <h3 className="cd-h3 cd-review-q">{QUESTIONS[qIdx]}</h3>
-          <div className="cd-faces">
-            {[
-              "M7 15 Q12 8 17 15",
-              "M7 13 Q12 9.5 17 13",
-              "M7 12 L17 12",
-              "M7 11 Q12 14.5 17 11",
-              "M7 9 Q12 17 17 9",
-            ].map((d, i) => (
-              <button key={i} type="button" className={cx(voted === i && "is-active")} onClick={() => vote(i)} aria-label={`Note ${i + 1} sur 5`}>
-                <svg viewBox="0 0 24 24" aria-hidden>
-                  <path d={d} />
-                </svg>
-              </button>
-            ))}
-          </div>
         </article>
       </section>
     </>

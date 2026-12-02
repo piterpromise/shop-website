@@ -1,7 +1,7 @@
-import React, { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
-import { ArrowLeft, ArrowRight, Check, ChevronDown, X, type LucideIcon } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X, type LucideIcon } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faStar } from "@fortawesome/free-solid-svg-icons";
 
@@ -26,18 +26,236 @@ type Field21Props = {
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 };
 
-export function Field21({ label, icon: Icon, value, onChange, type = "text", required, min, step, autoFocus, className, placeholder = "", inputRef, onKeyDown }: Field21Props) {
-  // Les types date/heure affichent toujours une valeur : le label reste flottant
-  const always = type === "date" || type === "time";
+const FR_MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const FR_MONTHS_SHORT = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const FR_WEEKDAYS = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"];
+
+function parseIsoDate(iso: string): Date {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
+  if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return new Date();
+}
+
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+function formatFrenchDate(iso: string): string {
+  if (!iso) return "Choisir une date";
+  const d = parseIsoDate(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return `${String(d.getDate()).padStart(2, "0")} ${FR_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/* Calendrier couture personnalisé pour Field21 type="date" */
+function DateField21({
+  label,
+  icon: Icon,
+  value,
+  onChange,
+  required,
+  className,
+}: {
+  label: string;
+  icon: LucideIcon;
+  value: string;
+  onChange: (v: string) => void;
+  required?: boolean;
+  className?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const selected = useMemo(() => parseIsoDate(value), [value]);
+  const [viewYear, setViewYear] = useState(() => selected.getFullYear());
+  const [viewMonth, setViewMonth] = useState(() => selected.getMonth());
+
+  useEffect(() => {
+    if (open) {
+      const d = parseIsoDate(value);
+      setViewYear(d.getFullYear());
+      setViewMonth(d.getMonth());
+    }
+  }, [open, value]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onDocDown);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open || !popRef.current) return;
+    gsap.fromTo(
+      popRef.current,
+      { opacity: 0, y: -6, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform,opacity" },
+    );
+  }, [open]);
+
+  const calendarDays = useMemo(() => {
+    const first = new Date(viewYear, viewMonth, 1);
+    const startOffset = (first.getDay() + 6) % 7; // Lundi = 0
+    const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
+    const cells: { date: Date; iso: string; outside: boolean }[] = [];
+
+    for (let i = startOffset - 1; i >= 0; i--) {
+      const d = new Date(viewYear, viewMonth - 1, prevMonthDays - i);
+      cells.push({ date: d, iso: toIsoDate(d), outside: true });
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const d = new Date(viewYear, viewMonth, day);
+      cells.push({ date: d, iso: toIsoDate(d), outside: false });
+    }
+    while (cells.length % 7 !== 0) {
+      const nextDay = cells.length - (startOffset + daysInMonth) + 1;
+      const d = new Date(viewYear, viewMonth + 1, nextDay);
+      cells.push({ date: d, iso: toIsoDate(d), outside: true });
+    }
+    return cells;
+  }, [viewYear, viewMonth]);
+
+  const todayIso = toIsoDate(new Date());
+
+  const stepMonth = (delta: number) => {
+    const next = new Date(viewYear, viewMonth + delta, 1);
+    setViewYear(next.getFullYear());
+    setViewMonth(next.getMonth());
+  };
+
   return (
-    <div className={cx("cd-field", className)}>
+    <div ref={wrapRef} className={cx("cd-field cd-field-date", open && "is-open", className)}>
+      <span className="cd-field-icon">
+        <Icon size={16} />
+      </span>
+      <div className="input-effect">
+        <button
+          type="button"
+          className={cx("effect-21 cd-custom-trigger has-content", open && "is-focused")}
+          aria-label={label}
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+        >
+          <span className="cd-custom-trigger-val">{formatFrenchDate(value)}</span>
+          <span className="cd-date-badge" aria-hidden="true">
+            <CalendarDays size={13} />
+          </span>
+        </button>
+        <label>
+          {label}
+          {required && " *"}
+        </label>
+        <span className="focus-border">
+          <i />
+        </span>
+
+        {open && (
+          <div ref={popRef} className="cd-cal-popover" role="dialog" aria-label={`Calendrier — ${label}`}>
+            <div className="cd-cal-head">
+              <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(-1)} aria-label="Mois précédent">
+                <ChevronLeft size={14} />
+              </button>
+              <strong className="cd-cal-title">
+                {FR_MONTHS[viewMonth]} {viewYear}
+              </strong>
+              <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(1)} aria-label="Mois suivant">
+                <ChevronRight size={14} />
+              </button>
+            </div>
+            <div className="cd-cal-weekdays">
+              {FR_WEEKDAYS.map((wd) => (
+                <span key={wd}>{wd}</span>
+              ))}
+            </div>
+            <div className="cd-cal-grid">
+              {calendarDays.map((cell) => {
+                const isSelected = cell.iso === value;
+                const isToday = cell.iso === todayIso;
+                return (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    className={cx(
+                      "cd-cal-day cd-dd-hoverable",
+                      cell.outside && "is-outside",
+                      isToday && "is-today",
+                      isSelected && "is-selected",
+                    )}
+                    onClick={() => {
+                      onChange(cell.iso);
+                      setOpen(false);
+                    }}
+                  >
+                    {cell.date.getDate()}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="cd-cal-foot">
+              <button
+                type="button"
+                className="cd-cal-today-btn cd-dd-hoverable"
+                onClick={() => {
+                  onChange(todayIso);
+                  setOpen(false);
+                }}
+              >
+                Aujourd&apos;hui
+              </button>
+              <span className="cd-cal-iso">{value || "—"}</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function Field21({ label, icon: Icon, value, onChange, type = "text", required, min, step, autoFocus, className, placeholder = "", inputRef, onKeyDown }: Field21Props) {
+  if (type === "date") {
+    return <DateField21 label={label} icon={Icon} value={value} onChange={onChange} required={required} className={className} />;
+  }
+
+  const isNumber = type === "number";
+  const isCurrency = isNumber && /€|montant|acompte|prix|tarif/i.test(label);
+  const stepNum = Number(step) || (isCurrency ? 50 : 1);
+  const minNum = min !== undefined ? Number(min) : 0;
+
+  const bumpNumber = (dir: -1 | 1) => {
+    const curr = Number(value) || 0;
+    const next = Math.max(Number.isFinite(minNum) ? minNum : 0, curr + dir * stepNum);
+    onChange(String(next));
+  };
+
+  // Les types heure affichent toujours une valeur : le label reste flottant
+  const always = type === "time";
+  return (
+    <div className={cx("cd-field", isNumber && "cd-field-number", isCurrency && "cd-field-money", className)}>
       <span className="cd-field-icon">
         <Icon size={16} />
       </span>
       <div className="input-effect">
         <input
           ref={inputRef}
-          type={type}
+          type={isNumber ? "text" : type}
+          inputMode={isNumber ? "decimal" : undefined}
           className={cx("effect-21", (value !== "" || always) && "has-content")}
           value={value}
           min={min}
@@ -47,7 +265,14 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
           placeholder={placeholder}
           aria-label={label}
           onKeyDown={onKeyDown}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            if (isNumber) {
+              const cleaned = e.target.value.replace(/[^\d.,]/g, "").replace(",", ".");
+              onChange(cleaned);
+            } else {
+              onChange(e.target.value);
+            }
+          }}
         />
         <label>
           {label}
@@ -56,12 +281,23 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
         <span className="focus-border">
           <i />
         </span>
+        {isNumber && (
+          <div className="cd-num-controls">
+            {isCurrency && <span className="cd-num-currency">EUR</span>}
+            <button type="button" className="cd-num-step cd-dd-hoverable" onClick={() => bumpNumber(-1)} aria-label={`Diminuer ${label}`}>
+              <Minus size={12} />
+            </button>
+            <button type="button" className="cd-num-step cd-dd-hoverable" onClick={() => bumpNumber(1)} aria-label={`Augmenter ${label}`}>
+              <Plus size={12} />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/* Sélecteur stylé effect-21 */
+/* Sélecteur couture personnalisé effect-21 (menu déroulant façon PillSelect + GSAP) */
 export function Select21({
   label,
   icon: Icon,
@@ -77,31 +313,144 @@ export function Select21({
   options: { value: string; label: string }[];
   className?: string;
 }) {
+  const [open, setOpen] = useState(false);
+  const [openUp, setOpenUp] = useState(false);
+  const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
+  const [focusIdx, setFocusIdx] = useState(activeIdx);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLUListElement>(null);
+  const indicatorRef = useRef<HTMLSpanElement>(null);
+  const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+
+  const toggleOpen = () => {
+    if (!open && wrapRef.current) {
+      const rect = wrapRef.current.getBoundingClientRect();
+      setOpenUp(window.innerHeight - rect.bottom < 248 && rect.top > 240);
+    }
+    setOpen((v) => !v);
+  };
+
+  useEffect(() => {
+    setFocusIdx(activeIdx);
+  }, [activeIdx, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setOpen(false);
+        return;
+      }
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setFocusIdx((i) => (i + 1) % options.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setFocusIdx((i) => (i - 1 + options.length) % options.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const opt = options[focusIdx];
+        if (opt) {
+          onChange(opt.value);
+          setOpen(false);
+        }
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("mousedown", onDocDown);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open, focusIdx, options, onChange]);
+
+  useLayoutEffect(() => {
+    if (!open || !menuRef.current) return;
+    gsap.fromTo(
+      menuRef.current,
+      { opacity: 0, y: -6, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform,opacity" },
+    );
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const ind = indicatorRef.current;
+    const item = itemRefs.current[focusIdx];
+    if (!ind || !item) return;
+    gsap.to(ind, {
+      y: item.offsetTop,
+      height: item.offsetHeight,
+      opacity: 1,
+      duration: 0.26,
+      ease: "power3.out",
+      overwrite: "auto",
+    });
+  }, [open, focusIdx]);
+
+  const currentLabel = options.find((o) => o.value === value)?.label ?? value;
+
   return (
-    <div className={cx("cd-field cd-field-select", className)}>
+    <div ref={wrapRef} className={cx("cd-field cd-field-select", open && "is-open", className)}>
       <span className="cd-field-icon">
         <Icon size={16} />
       </span>
       <div className="input-effect">
-        <select className="effect-21 has-content" value={value} aria-label={label} onChange={(e) => onChange(e.target.value)}>
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-label={label}
+          className={cx("effect-21 cd-custom-trigger has-content", open && "is-focused")}
+          onClick={toggleOpen}
+        >
+          <span className="cd-custom-trigger-val">{currentLabel}</span>
+          <ChevronDown size={15} className={cx("cd-select-caret", open && "is-open")} />
+        </button>
         <label>{label}</label>
         <span className="focus-border">
           <i />
         </span>
-        <ChevronDown size={15} className="cd-select-caret" />
+
+        {open && (
+          <ul ref={menuRef} className={cx("cd-select21-menu", openUp && "is-up")} role="listbox" aria-label={label} data-lenis-prevent>
+            <span ref={indicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+            {options.map((o, i) => {
+              const isSelected = o.value === value;
+              const isHighlighted = i === focusIdx;
+              return (
+                <li key={o.value} ref={(el) => { itemRefs.current[i] = el; }} role="option" aria-selected={isSelected}>
+                  <button
+                    type="button"
+                    className={cx(isSelected && "is-active", isHighlighted && "is-highlighted")}
+                    onMouseEnter={() => setFocusIdx(i)}
+                    onClick={() => {
+                      onChange(o.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="cd-pillselect-opt-label">
+                      <span className="cd-pillselect-dot" aria-hidden="true" />
+                      <span>{o.label}</span>
+                    </span>
+                    {isSelected && <Check size={13} className="cd-pillselect-check" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* Champ effect-20 (soulignement animé) — input ou zone de texte       */
+/* Champ effect-20 / Textarea couture personnalisé                     */
 /* ------------------------------------------------------------------ */
 export function Field20({
   label,
@@ -122,15 +471,35 @@ export function Field20({
   inputRef?: React.Ref<HTMLInputElement>;
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void;
 }) {
+  if (multiline) {
+    return (
+      <div className={cx("cd-field cd-field-textarea", className)}>
+        <div className="input-effect">
+          <textarea
+            className={cx("effect-21 cd-textarea-21", value !== "" && "has-content")}
+            rows={rows}
+            value={value}
+            placeholder=""
+            aria-label={label}
+            onChange={(e) => onChange(e.target.value)}
+          />
+          <label>{label}</label>
+          <span className="focus-border">
+            <i />
+          </span>
+          <span className="cd-textarea-counter" aria-hidden="true">
+            {value.length} car.
+          </span>
+        </div>
+      </div>
+    );
+  }
+
   const cls = cx("effect-20", value !== "" && "has-content");
   return (
     <div className={cx("cd-field20", className)}>
       <div className="input-effect">
-        {multiline ? (
-          <textarea className={cls} rows={rows} value={value} placeholder="" aria-label={label} onChange={(e) => onChange(e.target.value)} />
-        ) : (
-          <input ref={inputRef} className={cls} value={value} placeholder="" aria-label={label} onKeyDown={onKeyDown} onChange={(e) => onChange(e.target.value)} />
-        )}
+        <input ref={inputRef} className={cls} value={value} placeholder="" aria-label={label} onKeyDown={onKeyDown} onChange={(e) => onChange(e.target.value)} />
         <label>{label}</label>
         <span className="focus-border">
           <i />
