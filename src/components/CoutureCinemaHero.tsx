@@ -95,15 +95,19 @@ export default function CoutureCinemaHero({
 
   const sectionRef = useRef<HTMLElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
+  const entranceVeilRef = useRef<HTMLDivElement>(null)
   const baseLayerRef = useRef<HTMLDivElement>(null)
   const baseImgRef = useRef<HTMLImageElement>(null)
   const wordLayerRef = useRef<HTMLDivElement>(null)
   const giantWordRef = useRef<HTMLHeadingElement>(null)
   const fgLayerRef = useRef<HTMLDivElement>(null)
+  const fgImgRef = useRef<HTMLImageElement>(null)
   const portalRef = useRef<HTMLDivElement>(null)
   const portalImgRef = useRef<HTMLImageElement>(null)
   const railSlotAnchorRef = useRef<HTMLDivElement>(null)
   const hudRef = useRef<HTMLDivElement>(null)
+  const atelierPillRef = useRef<HTMLSpanElement>(null)
+  const emblemRef = useRef<HTMLSpanElement>(null)
   const progressFillRef = useRef<HTMLSpanElement>(null)
   const storyWrapRef = useRef<HTMLDivElement>(null)
   const storyPopoverRef = useRef<HTMLDivElement>(null)
@@ -114,6 +118,7 @@ export default function CoutureCinemaHero({
   const isStoryOpenRef = useRef<boolean>(false)
   const autoplayTweenRef = useRef<gsap.core.Tween | null>(null)
   const revealTlRef = useRef<gsap.core.Timeline | null>(null)
+  const entranceTlRef = useRef<gsap.core.Timeline | null>(null)
   const portalTlRef = useRef<gsap.core.Timeline | null>(null)
   const cursorIdleTimerRef = useRef<number | null>(null)
   const syncParentTimerRef = useRef<number | null>(null)
@@ -225,11 +230,193 @@ export default function CoutureCinemaHero({
     autoplayTweenRef.current = tween
   }, [])
 
-  // Entrée ultra-légère 100% GPU compositor (0 SplitText DOM thrash, 0 rotateX, pur y + opacity)
-  const playLightReveal = useCallback((isInitialReload: boolean) => {
+  // Entrée cinématique Haute Couture à l'ouverture / reload de la page (100% GPU compositor)
+  const playInitialEntrance = useCallback((onReadyForAutoplay: () => void) => {
+    const stage = stageRef.current
+    const giantWord = giantWordRef.current
+    const baseImg = baseImgRef.current
+    const fgLayer = fgLayerRef.current
+    const fgImg = fgImgRef.current
+    const veil = entranceVeilRef.current
+    const atelierPill = atelierPillRef.current
+    const emblem = emblemRef.current
+    if (!stage || !giantWord) return
+
+    entranceTlRef.current?.kill()
+    revealTlRef.current?.kill()
+
+    const reducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+
+    if (reducedMotion) {
+      if (veil) gsap.set(veil, { opacity: 0, display: "none" })
+      if (fgLayer) gsap.set(fgLayer, { opacity: 1 })
+      onReadyForAutoplay()
+      return
+    }
+
+    const chars = giantWord.querySelectorAll(".cinema-char")
+    const visibleCardInners = stage.querySelectorAll(".cinema-rail-card.is-visible .cinema-rail-card-inner")
+    const metricItems = stage.querySelectorAll(".cinema-metric-item")
+    const leftActions = stage.querySelector(".cinema-hero-left-actions")
+    const navPill = stage.querySelector(".cinema-nav-pill")
+    const ctaGroup = stage.querySelector(".cinema-cta-group")
+    const bottomNodes = [leftActions, navPill, ctaGroup].filter(Boolean)
+
+    const tl = gsap.timeline({
+      defaults: { force3D: true },
+      onComplete: () => {
+        if (veil) gsap.set(veil, { display: "none" })
+        if (baseImg) gsap.set(baseImg, { clearProps: "transform" })
+        if (fgImg) gsap.set(fgImg, { clearProps: "transform" })
+        if (visibleCardInners.length) gsap.set(visibleCardInners, { clearProps: "transform,opacity" })
+      },
+    })
+    entranceTlRef.current = tl
+
+    // Acte I : Levée du voile de soie sombre & léger recul caméra cinématique
+    if (veil) {
+      gsap.set(veil, { display: "block", opacity: 1 })
+      tl.to(
+        veil,
+        {
+          opacity: 0,
+          duration: 0.62,
+          ease: "power2.out",
+        },
+        0
+      )
+    }
+
+    if (baseImg) {
+      tl.fromTo(
+        baseImg,
+        { scale: 1.11 },
+        {
+          scale: 1,
+          duration: 1.32,
+          ease: "coutureSilk",
+        },
+        0
+      )
+    }
+
+    // Acte II : Séparation 3D du détourage silhouette au premier plan
+    if (fgLayer && fgImg) {
+      gsap.set(fgLayer, { opacity: 1 })
+      tl.fromTo(
+        fgImg,
+        { scale: 1.07, y: 22, opacity: 0 },
+        {
+          scale: 1,
+          y: 0,
+          opacity: 1,
+          duration: 1.15,
+          ease: "coutureSilk",
+        },
+        0.06
+      )
+    } else if (fgLayer) {
+      tl.fromTo(fgLayer, { opacity: 0 }, { opacity: 1, duration: 0.6, ease: "power2.out" }, 0.06)
+    }
+
+    // Acte III : Éclosion monumentale du mot-clé derrière la silhouette (du centre vers les bords)
+    if (chars.length) {
+      tl.fromTo(
+        chars,
+        { y: 74, opacity: 0, scale: 0.93 },
+        {
+          y: 0,
+          opacity: 1,
+          scale: 1,
+          duration: 0.92,
+          stagger: { each: 0.032, from: "center" },
+          ease: "expo.out",
+        },
+        0.16
+      )
+    }
+
+    // Acte IV : Signature Atelier (haut gauche) & Sceau Emblème FontAwesome (haut droite)
+    if (atelierPill) {
+      tl.fromTo(
+        atelierPill,
+        { x: -20, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.68, ease: "power3.out" },
+        0.26
+      )
+    }
+
+    if (emblem) {
+      tl.fromTo(
+        emblem,
+        { scale: 0.52, rotation: -18, opacity: 0 },
+        { scale: 1, rotation: 0, opacity: 0.94, duration: 0.78, ease: "back.out(1.65)" },
+        0.3
+      )
+    }
+
+    // Acte V : Cascade chorégraphiée des 3 cartes à droite (sur .cinema-rail-card-inner, 0 conflit rail)
+    if (visibleCardInners.length) {
+      tl.fromTo(
+        visibleCardInners,
+        { y: 46, x: 24, scale: 0.9, opacity: 0 },
+        {
+          y: 0,
+          x: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.84,
+          stagger: 0.095,
+          ease: "coutureSilk",
+        },
+        0.32
+      )
+    }
+
+    // Acte VI : Révélation du HUD inférieur (métriques puis boutons d'action)
+    if (metricItems.length) {
+      tl.fromTo(
+        metricItems,
+        { y: 22, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.62,
+          stagger: 0.07,
+          ease: "power3.out",
+        },
+        0.42
+      )
+    }
+
+    if (bottomNodes.length) {
+      tl.fromTo(
+        bottomNodes,
+        { y: 24, scale: 0.96, opacity: 0 },
+        {
+          y: 0,
+          scale: 1,
+          opacity: 1,
+          duration: 0.68,
+          stagger: 0.075,
+          ease: "power3.out",
+        },
+        0.48
+      )
+    }
+
+    // Démarre la barre autoplay en douceur une fois le décor posé
+    tl.call(onReadyForAutoplay, [], 0.88)
+  }, [])
+
+  // Entrée ultra-légère lors d'un changement de slide Next/Prev (100% GPU compositor)
+  const playLightReveal = useCallback(() => {
     const stage = stageRef.current
     const giantWord = giantWordRef.current
     const fgLayer = fgLayerRef.current
+    const emblem = emblemRef.current
     if (!stage || !giantWord) return
 
     revealTlRef.current?.kill()
@@ -244,7 +431,7 @@ export default function CoutureCinemaHero({
         fgLayer,
         {
           opacity: 1,
-          duration: isInitialReload ? 0.35 : 0.2,
+          duration: 0.2,
           ease: "power2.out",
         },
         0
@@ -258,11 +445,11 @@ export default function CoutureCinemaHero({
         {
           y: 0,
           opacity: 1,
-          duration: isInitialReload ? 0.68 : 0.56,
+          duration: 0.56,
           stagger: { each: 0.022, from: "center" },
           ease: "power3.out",
         },
-        isInitialReload ? 0.08 : 0.02
+        0.02
       )
     }
 
@@ -273,11 +460,20 @@ export default function CoutureCinemaHero({
         {
           y: 0,
           opacity: 1,
-          duration: 0.48,
-          stagger: 0.045,
+          duration: 0.46,
+          stagger: 0.04,
           ease: "power2.out",
         },
-        isInitialReload ? 0.22 : 0.12
+        0.1
+      )
+    }
+
+    if (emblem) {
+      tl.fromTo(
+        emblem,
+        { scale: 0.78, rotation: -10, opacity: 0 },
+        { scale: 1, rotation: 0, opacity: 0.94, duration: 0.48, ease: "back.out(1.5)" },
+        0.08
       )
     }
   }, [])
@@ -306,6 +502,9 @@ export default function CoutureCinemaHero({
       }
 
       isTransitioningRef.current = true
+      if (entranceTlRef.current && entranceTlRef.current.isActive()) {
+        entranceTlRef.current.progress(1).kill()
+      }
       autoplayTweenRef.current?.kill()
       revealTlRef.current?.kill()
       portalTlRef.current?.kill()
@@ -394,7 +593,7 @@ export default function CoutureCinemaHero({
               gsap.set(portal, { visibility: "hidden", opacity: 0 })
               setIsWordHidden(false)
               requestAnimationFrame(() => {
-                playLightReveal(false)
+                playLightReveal()
               })
             })
 
@@ -450,7 +649,7 @@ export default function CoutureCinemaHero({
               gsap.set(portal, { visibility: "hidden", opacity: 0 })
               setIsWordHidden(false)
               requestAnimationFrame(() => {
-                playLightReveal(false)
+                playLightReveal()
               })
             })
 
@@ -484,19 +683,21 @@ export default function CoutureCinemaHero({
     [stepSlide]
   )
 
-  // Initialisation StrictMode-safe au chargement / reload
+  // Initialisation StrictMode-safe au chargement / reload avec chorégraphie d'entrée cinématique
   useLayoutEffect(() => {
-    playLightReveal(true)
-    startAutoplayProgress(() => stepSlide("next"))
+    playInitialEntrance(() => {
+      startAutoplayProgress(() => stepSlide("next"))
+    })
 
     return () => {
+      entranceTlRef.current?.kill()
       revealTlRef.current?.kill()
       portalTlRef.current?.kill()
       autoplayTweenRef.current?.kill()
       if (cursorIdleTimerRef.current) window.clearTimeout(cursorIdleTimerRef.current)
       if (syncParentTimerRef.current) window.clearTimeout(syncParentTimerRef.current)
     }
-  }, [playLightReveal, startAutoplayProgress, stepSlide])
+  }, [playInitialEntrance, startAutoplayProgress, stepSlide])
 
   // Pause/reprise de l'autoplay quand le panneau "En savoir plus" s'ouvre/ferme
   useEffect(() => {
@@ -647,6 +848,9 @@ export default function CoutureCinemaHero({
       }
     >
       <div ref={stageRef} className="cinema-hero-stage">
+        {/* VOILE DE SOIE D'OUVERTURE (100% GPU OPACITY, ZÉRO FLASH AU RELOAD) */}
+        <div ref={entranceVeilRef} className="cinema-entrance-veil" aria-hidden="true" />
+
         {/* PLAN 1 : IMAGE PLEIN ÉCRAN PRÉ-COMPOSÉE (1 SEULE TEXTURE GPU, 0 MASK, 0 BLUR) */}
         <div ref={baseLayerRef} className="cinema-stage-base-layer">
           <img
@@ -700,6 +904,7 @@ export default function CoutureCinemaHero({
         {/* PLAN 3 : DÉTOURAGE ALPHA HD ALIGNÉ AU PIXEL (1600x900) AU-DESSUS DU MOT-CLÉ */}
         <div ref={fgLayerRef} className="cinema-hero-fg-layer" aria-hidden="true">
           <img
+            ref={fgImgRef}
             src={activeSlide.cutoutImage}
             alt=""
             className="cinema-fg-img"
@@ -751,16 +956,18 @@ export default function CoutureCinemaHero({
                     : undefined
                 }
               >
-                <img
-                  src={slide.cardImage}
-                  alt={slide.name}
-                  className="cinema-rail-card-img"
-                  loading="eager"
-                  decoding="async"
-                />
-                <div className="cinema-card-caption" aria-hidden="true">
-                  <span className="cinema-card-num">{String(idx + 1).padStart(2, "0")}</span>
-                  <span className="cinema-card-keyword">{slide.keyword}</span>
+                <div className="cinema-rail-card-inner">
+                  <img
+                    src={slide.cardImage}
+                    alt={slide.name}
+                    className="cinema-rail-card-img"
+                    loading="eager"
+                    decoding="async"
+                  />
+                  <div className="cinema-card-caption" aria-hidden="true">
+                    <span className="cinema-card-num">{String(idx + 1).padStart(2, "0")}</span>
+                    <span className="cinema-card-keyword">{slide.keyword}</span>
+                  </div>
                 </div>
               </div>
             )
@@ -771,12 +978,13 @@ export default function CoutureCinemaHero({
         <div ref={hudRef} className="cinema-hero-hud">
           {/* Barre supérieure : Atelier à gauche | Grand Emblème FontAwesome unique sans hover à droite */}
           <div className="cinema-hero-top-bar">
-            <span className="cinema-hero-atelier-pill cinema-reveal-item">
+            <span ref={atelierPillRef} className="cinema-hero-atelier-pill cinema-reveal-item">
               <span className="cinema-pill-dot" />
               Atelier de Couture · Yaoundé
             </span>
 
             <span
+              ref={emblemRef}
               className="cinema-hero-emblem cinema-reveal-item"
               aria-label={activeSlide.name}
               title={activeSlide.name}

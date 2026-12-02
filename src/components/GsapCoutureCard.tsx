@@ -47,24 +47,25 @@ export default function GsapCoutureCard({
     const isCompact = window.innerWidth <= 768
     const colStagger = isCompact ? (index % 2) * 0.05 : (index % 4) * 0.06
 
-    // Tant que le rideau de transition n'a pas fini, maintenir les cartes en position initiale haute (invisibles)
+    // Tant que le rideau de transition n'a pas fini, maintenir les cartes en position initiale (invisibles)
     if (!ready) {
       gsap.set(containerEl, {
         opacity: 0,
-        y: isCompact ? -28 : -38,
+        y: isCompact ? 42 : -38,
+        scale: isCompact ? 0.95 : 1,
         force3D: true,
       })
       if (imgEl) {
         gsap.set(imgEl, {
-          yPercent: -10,
-          scale: 1.06,
+          yPercent: isCompact ? 8 : -10,
+          scale: isCompact ? 1.08 : 1.06,
           force3D: true,
         })
       }
       if (badgeEl) {
         gsap.set(badgeEl, {
           opacity: 0,
-          y: -10,
+          y: isCompact ? 10 : -10,
           force3D: true,
         })
       }
@@ -88,42 +89,45 @@ export default function GsapCoutureCard({
       },
       scrollTrigger: {
         trigger: cardEl,
-        start: isCompact ? "top 92%" : "top 88%",
+        start: isCompact ? "top 85%" : "top 88%",
         end: "bottom 10%",
-        toggleActions: "play reverse play reverse",
-        fastScrollEnd: true,
+        toggleActions: isCompact ? "play none none reverse" : "play reverse play reverse",
+        fastScrollEnd: !isCompact,
+        invalidateOnRefresh: true,
       },
     })
 
-    // 1. Descente fluide du conteneur de haut en bas (100% GPU : transform + opacity)
+    // 1. Entrée fluide du conteneur (montée élégante sur mobile, descente sur desktop — 100% GPU)
     tl.fromTo(
       containerEl,
       {
         opacity: 0,
-        y: isCompact ? -28 : -38,
+        y: isCompact ? 42 : -38,
+        scale: isCompact ? 0.95 : 1,
       },
       {
         opacity: 1,
         y: 0,
-        duration: isCompact ? 0.55 : 0.65,
+        scale: 1,
+        duration: isCompact ? 0.62 : 0.65,
         delay: colStagger,
         ease: "power3.out",
       },
       0
     )
 
-    // 2. Glissement interne de l'image de haut en bas dans le cadre arrondi (overflow: hidden)
+    // 2. Glissement interne de l'image dans le cadre arrondi (overflow: hidden)
     if (imgEl) {
       tl.fromTo(
         imgEl,
         {
-          yPercent: -10,
-          scale: 1.06,
+          yPercent: isCompact ? 8 : -10,
+          scale: isCompact ? 1.08 : 1.06,
         },
         {
           yPercent: 0,
           scale: 1,
-          duration: isCompact ? 0.62 : 0.74,
+          duration: isCompact ? 0.68 : 0.74,
           delay: colStagger,
           ease: "power3.out",
         },
@@ -131,11 +135,11 @@ export default function GsapCoutureCard({
       )
     }
 
-    // 3. Apparition douce du badge de haut en bas
+    // 3. Apparition douce du badge
     if (badgeEl) {
       tl.fromTo(
         badgeEl,
-        { opacity: 0, y: -10 },
+        { opacity: 0, y: isCompact ? 10 : -10 },
         {
           opacity: 1,
           y: 0,

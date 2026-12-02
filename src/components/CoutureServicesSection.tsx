@@ -90,14 +90,17 @@ export default function CoutureServicesSection({
     const section = sectionRef.current
     if (!section) return
 
+    const isMobile = window.innerWidth <= 900
+
     const ctx = gsap.context(() => {
       // 1. Entrée éditoriale soyeuse de l'en-tête & de l'ornement fil d'or
       const headerTl = gsap.timeline({
         scrollTrigger: {
           trigger: ".services-maison-header",
-          start: "top 86%",
+          start: isMobile ? "top 85%" : "top 86%",
           toggleActions: "play none none reverse",
-          fastScrollEnd: true,
+          fastScrollEnd: !isMobile,
+          invalidateOnRefresh: true,
         },
       })
 
@@ -162,15 +165,20 @@ export default function CoutureServicesSection({
         const titleBits = row.querySelectorAll(".svc-row-num, .svc-row-name")
         const desc = row.querySelector(".svc-row-desc")
         const cardAnchor = row.querySelector(".svc-card-anchor")
+        const cardShell = row.querySelector(".svc-card-shell")
+        const cardFloats = row.querySelectorAll(
+          ".svc-card-float-tl, .svc-card-float-tr, .svc-card-float-bl, .svc-card-float-br"
+        )
         const actionCol = row.querySelector(".svc-row-action-col")
 
         const rowTl = gsap.timeline({
-          delay: idx === 0 ? 0.06 : 0,
+          delay: idx === 0 && !isMobile ? 0.06 : 0,
           scrollTrigger: {
             trigger: row,
-            start: "top 89%",
+            start: isMobile ? "top 84%" : "top 89%",
             toggleActions: "play none none reverse",
-            fastScrollEnd: true,
+            fastScrollEnd: !isMobile,
+            invalidateOnRefresh: true,
           },
         })
 
@@ -223,18 +231,49 @@ export default function CoutureServicesSection({
         if (cardAnchor) {
           rowTl.fromTo(
             cardAnchor,
-            { opacity: 0, y: 26, x: 20, scale: 0.92, rotation: -3.5 },
+            { opacity: 0, y: 26, x: isMobile ? 0 : 20, scale: 0.92, rotation: -3.5 },
             {
               opacity: 1,
               y: 0,
               x: 0,
               scale: 1,
               rotation: 0,
-              duration: 1.08,
+              duration: 1.02,
               ease: "expo.out",
               force3D: true,
             },
             0.16
+          )
+        }
+
+        if (isMobile && cardShell) {
+          rowTl.fromTo(
+            cardShell,
+            { scale: 0.86, rotation: -6 },
+            {
+              scale: 0.96,
+              rotation: -3.5,
+              duration: 0.85,
+              ease: "power3.out",
+              force3D: false,
+            },
+            0.2
+          )
+        }
+
+        if (isMobile && cardFloats.length > 0) {
+          rowTl.fromTo(
+            cardFloats,
+            { opacity: 0, scale: 0.7 },
+            {
+              opacity: 1,
+              scale: 1,
+              duration: 0.52,
+              stagger: 0.05,
+              ease: "back.out(1.5)",
+              force3D: false,
+            },
+            0.34
           )
         }
 

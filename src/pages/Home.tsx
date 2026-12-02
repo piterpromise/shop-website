@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState } from "react"
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import "../carousel.css"
@@ -48,7 +48,11 @@ import {
   Moon,
   Trash2,
   LayoutDashboard,
-  Menu,
+  Compass,
+  Gem,
+  Mail,
+  Scissors,
+  Star,
 } from "lucide-react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
@@ -1344,12 +1348,12 @@ interface CarouselShoe extends CoutureHeroSlide {
 }
 
 const HEADER_NAV_SECTIONS = [
-  { id: "hero-accueil", label: "Accueil" },
-  { id: "services-maison", label: "Services" },
-  { id: "parcours-atelier", label: "Parcours" },
-  { id: "catalogue-creations", label: "Créations" },
-  { id: "temoignages-clientes", label: "Avis" },
-  { id: "contact-atelier", label: "Contact" },
+  { id: "hero-accueil", label: "Accueil", num: "01", icon: Sparkles },
+  { id: "services-maison", label: "Services", num: "02", icon: Scissors },
+  { id: "parcours-atelier", label: "Parcours", num: "03", icon: Compass },
+  { id: "catalogue-creations", label: "Créations", num: "04", icon: Gem },
+  { id: "temoignages-clientes", label: "Avis", num: "05", icon: Star },
+  { id: "contact-atelier", label: "Contact", num: "06", icon: Mail },
 ] as const
 
 type HeaderNavSectionId = (typeof HEADER_NAV_SECTIONS)[number]["id"]
@@ -2588,25 +2592,13 @@ export default function Home() {
   const [isMobileSectionsOpen, setIsMobileSectionsOpen] = useState<boolean>(false)
   const navScrollLockUntilRef = useRef<number>(0)
 
+  const navbarRef = useRef<HTMLElement>(null)
   const headerSectionNavRef = useRef<HTMLDivElement>(null)
-  const headerSectionBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const [headerSectionGlider, setHeaderSectionGlider] = useState<GliderRect>({
-    left: 0,
-    top: 0,
-    width: 0,
-    height: 0,
-    ready: false,
-  })
-
-  const mobileSectionNavRef = useRef<HTMLDivElement>(null)
-  const mobileSectionBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
-  const [mobileSectionGlider, setMobileSectionGlider] = useState<GliderRect>({
-    left: 0,
-    top: 0,
-    width: 0,
-    height: 0,
-    ready: false,
-  })
+  const headerNavIndicatorRef = useRef<HTMLSpanElement>(null)
+  const headerNavHoverRef = useRef<HTMLSpanElement>(null)
+  const mobileMenuPanelRef = useRef<HTMLDivElement>(null)
+  const mobileNavActiveRef = useRef<HTMLSpanElement>(null)
+  const mobileNavHoverRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     const onScroll = () => {
@@ -3199,32 +3191,167 @@ export default function Home() {
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [isContactDatePickerOpen])
 
-  // Synchronise les gliders des groupes toggle (Header Sections, Tailles Modale, Parcours Atelier, Sujet Contact)
+  // Helpers GSAP identiques au Dashboard (survol fluide + animation d'ouverture du menu mobile + barre de navigation)
+  const moveNavHoverRibbon = useCallback((ind: HTMLElement | null, target: HTMLElement | null) => {
+    if (!ind) return
+    if (!target) {
+      gsap.to(ind, { opacity: 0, scale: 0.97, duration: 0.24, ease: "power2.out", overwrite: "auto" })
+      return
+    }
+    gsap.to(ind, {
+      x: target.offsetLeft,
+      y: target.offsetTop,
+      width: target.offsetWidth,
+      height: target.offsetHeight,
+      opacity: 1,
+      scale: 1,
+      duration: 0.34,
+      ease: "power3.out",
+      overwrite: "auto",
+    })
+  }, [])
+
+  // Entrée fluide de la navbar à l'ouverture / reload (synchrone avec l'entrée du Hero)
+  useLayoutEffect(() => {
+    const navEl = navbarRef.current
+    if (!navEl) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        navEl,
+        { y: -18, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.76,
+          delay: 0.12,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        }
+      )
+    }, navEl)
+    return () => ctx.revert()
+  }, [])
+
+  // Fermeture du menu mobile au clic extérieur ou Escape (comportement Dashboard)
   useEffect(() => {
-    const syncHeaderGliders = () => {
-      const idx = HEADER_NAV_SECTIONS.findIndex((s) => s.id === activeNavSection)
-      const safeIdx = idx >= 0 ? idx : 0
-      const desktopBtn = headerSectionBtnRefs.current[safeIdx] || null
-      setHeaderSectionGlider(measureButtonRect(headerSectionNavRef.current, desktopBtn, true))
-      if (isMobileSectionsOpen) {
-        const mobileBtn = mobileSectionBtnRefs.current[safeIdx] || null
-        setMobileSectionGlider(measureButtonRect(mobileSectionNavRef.current, mobileBtn, true))
+    if (!isMobileSectionsOpen) return
+    const handleOutsideOrEsc = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent) {
+        if (event.key === "Escape") setIsMobileSectionsOpen(false)
+        return
+      }
+      if (navbarRef.current && !navbarRef.current.contains(event.target as Node)) {
+        setIsMobileSectionsOpen(false)
+      }
+    }
+    document.addEventListener("mousedown", handleOutsideOrEsc)
+    document.addEventListener("keydown", handleOutsideOrEsc)
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideOrEsc)
+      document.removeEventListener("keydown", handleOutsideOrEsc)
+    }
+  }, [isMobileSectionsOpen])
+
+  // Pilule active GSAP sur le menu header (Desktop & Tablette) — identique au Dashboard (cd-nav-indicator)
+  useLayoutEffect(() => {
+    const move = () => {
+      const nav = headerSectionNavRef.current
+      const btn = nav?.querySelector<HTMLElement>(`[data-nav-sec="${activeNavSection}"]`)
+      const ind = headerNavIndicatorRef.current
+      if (!nav || !btn || !ind) return
+      gsap.to(ind, {
+        x: btn.offsetLeft,
+        width: btn.offsetWidth,
+        opacity: 1,
+        duration: 0.52,
+        ease: "power3.inOut",
+        overwrite: "auto",
+      })
+      if (nav.scrollWidth > nav.clientWidth + 2) {
+        const targetScroll = btn.offsetLeft - nav.clientWidth / 2 + btn.offsetWidth / 2
+        nav.scrollTo({ left: Math.max(0, targetScroll), behavior: "smooth" })
       }
     }
 
-    syncHeaderGliders()
-    const rafId = requestAnimationFrame(syncHeaderGliders)
-    document.fonts?.ready?.then(syncHeaderGliders).catch(() => {})
-    const ro = new ResizeObserver(syncHeaderGliders)
+    move()
+    const rafId = requestAnimationFrame(move)
+    document.fonts?.ready?.then(move).catch(() => {})
+    const ro = new ResizeObserver(move)
     if (headerSectionNavRef.current) ro.observe(headerSectionNavRef.current)
-    if (mobileSectionNavRef.current) ro.observe(mobileSectionNavRef.current)
-    window.addEventListener("resize", syncHeaderGliders, { passive: true })
+    window.addEventListener("resize", move, { passive: true })
     return () => {
       cancelAnimationFrame(rafId)
       ro.disconnect()
-      window.removeEventListener("resize", syncHeaderGliders)
+      window.removeEventListener("resize", move)
     }
-  }, [activeNavSection, theme, isMobileSectionsOpen])
+  }, [activeNavSection, theme])
+
+  // Synchronisation GSAP du menu mobile vertical (ouverture flou soie + cascade + pilule active) identique au Dashboard
+  useLayoutEffect(() => {
+    if (!isMobileSectionsOpen) return
+    const panel = mobileMenuPanelRef.current
+    if (!panel) return
+
+    const tl = gsap.timeline()
+    tl.fromTo(
+      panel,
+      { opacity: 0, y: -12, scale: 0.96, filter: "blur(6px)", transformOrigin: "top center" },
+      {
+        opacity: 1,
+        y: 0,
+        scale: 1,
+        filter: "blur(0px)",
+        duration: 0.38,
+        ease: "power3.out",
+        clearProps: "transform,opacity,filter",
+      }
+    )
+    const items = panel.querySelectorAll<HTMLElement>("button")
+    if (items.length > 0) {
+      tl.fromTo(
+        items,
+        { opacity: 0, x: -10 },
+        {
+          opacity: 1,
+          x: 0,
+          duration: 0.32,
+          stagger: 0.028,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+        },
+        "<0.05"
+      )
+    }
+
+    const activeBtn = panel.querySelector<HTMLElement>(`[data-mobile-sec="${activeNavSection}"]`)
+    const activeInd = mobileNavActiveRef.current
+    if (activeBtn && activeInd) {
+      gsap.fromTo(
+        activeInd,
+        {
+          x: activeBtn.offsetLeft,
+          y: activeBtn.offsetTop,
+          width: activeBtn.offsetWidth,
+          height: activeBtn.offsetHeight,
+          opacity: 0,
+          scale: 0.96,
+        },
+        {
+          opacity: 1,
+          scale: 1,
+          duration: 0.38,
+          delay: 0.08,
+          ease: "power3.out",
+          overwrite: "auto",
+        }
+      )
+    }
+
+    return () => {
+      tl.kill()
+    }
+  }, [isMobileSectionsOpen, activeNavSection])
 
   useEffect(() => {
     const syncFlagshipGlider = () => {
@@ -4530,6 +4657,13 @@ export default function Home() {
     })
     resizeObserver.observe(rootEl)
 
+    const handleCaptureImgLoad = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.tagName === "IMG") {
+        scheduleRefresh()
+      }
+    }
+
+    rootEl.addEventListener("load", handleCaptureImgLoad, true)
     window.addEventListener("load", scheduleRefresh)
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(scheduleRefresh).catch(() => {})
@@ -4538,6 +4672,7 @@ export default function Home() {
     return () => {
       if (refreshTimer !== null) window.clearTimeout(refreshTimer)
       resizeObserver.disconnect()
+      rootEl.removeEventListener("load", handleCaptureImgLoad, true)
       window.removeEventListener("load", scheduleRefresh)
     }
   }, [])
@@ -4746,7 +4881,7 @@ export default function Home() {
             scrollTrigger: {
               trigger: pinnedSection,
               pin: true,
-              scrub: 0.8,
+              scrub: isCompact ? 0.55 : 0.8,
               start: "top top",
               end: () => `+=${getScrollAmount() + 400}`,
               anticipatePin: 1,
@@ -4797,7 +4932,7 @@ export default function Home() {
             scrollTrigger: {
               trigger: whyChooseSec,
               pin: true,
-              scrub: 0.8,
+              scrub: isCompact ? 0.55 : 0.8,
               start: "top top",
               end: () => `+=${getWhyScrollAmount() + 400}`,
               anticipatePin: 1,
@@ -5061,7 +5196,7 @@ export default function Home() {
           }
         )
 
-        const footerBlocks = document.querySelectorAll(".site-footer .footer-cta-banner, .site-footer .footer-main-grid > *, .site-footer .footer-bottom")
+        const footerBlocks = document.querySelectorAll(".site-footer .footer-cta-banner, .site-footer .footer-main-grid > *, .site-footer .footer-bottom-bar")
         if (footerBlocks.length > 0) {
           gsap.fromTo(
             footerBlocks,
@@ -5086,24 +5221,89 @@ export default function Home() {
       })
 
       // =========================================================================
-      // BRANCHE RESPONSIVE MOBILE (<= 768px) — Couverture complète & isolée
+      // BRANCHE RESPONSIVE MOBILE (<= 768px) — Un ScrollTrigger par bloc visible
+      // (évite les animations déjà terminées sous l'écran et le fastScrollEnd tactile)
       // =========================================================================
       mm.add("(max-width: 768px)", () => {
+        const flagshipRevealHeaders = gsap.utils.toArray<HTMLElement>(".flagship-reveal-header")
+        flagshipRevealHeaders.forEach((el) => {
+          gsap.fromTo(
+            el,
+            { y: 32, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.68,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: el,
+                start: "top 86%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        })
+
+        const flagshipPills = document.querySelector(".flagship-city-pills")
+        if (flagshipPills) {
+          gsap.fromTo(
+            flagshipPills,
+            { y: 22, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.6,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: flagshipPills,
+                start: "top 88%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
+        const flagshipExpanded = document.querySelector(".flagship-monolith-panel.expanded")
+        if (flagshipExpanded) {
+          gsap.fromTo(
+            flagshipExpanded,
+            { y: 40, opacity: 0, scale: 0.95 },
+            {
+              y: 0,
+              opacity: 1,
+              scale: 1,
+              duration: 0.74,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: ".flagship-accordion-track",
+                start: "top 85%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
         const trendingHeader = document.querySelector(".home-section-header")
         if (trendingHeader) {
           gsap.fromTo(
             trendingHeader,
-            { opacity: 0, y: -26 },
+            { opacity: 0, y: 30 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.65,
+              duration: 0.68,
               ease: "power3.out",
+              force3D: true,
               scrollTrigger: {
                 trigger: trendingHeader,
-                start: "top 90%",
-                end: "bottom 10%",
-                toggleActions: "play reverse play reverse",
+                start: "top 86%",
+                toggleActions: "play none none reverse",
                 invalidateOnRefresh: true,
               },
             }
@@ -5114,17 +5314,18 @@ export default function Home() {
         if (homeCatalogCta) {
           gsap.fromTo(
             homeCatalogCta,
-            { opacity: 0, y: -22 },
+            { opacity: 0, y: 28, scale: 0.96 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.65,
+              scale: 1,
+              duration: 0.66,
               ease: "power3.out",
+              force3D: true,
               scrollTrigger: {
                 trigger: homeCatalogCta,
-                start: "top 92%",
-                end: "bottom 10%",
-                toggleActions: "play reverse play reverse",
+                start: "top 88%",
+                toggleActions: "play none none reverse",
                 invalidateOnRefresh: true,
               },
             }
@@ -5135,171 +5336,189 @@ export default function Home() {
         if (ribbonSec) {
           gsap.fromTo(
             ribbonSec,
-            { opacity: 0, y: 20 },
+            { opacity: 0, y: 24 },
             {
               opacity: 1,
               y: 0,
-              duration: 0.6,
+              duration: 0.62,
               ease: "power3.out",
+              force3D: true,
               scrollTrigger: {
                 trigger: ribbonSec,
-                start: "top 92%",
-                end: "bottom 10%",
-                toggleActions: "play reverse play reverse",
+                start: "top 90%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
               },
             }
           )
         }
 
-        const editionsSection = document.querySelector(".featured-carousel-section") as HTMLElement | null
-        if (editionsSection) {
-          const headerElements = editionsSection.querySelectorAll(
+        const editionsHeader = document.querySelector(".featured-carousel-section .featured-carousel-header")
+        if (editionsHeader) {
+          const headerElements = editionsHeader.querySelectorAll(
             ".carousel-badge, .featured-carousel-title, .featured-carousel-subtitle"
           )
-          gsap.fromTo(
-            headerElements,
-            { opacity: 0, y: 26 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.65,
-              stagger: 0.1,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: editionsSection,
-                start: "top 88%",
-                end: "bottom 12%",
-                toggleActions: "play reverse play reverse",
-              },
-            }
-          )
-
-          const mzaCarousel = editionsSection.querySelector(".mzaCarousel")
-          if (mzaCarousel) {
+          if (headerElements.length > 0) {
             gsap.fromTo(
-              mzaCarousel,
-              { opacity: 0, scale: 0.96, y: 28 },
+              headerElements,
+              { opacity: 0, y: 28 },
               {
                 opacity: 1,
-                scale: 1,
                 y: 0,
-                duration: 0.72,
+                duration: 0.66,
+                stagger: 0.09,
                 ease: "power3.out",
+                force3D: true,
                 scrollTrigger: {
-                  trigger: editionsSection,
-                  start: "top 82%",
-                  end: "bottom 12%",
-                  toggleActions: "play reverse play reverse",
+                  trigger: editionsHeader,
+                  start: "top 86%",
+                  toggleActions: "play none none reverse",
+                  invalidateOnRefresh: true,
                 },
               }
             )
           }
         }
 
+        const exclusiveMobileSlider = document.querySelector(".featured-carousel-section .exclusive-mobile-slider")
+        if (exclusiveMobileSlider) {
+          gsap.fromTo(
+            exclusiveMobileSlider,
+            { opacity: 0, scale: 0.94, y: 38 },
+            {
+              opacity: 1,
+              scale: 1,
+              y: 0,
+              duration: 0.74,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: exclusiveMobileSlider,
+                start: "top 86%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
         const cleanupMobilePinned = bindPinnedHorizontalSections(true)
 
-        const mobileTestimonialsTargets = document.querySelectorAll(
-          ".testimonials-header .testimonials-pill-badge, .testimonials-header .testimonials-title, .testimonials-header .testimonials-subtitle, .testimonials-orbit-canvas, .testimonial-mobile-card"
-        )
-        if (mobileTestimonialsTargets.length > 0) {
+        const testimonialsHeader = document.querySelector(".testimonials-header")
+        if (testimonialsHeader) {
+          const tHeaderItems = testimonialsHeader.querySelectorAll(
+            ".testimonials-pill-badge, .testimonials-title, .testimonials-subtitle"
+          )
+          if (tHeaderItems.length > 0) {
+            gsap.fromTo(
+              tHeaderItems,
+              { opacity: 0, y: 26 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.64,
+                stagger: 0.08,
+                ease: "power3.out",
+                force3D: true,
+                scrollTrigger: {
+                  trigger: testimonialsHeader,
+                  start: "top 86%",
+                  toggleActions: "play none none reverse",
+                  invalidateOnRefresh: true,
+                },
+              }
+            )
+          }
+        }
+
+        const mobileTestimonialCard = document.querySelector(".testimonial-mobile-card")
+        if (mobileTestimonialCard) {
           gsap.fromTo(
-            mobileTestimonialsTargets,
-            { opacity: 0, y: 24 },
+            mobileTestimonialCard,
+            { opacity: 0, y: 36, scale: 0.95 },
             {
               opacity: 1,
               y: 0,
+              scale: 1,
+              duration: 0.68,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: mobileTestimonialCard,
+                start: "top 86%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
+        const mobileAvatarsBar = document.querySelector(".testimonials-mobile-avatars-bar")
+        if (mobileAvatarsBar) {
+          gsap.fromTo(
+            mobileAvatarsBar,
+            { opacity: 0, y: 20 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.58,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: mobileAvatarsBar,
+                start: "top 90%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
+        const mobileContactItems = gsap.utils.toArray<HTMLElement>(
+          ".contact-atelier-section .contact-header-bar, .contact-atelier-section .contact-hero-sync-card, .contact-atelier-section .contact-coord-card, .contact-atelier-section .contact-socials-bar, .contact-atelier-section .contact-spine-badge, .contact-atelier-section .contact-form-card"
+        )
+        mobileContactItems.forEach((item) => {
+          gsap.fromTo(
+            item,
+            { y: 34, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.68,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: item,
+                start: "top 86%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        })
+
+        const footerBlocks = gsap.utils.toArray<HTMLElement>(
+          ".site-footer .footer-cta-banner, .site-footer .footer-main-grid > *, .site-footer .footer-bottom-bar"
+        )
+        footerBlocks.forEach((block) => {
+          gsap.fromTo(
+            block,
+            { y: 28, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
               duration: 0.62,
-              stagger: 0.08,
               ease: "power3.out",
+              force3D: true,
               scrollTrigger: {
-                trigger: ".testimonials-container",
-                start: "top 88%",
-                end: "bottom 10%",
-                toggleActions: "play reverse play reverse",
+                trigger: block,
+                start: "top 90%",
+                toggleActions: "play none none reverse",
+                invalidateOnRefresh: true,
               },
             }
           )
-        }
-
-        gsap.fromTo(
-          ".flagship-reveal-header",
-          { y: 28, opacity: 0 },
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.65,
-            stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".flagship-studios-section",
-              start: "top 88%",
-              end: "bottom 12%",
-              toggleActions: "play reverse play reverse",
-            },
-          }
-        )
-
-        gsap.fromTo(
-          ".flagship-monolith-panel.expanded",
-          { y: 36, opacity: 0, scale: 0.97 },
-          {
-            y: 0,
-            opacity: 1,
-            scale: 1,
-            duration: 0.7,
-            ease: "power3.out",
-            scrollTrigger: {
-              trigger: ".flagship-accordion-track",
-              start: "top 88%",
-              end: "bottom 10%",
-              toggleActions: "play reverse play reverse",
-            },
-          }
-        )
-
-        const mobileContactItems = document.querySelectorAll(
-          ".contact-atelier-section .contact-header-bar, .contact-atelier-section .contact-hero-sync-card, .contact-atelier-section .contact-coord-card, .contact-atelier-section .contact-form-card"
-        )
-        if (mobileContactItems.length > 0) {
-          gsap.fromTo(
-            mobileContactItems,
-            { y: 26, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.65,
-              stagger: 0.09,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: ".contact-atelier-section",
-                start: "top 88%",
-                end: "bottom 8%",
-                toggleActions: "play reverse play reverse",
-              },
-            }
-          )
-        }
-
-        const footerBlocks = document.querySelectorAll(".site-footer .footer-cta-banner, .site-footer .footer-main-grid > *, .site-footer .footer-bottom")
-        if (footerBlocks.length > 0) {
-          gsap.fromTo(
-            footerBlocks,
-            { y: 24, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.6,
-              stagger: 0.07,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: ".site-footer",
-                start: "top 92%",
-                end: "bottom 5%",
-                toggleActions: "play reverse play reverse",
-              },
-            }
-          )
-        }
+        })
 
         return cleanupMobilePinned
       })
@@ -5313,7 +5532,13 @@ export default function Home() {
         force3D: true,
       })
 
+      ScrollTrigger.sort()
+      const refreshRafId = requestAnimationFrame(() => {
+        ScrollTrigger.refresh()
+      })
+
       return () => {
+        cancelAnimationFrame(refreshRafId)
         mm.revert()
       }
     },
@@ -5343,61 +5568,14 @@ export default function Home() {
       />
       {/* Navbar (Fixed — Transparente au-dessus du Hero 100vh, puis verre dépoli au scroll) */}
       <nav
+        ref={navbarRef}
         className={`home-navbar ${isNavScrolled ? "is-scrolled" : ""} ${!isPastHero ? "over-cinema-hero" : ""}`}
       >
         <div className="home-nav-content">
-          <div
-            className="home-logo"
-            onClick={() => handleHeaderSectionClick("hero-accueil")}
-          >
-            <div className="home-logo-icon">
-              <img
-                src="/logo-maison.jpg"
-                alt="Logo Maison Incandescence"
-                className="home-logo-img"
-              />
-            </div>
-            <span className="home-logo-text">Maison Incandescence</span>
-          </div>
-
-          {/* Menu des sections du site — Conteneur verre liquide transparent avec glider fluide */}
-          <div
-            ref={headerSectionNavRef}
-            className="home-section-nav-track"
-            role="tablist"
-            aria-label="Navigation des sections de la Maison"
-          >
-            <span
-              className="segmented-pill-glider home-section-nav-glider"
-              aria-hidden="true"
-              style={{
-                opacity: headerSectionGlider.ready ? 1 : 0,
-                transform: `translate3d(${headerSectionGlider.left}px, ${headerSectionGlider.top}px, 0)`,
-                width: `${headerSectionGlider.width}px`,
-                height: `${headerSectionGlider.height}px`,
-              }}
-            />
-            {HEADER_NAV_SECTIONS.map((sec, idx) => (
-              <button
-                key={sec.id}
-                ref={(el) => {
-                  headerSectionBtnRefs.current[idx] = el
-                }}
-                type="button"
-                role="tab"
-                aria-selected={activeNavSection === sec.id}
-                className={`home-section-nav-btn ${activeNavSection === sec.id ? "active" : ""}`}
-                onClick={() => handleHeaderSectionClick(sec.id)}
-              >
-                {sec.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="home-nav-actions" ref={headerActionsContainerRef}>
+          <div className="home-brand-wrap">
             <button
               type="button"
-              className={`home-nav-btn home-mobile-sections-toggle ${isMobileSectionsOpen ? "active" : ""}`}
+              className={`home-burger ${isMobileSectionsOpen ? "is-open" : ""}`}
               onClick={() => {
                 setActiveHeaderMenu(null)
                 setIsMobileSectionsOpen((prev) => !prev)
@@ -5405,8 +5583,64 @@ export default function Home() {
               aria-label="Menu des sections"
               aria-expanded={isMobileSectionsOpen}
             >
-              {isMobileSectionsOpen ? <X size={19} /> : <Menu size={19} />}
+              <span />
+              <span />
             </button>
+
+            <div
+              className="home-logo"
+              onClick={() => handleHeaderSectionClick("hero-accueil")}
+            >
+              <div className="home-logo-icon">
+                <img
+                  src="/logo-maison.jpg"
+                  alt="Logo Maison Incandescence"
+                  className="home-logo-img"
+                />
+              </div>
+              <span className="home-logo-text">Maison Incandescence</span>
+            </div>
+          </div>
+
+          {/* Menu des sections du site — Verre liquide transparent + rubans GSAP façon Dashboard */}
+          <div
+            ref={headerSectionNavRef}
+            className="home-section-nav-track"
+            role="tablist"
+            aria-label="Navigation des sections de la Maison"
+            onMouseLeave={() => moveNavHoverRibbon(headerNavHoverRef.current, null)}
+          >
+            <span
+              ref={headerNavHoverRef}
+              className="home-section-nav-hover-indicator"
+              aria-hidden="true"
+            />
+            <span
+              ref={headerNavIndicatorRef}
+              className="home-section-nav-glider"
+              aria-hidden="true"
+            />
+            {HEADER_NAV_SECTIONS.map((sec) => {
+              const active = activeNavSection === sec.id
+              return (
+                <button
+                  key={sec.id}
+                  data-nav-sec={sec.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  className={`home-section-nav-btn ${active ? "active" : ""}`}
+                  onMouseEnter={(e) => moveNavHoverRibbon(headerNavHoverRef.current, active ? null : e.currentTarget)}
+                  onFocus={(e) => moveNavHoverRibbon(headerNavHoverRef.current, active ? null : e.currentTarget)}
+                  onClick={() => handleHeaderSectionClick(sec.id)}
+                >
+                  {sec.label}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="home-nav-actions" ref={headerActionsContainerRef}>
 
             <button
               type="button"
@@ -5712,41 +5946,50 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Barre mobile/tablette verre liquide transparent des sections (<= 1080px) */}
+        {/* Menu mobile vertical GSAP façon Dashboard (<= 820px) */}
         {isMobileSectionsOpen && (
-          <div className="home-mobile-sections-bar">
-            <div
-              ref={mobileSectionNavRef}
-              className="home-section-nav-track home-section-nav-track-mobile"
-              role="tablist"
-              aria-label="Navigation mobile des sections"
+          <div
+            ref={mobileMenuPanelRef}
+            className="home-mobile-menu"
+            role="navigation"
+            aria-label="Navigation mobile des sections"
+            onMouseLeave={() => moveNavHoverRibbon(mobileNavHoverRef.current, null)}
+          >
+            <span ref={mobileNavHoverRef} className="home-mobile-hover-indicator" aria-hidden="true" />
+            <span ref={mobileNavActiveRef} className="home-mobile-active-indicator" aria-hidden="true" />
+            <button
+              type="button"
+              className="home-mobile-search-btn"
+              onMouseEnter={(e) => moveNavHoverRibbon(mobileNavHoverRef.current, e.currentTarget)}
+              onFocus={(e) => moveNavHoverRibbon(mobileNavHoverRef.current, e.currentTarget)}
+              onClick={() => {
+                setIsMobileSectionsOpen(false)
+                setActiveHeaderMenu("search")
+              }}
             >
-              <span
-                className="segmented-pill-glider home-section-nav-glider"
-                aria-hidden="true"
-                style={{
-                  opacity: mobileSectionGlider.ready ? 1 : 0,
-                  transform: `translate3d(${mobileSectionGlider.left}px, ${mobileSectionGlider.top}px, 0)`,
-                  width: `${mobileSectionGlider.width}px`,
-                  height: `${mobileSectionGlider.height}px`,
-                }}
-              />
-              {HEADER_NAV_SECTIONS.map((sec, idx) => (
+              <Search size={16} />
+              <span>Rechercher une création…</span>
+              <kbd>⌘K</kbd>
+            </button>
+            {HEADER_NAV_SECTIONS.map((sec) => {
+              const Icon = sec.icon
+              const active = activeNavSection === sec.id
+              return (
                 <button
                   key={sec.id}
-                  ref={(el) => {
-                    mobileSectionBtnRefs.current[idx] = el
-                  }}
+                  data-mobile-sec={sec.id}
                   type="button"
-                  role="tab"
-                  aria-selected={activeNavSection === sec.id}
-                  className={`home-section-nav-btn ${activeNavSection === sec.id ? "active" : ""}`}
+                  className={`home-mobile-menu-item ${active ? "is-active" : ""}`}
+                  onMouseEnter={(e) => moveNavHoverRibbon(mobileNavHoverRef.current, active ? null : e.currentTarget)}
+                  onFocus={(e) => moveNavHoverRibbon(mobileNavHoverRef.current, active ? null : e.currentTarget)}
                   onClick={() => handleHeaderSectionClick(sec.id)}
                 >
-                  {sec.label}
+                  <Icon size={16} />
+                  <span>{sec.label}</span>
+                  <em>{sec.num}</em>
                 </button>
-              ))}
-            </div>
+              )
+            })}
           </div>
         )}
       </nav>
