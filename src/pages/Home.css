@@ -40,12 +40,6 @@
   min-height: 100vh;
   overflow-x: clip;
   background-color: #0b0b0a;
-  transition:
-    --hero-diamond-color 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-    --hero-next-color 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-    --hero-accent-light 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-    --hero-accent-glow 0.8s cubic-bezier(0.4, 0, 0.2, 1),
-    --hero-contrast-text 0.8s cubic-bezier(0.4, 0, 0.2, 1);
   color: #f4ece1;
   padding-bottom: 0;
 }

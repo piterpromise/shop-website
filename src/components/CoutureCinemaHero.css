@@ -1,8 +1,9 @@
 /* ==========================================================================
-   COUTURE CINEMA HERO — 100VH FULL-SCREEN + 60FPS EXPAND/SHRINK CAROUSEL
-   - Photos HD optimisées légères + fonds pré-floutés 0.4 Ko (0% flou GPU temps réel)
-   - 3 cartes élargies visibles à droite + 4e carte masquée qui se poussent dynamiquement (Next & Prev)
-   - Mot-clé monumental camouflé derrière le détourage exact (GSAP SplitText + ScrollTrigger)
+   COUTURE CINEMA HERO — 100% GPU COMPOSITOR ENGINE (0 LAYOUT, 0 BLUR, 60-120FPS)
+   - Plan 1 : Texture unique pré-composée 1600x900 (20-57 Ko, zéro mask-image, zéro blur GPU)
+   - Portail : Expand (Next) & Shrink (Prev) via clip-path + transform GPU purs (0 reflow)
+   - Rail : 3 cartes élargies visibles + 4e masquée animées uniquement via translate3d + opacity
+   - Emblème : Grande icône FontAwesome dédiée par création en haut à droite (sans hover)
    ========================================================================== */
 
 .cinema-hero-section {
@@ -20,16 +21,15 @@
   position: relative;
   width: 100%;
   height: 100%;
-  border-radius: 0;
   overflow: hidden;
   background-color: #110f0d;
-  perspective: 1400px;
   isolation: isolate;
+  contain: layout style paint;
   user-select: none;
   -webkit-user-select: none;
 }
 
-/* Navbar transparente flottante au-dessus du Hero 100vh (thèmes sombre et clair unifiés, zéro couture) */
+/* Navbar transparente flottante au-dessus du Hero 100vh (zéro backdrop-filter pour 0 saccade GPU) */
 .home-page .home-navbar.over-cinema-hero,
 .home-page[data-theme="light"] .home-navbar.over-cinema-hero {
   background: transparent !important;
@@ -61,10 +61,10 @@
 
 .home-page .home-navbar.over-cinema-hero .home-nav-pill-btn,
 .home-page[data-theme="light"] .home-navbar.over-cinema-hero .home-nav-pill-btn {
-  background: rgba(16, 14, 12, 0.36) !important;
+  background: rgba(16, 14, 12, 0.58) !important;
   border-color: rgba(247, 241, 232, 0.34) !important;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .home-page .home-navbar.over-cinema-hero .home-nav-pill-btn .circle,
@@ -99,253 +99,70 @@
 }
 
 /* ==========================================================================
-   COUSSIN ARRIÈRE FIXE (Z:1) + CARROUSEL 5 SLOTS (1 PLEIN ÉCRAN + 3 VISIBLES + 1 MASQUÉE)
+   PLAN 1 (BASE 1-TEXTURE) & PORTAIL GPU (EXPAND / SHRINK VIA CLIP-PATH + TRANSFORM)
    ========================================================================== */
-.cinema-bg-cushion {
+.cinema-stage-base-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 1;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.cinema-slider {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  width: 100%;
-  height: 100%;
-}
-
-.cinema-slide-item {
-  --card-w: clamp(180px, 13.4vw, 214px);
-  --card-h: clamp(252px, 18.8vw, 300px);
-  --card-step: calc(var(--card-w) + clamp(14px, 1.15vw, 20px));
-  --card-start: 56%;
-  position: absolute;
-  width: var(--card-w);
-  height: var(--card-h);
-  top: 56%;
-  left: var(--card-start);
-  transform: translate3d(0, -50%, 0);
-  border-radius: 20px;
-  overflow: hidden;
-  background-color: #141210;
-  box-shadow:
-    0 20px 42px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(244, 236, 225, 0.3),
-    0 18px 26px rgba(255, 255, 255, 0.14) inset;
-  transition:
-    left 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    top 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    width 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    height 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    transform 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    border-radius 0.72s cubic-bezier(0.76, 0, 0.24, 1),
-    opacity 0.5s ease;
-  contain: layout style paint;
-}
-
-/* Téléportation sans transition pour l'unique slide qui boucle entre slot 0 et slot 4 */
-.cinema-slide-item.is-wrapping {
-  transition: none !important;
-  pointer-events: none !important;
-}
-
-.cinema-slide-item.is-wrapping[data-slot="4"] {
-  opacity: 0 !important;
-}
-
-.cinema-slide-item.is-wrapping[data-slot="0"] {
-  opacity: 1 !important;
-}
-
-/* SLOT 0 : CRÉATION ACTIVE PLEIN ÉCRAN */
-.cinema-slide-item[data-slot="0"] {
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  transform: translate3d(0, 0, 0);
-  border-radius: 0;
-  box-shadow: none;
-  opacity: 1;
-  z-index: 3;
-  pointer-events: none;
-}
-
-/* SLOTS 1, 2, 3 : 3 CARTES ÉLARGIES VISIBLES À DROITE + SLOT 4 : 4e CARTE MASQUÉE */
-.cinema-slide-item[data-slot="1"] {
-  left: var(--card-start);
-  z-index: 14;
-  opacity: 1;
-  cursor: pointer;
-}
-
-.cinema-slide-item[data-slot="2"] {
-  left: calc(var(--card-start) + var(--card-step));
-  z-index: 13;
-  opacity: 1;
-  cursor: pointer;
-}
-
-.cinema-slide-item[data-slot="3"] {
-  left: calc(var(--card-start) + var(--card-step) * 2);
-  z-index: 12;
-  opacity: 1;
-  cursor: pointer;
-}
-
-.cinema-slide-item[data-slot="4"] {
-  left: calc(var(--card-start) + var(--card-step) * 3);
-  z-index: 11;
-  opacity: 0;
-  pointer-events: none;
-}
-
-/* Sur PREV : l'image plein écran sortante (devenue slot 1) rétrécit AU-DESSUS de la slide révélée (slot 0) */
-.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="0"] {
-  z-index: 2;
-}
-
-.cinema-hero-stage.dir-prev .cinema-slide-item[data-slot="1"] {
-  z-index: 15;
-}
-
-.cinema-slide-item.is-card:hover {
-  transform: translate3d(0, calc(-50% - 6px), 0);
-  box-shadow:
-    0 26px 50px rgba(0, 0, 0, 0.62),
-    0 0 0 1.5px rgba(244, 236, 225, 0.65),
-    0 18px 26px rgba(255, 255, 255, 0.18) inset;
-}
-
-/* ==========================================================================
-   RENDU PHOTOGRAPHIQUE ULTRA-FLUIDE 60FPS (0 BLUR GPU + ORIGINAUX HD LÉGERS)
-   ========================================================================== */
-.cinema-slide-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
-  pointer-events: none;
-}
-
-.cinema-parallax-sync {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
   pointer-events: none;
   will-change: transform;
 }
 
-/* min-width: min(100%, 240px) assure un remplissage 100% bord à bord dans les cartes élargies,
-   tout en affichant la photo complète en hauteur 100vh sans aucun recadrage en plein écran */
-.cinema-slide-portrait {
-  position: absolute;
-  left: 50%;
-  top: 0;
+.cinema-stage-img {
+  width: 100%;
   height: 100%;
-  width: auto;
-  min-width: min(100%, 240px);
-  max-width: none;
-  transform: translateX(-50%);
-  display: block;
   object-fit: cover;
-  object-position: center 14%;
+  object-position: center center;
+  display: block;
 }
 
-.cinema-slide-portrait.is-feathered,
-.cinema-slide-item[data-slot="0"] .cinema-slide-portrait,
-.cinema-hero-stage.is-transitioning.dir-prev .cinema-slide-item[data-slot="1"] .cinema-slide-portrait {
-  -webkit-mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.52) 10%,
-    #000 22%,
-    #000 78%,
-    rgba(0, 0, 0, 0.52) 90%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(0, 0, 0, 0.52) 10%,
-    #000 22%,
-    #000 78%,
-    rgba(0, 0, 0, 0.52) 90%,
-    transparent 100%
-  );
-}
-
-/* Légende élégante sur les cartes aperçu uniquement */
-.cinema-card-caption {
+.cinema-stage-portal {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 2rem 0.85rem 0.78rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.14rem;
-  background: linear-gradient(180deg, transparent 0%, rgba(12, 10, 9, 0.82) 100%);
-  opacity: 1;
-  transition: opacity 0.25s ease;
-  pointer-events: none;
-}
-
-.cinema-slide-item[data-slot="0"] .cinema-card-caption {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  visibility: hidden;
   opacity: 0;
+  pointer-events: none;
+  will-change: clip-path;
 }
 
-.cinema-card-num {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  color: rgba(216, 200, 184, 0.9);
-}
-
-.cinema-card-keyword {
-  font-family: 'Poppins', sans-serif;
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #ffffff;
+.cinema-portal-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center center;
+  display: block;
+  transform-origin: center center;
+  will-change: transform;
 }
 
 /* ==========================================================================
-   SCÈNE 3D : VOILE -> MOT-CLÉ MONUMENTAL (Z:5) -> DÉTOURAGE ORIGINAL HD (Z:6)
+   SCÈNE 3D : VOILE -> MOT-CLÉ MONUMENTAL (Z:6) -> DÉTOURAGE HD (Z:7)
    ========================================================================== */
 .cinema-hero-atmosphere {
   position: absolute;
   inset: 0;
-  z-index: 4;
+  z-index: 5;
   pointer-events: none;
-  background:
-    linear-gradient(
-      180deg,
-      rgba(12, 10, 9, 0.52) 0%,
-      rgba(12, 10, 9, 0.14) 22%,
-      rgba(12, 10, 9, 0.04) 48%,
-      rgba(12, 10, 9, 0.14) 68%,
-      rgba(12, 10, 9, 0.78) 100%
-    );
+  background: linear-gradient(
+    180deg,
+    rgba(12, 10, 9, 0.5) 0%,
+    rgba(12, 10, 9, 0.12) 22%,
+    rgba(12, 10, 9, 0.03) 48%,
+    rgba(12, 10, 9, 0.14) 68%,
+    rgba(12, 10, 9, 0.78) 100%
+  );
 }
 
-/* Plan 2 : Titre monumental 1 mot-clé camouflé derrière la silhouette */
 .cinema-hero-word-layer {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 6;
   display: flex;
   align-items: flex-start;
   justify-content: center;
@@ -372,47 +189,39 @@
   text-align: center;
   white-space: nowrap;
   color: rgba(247, 241, 232, 0.88);
-  text-shadow: 0 12px 44px rgba(0, 0, 0, 0.34);
-  perspective: 900px;
-  will-change: transform, opacity;
+  text-shadow: 0 10px 36px rgba(0, 0, 0, 0.32);
 }
 
 .cinema-hero-giant-word .cinema-char {
   display: inline-block;
   will-change: transform, opacity;
-  transform-origin: center bottom;
 }
 
-/* Plan 3 : Détourage alpha exact issu de la photo originale HD (alignement 0.0px) */
+/* Plan 3 : Détourage alpha exact 1600x900 aligné au pixel */
 .cinema-hero-fg-layer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 6;
+  z-index: 7;
   pointer-events: none;
   will-change: transform, opacity;
 }
 
-.cinema-hero-fg-img {
-  position: absolute;
-  left: 50%;
-  top: 0;
+.cinema-fg-img {
+  width: 100%;
   height: 100%;
-  width: auto;
-  max-width: none;
-  transform: translateX(-50%);
+  object-fit: cover;
+  object-position: center center;
   display: block;
-  pointer-events: none;
 }
 
-/* Vignette inférieure douce au-dessus du détourage pour lisibilité parfaite du HUD */
 .cinema-hero-bottom-vignette {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  height: 38%;
+  height: 36%;
   z-index: 8;
   pointer-events: none;
   background: linear-gradient(
@@ -424,7 +233,120 @@
 }
 
 /* ==========================================================================
-   OVERLAY HUD ÉDITORIAL (Z:20)
+   RAIL DES 4 CARTES À DROITE (3 VISIBLES ÉLARGIES + 4e MASQUÉE) — TRANSLATE3D PUR
+   ========================================================================== */
+.cinema-cards-rail {
+  --card-w: clamp(176px, 13vw, 206px);
+  --card-h: clamp(244px, 18.2vw, 288px);
+  --card-step: calc(var(--card-w) + clamp(12px, 1vw, 18px));
+  position: absolute;
+  left: 57.5%;
+  top: 58.5%;
+  width: var(--card-w);
+  height: var(--card-h);
+  transform: translate3d(0, -50%, 0);
+  z-index: 14;
+  pointer-events: none;
+}
+
+.cinema-rail-anchor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.cinema-rail-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  overflow: hidden;
+  background-color: #141210;
+  box-shadow:
+    0 18px 36px rgba(0, 0, 0, 0.48),
+    0 0 0 1px rgba(244, 236, 225, 0.3);
+  transform: translate3d(calc(var(--pos, 3) * var(--card-step)), 0, 0);
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform, opacity;
+  transition:
+    transform 0.64s cubic-bezier(0.72, 0, 0.24, 1),
+    opacity 0.42s ease;
+}
+
+.cinema-rail-card.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.cinema-rail-card.is-masked {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.cinema-rail-card.is-portal-hidden {
+  opacity: 0 !important;
+  transition: none !important;
+  pointer-events: none !important;
+}
+
+.cinema-rail-card.no-transition {
+  transition: none !important;
+}
+
+.cinema-rail-card.is-visible:hover {
+  transform: translate3d(calc(var(--pos, 0) * var(--card-step)), -6px, 0);
+  box-shadow:
+    0 24px 44px rgba(0, 0, 0, 0.58),
+    0 0 0 1.5px rgba(244, 236, 225, 0.65);
+}
+
+.cinema-rail-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 14%;
+  display: block;
+}
+
+.cinema-card-caption {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  padding: 2rem 0.85rem 0.78rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  background: linear-gradient(180deg, transparent 0%, rgba(12, 10, 9, 0.82) 100%);
+  pointer-events: none;
+}
+
+.cinema-card-num {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: rgba(216, 200, 184, 0.9);
+}
+
+.cinema-card-keyword {
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ffffff;
+}
+
+/* ==========================================================================
+   OVERLAY HUD ÉDITORIAL (Z:20 — SATIN SOMBRE SANS BACKDROP-FILTER COÛTEUX)
    ========================================================================== */
 .cinema-hero-hud {
   position: absolute;
@@ -457,16 +379,14 @@
   gap: 0.55rem;
   padding: 0.42rem 0.95rem;
   border-radius: 9999px;
-  background: rgba(16, 14, 12, 0.44);
-  border: 1px solid rgba(244, 236, 225, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(16, 14, 12, 0.68);
+  border: 1px solid rgba(244, 236, 225, 0.24);
   font-family: 'Poppins', sans-serif;
   font-size: 0.7rem;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: rgba(247, 241, 232, 0.92);
+  color: rgba(247, 241, 232, 0.94);
 }
 
 .cinema-pill-dot {
@@ -477,32 +397,17 @@
   flex-shrink: 0;
 }
 
-.cinema-hero-slide-tag {
-  pointer-events: auto;
+/* Grand emblème FontAwesome unique par création (bien visible, sobre, sans hover) */
+.cinema-hero-emblem {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  padding: 0.42rem 0.95rem;
-  border-radius: 9999px;
-  background: rgba(16, 14, 12, 0.44);
-  border: 1px solid rgba(244, 236, 225, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  font-family: var(--font-wedding-serif, 'Cormorant Garamond', Georgia, serif);
-  font-style: italic;
-  font-size: 0.98rem;
-  font-weight: 500;
-  color: #f4ece1;
-  letter-spacing: 0.02em;
-}
-
-.cinema-slide-tag-num {
-  font-family: 'Poppins', sans-serif;
-  font-style: normal;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  color: #d8c8b8;
+  justify-content: center;
+  font-size: clamp(2.4rem, 3.5vw, 3.25rem);
+  line-height: 1;
+  color: #f7f1e8;
+  opacity: 0.94;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.42));
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -571,9 +476,7 @@
   padding: 0 1.4rem;
   border-radius: 9999px;
   border: 1px solid rgba(244, 236, 225, 0.42);
-  background: rgba(18, 16, 14, 0.56);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: rgba(16, 14, 12, 0.72);
   color: #f7f1e8;
   font-family: 'Poppins', sans-serif;
   font-size: 0.84rem;
@@ -582,10 +485,10 @@
   cursor: pointer;
   white-space: nowrap;
   transition:
-    background-color 0.28s ease,
-    border-color 0.28s ease,
-    color 0.28s ease,
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease,
+    transform 0.22s ease;
 }
 
 .cinema-learn-more-btn:hover,
@@ -604,7 +507,7 @@
   height: 22px;
   border-radius: 50%;
   background: rgba(244, 236, 225, 0.16);
-  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+  transition: transform 0.28s ease, background-color 0.22s ease;
 }
 
 .cinema-learn-more-btn:hover .cinema-learn-icon,
@@ -633,10 +536,8 @@
   width: min(440px, calc(100vw - 3rem));
   padding: 1.35rem 1.5rem;
   border-radius: 20px;
-  background: rgba(16, 14, 12, 0.9);
+  background: rgba(16, 14, 12, 0.94);
   border: 1px solid rgba(216, 200, 184, 0.28);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.58);
   color: #f4ece1;
   z-index: 30;
@@ -691,7 +592,7 @@
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  transition: background-color 0.22s ease, color 0.22s ease;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .cinema-story-close:hover {
@@ -726,11 +627,9 @@
   height: 58px;
   padding: 0 0.65rem;
   border-radius: 9999px;
-  background: rgba(16, 14, 12, 0.56);
+  background: rgba(16, 14, 12, 0.72);
   border: 1px solid rgba(244, 236, 225, 0.26);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
 }
 
 .cinema-nav-arrow {
@@ -747,10 +646,10 @@
   padding: 0;
   flex-shrink: 0;
   transition:
-    background-color 0.22s ease,
-    border-color 0.22s ease,
-    color 0.22s ease,
-    transform 0.2s ease;
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.18s ease;
 }
 
 .cinema-nav-arrow:hover {
@@ -818,10 +717,8 @@
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
-  transition:
-    background-color 0.28s ease,
-    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+  transition: background-color 0.24s ease, transform 0.24s ease;
 }
 
 .cinema-cta-circle {
@@ -834,10 +731,8 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
-  transition:
-    background-color 0.28s ease,
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.32);
+  transition: background-color 0.24s ease, transform 0.26s ease;
 }
 
 .cinema-cta-group:hover .cinema-cta-pill {
@@ -854,11 +749,11 @@
    RESPONSIVE TABLETTE & MOBILE
    ========================================================================== */
 @media (max-width: 1360px) {
-  .cinema-slide-item {
-    --card-w: clamp(164px, 13vw, 186px);
-    --card-h: clamp(232px, 18.2vw, 266px);
+  .cinema-cards-rail {
+    --card-w: clamp(164px, 13vw, 188px);
+    --card-h: clamp(232px, 18.2vw, 268px);
     --card-step: calc(var(--card-w) + 14px);
-    --card-start: 54.5%;
+    left: 54.5%;
   }
 }
 
@@ -869,11 +764,11 @@
 }
 
 @media (max-width: 1120px) {
-  .cinema-slide-item {
-    --card-w: 146px;
-    --card-h: 212px;
-    --card-step: 160px;
-    --card-start: 55%;
+  .cinema-cards-rail {
+    --card-w: 148px;
+    --card-h: 214px;
+    --card-step: 162px;
+    left: 55%;
   }
 
   .cinema-hero-giant-word {
@@ -909,20 +804,16 @@
     margin: 0;
   }
 
-  .cinema-slide-item {
+  .cinema-cards-rail {
     --card-w: 104px;
     --card-h: 158px;
     --card-step: 114px;
-    --card-start: 54%;
+    left: 54%;
     top: 57%;
-    border-radius: 15px;
   }
 
-  /* Sur mobile portrait, la photo remplit 100% bord à bord sans fondu latéral */
-  .cinema-slide-portrait.is-feathered,
-  .cinema-slide-item[data-slot="0"] .cinema-slide-portrait {
-    -webkit-mask-image: none;
-    mask-image: none;
+  .cinema-rail-card {
+    border-radius: 15px;
   }
 
   .cinema-card-caption {
@@ -946,6 +837,10 @@
     letter-spacing: 0.03em;
   }
 
+  .cinema-hero-emblem {
+    font-size: 2rem;
+  }
+
   .cinema-hero-hud {
     padding:
       calc(var(--home-nav-height, 3.85rem) + 0.65rem)
@@ -961,12 +856,6 @@
     font-size: 0.56rem;
     letter-spacing: 0.08em;
     padding: 0.3rem 0.65rem;
-    white-space: nowrap;
-  }
-
-  .cinema-hero-slide-tag {
-    font-size: 0.8rem;
-    padding: 0.28rem 0.68rem;
     white-space: nowrap;
   }
 
