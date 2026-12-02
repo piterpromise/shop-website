@@ -48,6 +48,7 @@ import {
   Moon,
   Trash2,
   LayoutDashboard,
+  Menu,
 } from "lucide-react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
@@ -1342,6 +1343,17 @@ interface CarouselShoe extends CoutureHeroSlide {
   a: number
 }
 
+const HEADER_NAV_SECTIONS = [
+  { id: "hero-accueil", label: "Accueil" },
+  { id: "services-maison", label: "Services" },
+  { id: "parcours-atelier", label: "Parcours" },
+  { id: "catalogue-creations", label: "Créations" },
+  { id: "temoignages-clientes", label: "Avis" },
+  { id: "contact-atelier", label: "Contact" },
+] as const
+
+type HeaderNavSectionId = (typeof HEADER_NAV_SECTIONS)[number]["id"]
+
 const CAROUSEL_SHOES: CarouselShoe[] = [
   {
     name: "Mariée Exquise",
@@ -2572,6 +2584,29 @@ export default function Home() {
   const [activeStudioId, setActiveStudioId] = useState<number>(1)
   const [isNavScrolled, setIsNavScrolled] = useState<boolean>(false)
   const [isPastHero, setIsPastHero] = useState<boolean>(false)
+  const [activeNavSection, setActiveNavSection] = useState<HeaderNavSectionId>("hero-accueil")
+  const [isMobileSectionsOpen, setIsMobileSectionsOpen] = useState<boolean>(false)
+  const navScrollLockUntilRef = useRef<number>(0)
+
+  const headerSectionNavRef = useRef<HTMLDivElement>(null)
+  const headerSectionBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [headerSectionGlider, setHeaderSectionGlider] = useState<GliderRect>({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    ready: false,
+  })
+
+  const mobileSectionNavRef = useRef<HTMLDivElement>(null)
+  const mobileSectionBtnRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const [mobileSectionGlider, setMobileSectionGlider] = useState<GliderRect>({
+    left: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    ready: false,
+  })
 
   useEffect(() => {
     const onScroll = () => {
@@ -2580,6 +2615,23 @@ export default function Home() {
       const pastHero = y > Math.max(window.innerHeight - 92, 420)
       setIsNavScrolled((prev) => (prev === scrolled ? prev : scrolled))
       setIsPastHero((prev) => (prev === pastHero ? prev : pastHero))
+
+      if (performance.now() < navScrollLockUntilRef.current) return
+      if (y < window.innerHeight * 0.45) {
+        setActiveNavSection((prev) => (prev === "hero-accueil" ? prev : "hero-accueil"))
+        return
+      }
+      const probeY = y + Math.min(window.innerHeight * 0.34, 280)
+      let current: HeaderNavSectionId = "hero-accueil"
+      for (const sec of HEADER_NAV_SECTIONS) {
+        const el = document.getElementById(sec.id)
+        if (!el) continue
+        const top = el.getBoundingClientRect().top + y
+        if (probeY >= top - 40) {
+          current = sec.id
+        }
+      }
+      setActiveNavSection((prev) => (prev === current ? prev : current))
     }
     onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
@@ -2589,6 +2641,18 @@ export default function Home() {
       window.removeEventListener("resize", onScroll)
     }
   }, [])
+
+  const handleHeaderSectionClick = (sectionId: HeaderNavSectionId) => {
+    setActiveNavSection(sectionId)
+    setActiveHeaderMenu(null)
+    setIsMobileSectionsOpen(false)
+    navScrollLockUntilRef.current = performance.now() + 850
+    if (sectionId === "hero-accueil") {
+      window.scrollTo({ top: 0, behavior: "smooth" })
+      return
+    }
+    scrollToSection(sectionId)
+  }
 
   // Unified Segmented Toggle Gliders (Product Sizes, Index 06 Flagship Stages, Contact Subject)
   const sizeNavRef = useRef<HTMLDivElement>(null)
@@ -3135,7 +3199,33 @@ export default function Home() {
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [isContactDatePickerOpen])
 
-  // Synchronise les gliders des 3 groupes toggle (Tailles Modale, Parcours Atelier, Sujet Contact)
+  // Synchronise les gliders des groupes toggle (Header Sections, Tailles Modale, Parcours Atelier, Sujet Contact)
+  useEffect(() => {
+    const syncHeaderGliders = () => {
+      const idx = HEADER_NAV_SECTIONS.findIndex((s) => s.id === activeNavSection)
+      const safeIdx = idx >= 0 ? idx : 0
+      const desktopBtn = headerSectionBtnRefs.current[safeIdx] || null
+      setHeaderSectionGlider(measureButtonRect(headerSectionNavRef.current, desktopBtn, true))
+      if (isMobileSectionsOpen) {
+        const mobileBtn = mobileSectionBtnRefs.current[safeIdx] || null
+        setMobileSectionGlider(measureButtonRect(mobileSectionNavRef.current, mobileBtn, true))
+      }
+    }
+
+    syncHeaderGliders()
+    const rafId = requestAnimationFrame(syncHeaderGliders)
+    document.fonts?.ready?.then(syncHeaderGliders).catch(() => {})
+    const ro = new ResizeObserver(syncHeaderGliders)
+    if (headerSectionNavRef.current) ro.observe(headerSectionNavRef.current)
+    if (mobileSectionNavRef.current) ro.observe(mobileSectionNavRef.current)
+    window.addEventListener("resize", syncHeaderGliders, { passive: true })
+    return () => {
+      cancelAnimationFrame(rafId)
+      ro.disconnect()
+      window.removeEventListener("resize", syncHeaderGliders)
+    }
+  }, [activeNavSection, theme, isMobileSectionsOpen])
+
   useEffect(() => {
     const syncFlagshipGlider = () => {
       const idx = FLAGSHIP_STUDIOS.findIndex((s) => s.id === activeStudioId)
@@ -5256,7 +5346,10 @@ export default function Home() {
         className={`home-navbar ${isNavScrolled ? "is-scrolled" : ""} ${!isPastHero ? "over-cinema-hero" : ""}`}
       >
         <div className="home-nav-content">
-          <div className="home-logo">
+          <div
+            className="home-logo"
+            onClick={() => handleHeaderSectionClick("hero-accueil")}
+          >
             <div className="home-logo-icon">
               <img
                 src="/logo-maison.jpg"
@@ -5267,7 +5360,54 @@ export default function Home() {
             <span className="home-logo-text">Maison Incandescence</span>
           </div>
 
+          {/* Menu des sections du site — Conteneur verre liquide transparent avec glider fluide */}
+          <div
+            ref={headerSectionNavRef}
+            className="home-section-nav-track"
+            role="tablist"
+            aria-label="Navigation des sections de la Maison"
+          >
+            <span
+              className="segmented-pill-glider home-section-nav-glider"
+              aria-hidden="true"
+              style={{
+                opacity: headerSectionGlider.ready ? 1 : 0,
+                transform: `translate3d(${headerSectionGlider.left}px, ${headerSectionGlider.top}px, 0)`,
+                width: `${headerSectionGlider.width}px`,
+                height: `${headerSectionGlider.height}px`,
+              }}
+            />
+            {HEADER_NAV_SECTIONS.map((sec, idx) => (
+              <button
+                key={sec.id}
+                ref={(el) => {
+                  headerSectionBtnRefs.current[idx] = el
+                }}
+                type="button"
+                role="tab"
+                aria-selected={activeNavSection === sec.id}
+                className={`home-section-nav-btn ${activeNavSection === sec.id ? "active" : ""}`}
+                onClick={() => handleHeaderSectionClick(sec.id)}
+              >
+                {sec.label}
+              </button>
+            ))}
+          </div>
+
           <div className="home-nav-actions" ref={headerActionsContainerRef}>
+            <button
+              type="button"
+              className={`home-nav-btn home-mobile-sections-toggle ${isMobileSectionsOpen ? "active" : ""}`}
+              onClick={() => {
+                setActiveHeaderMenu(null)
+                setIsMobileSectionsOpen((prev) => !prev)
+              }}
+              aria-label="Menu des sections"
+              aria-expanded={isMobileSectionsOpen}
+            >
+              {isMobileSectionsOpen ? <X size={19} /> : <Menu size={19} />}
+            </button>
+
             <button
               type="button"
               className="home-nav-btn home-theme-toggle-btn"
@@ -5571,6 +5711,44 @@ export default function Home() {
             )}
           </div>
         </div>
+
+        {/* Barre mobile/tablette verre liquide transparent des sections (<= 1080px) */}
+        {isMobileSectionsOpen && (
+          <div className="home-mobile-sections-bar">
+            <div
+              ref={mobileSectionNavRef}
+              className="home-section-nav-track home-section-nav-track-mobile"
+              role="tablist"
+              aria-label="Navigation mobile des sections"
+            >
+              <span
+                className="segmented-pill-glider home-section-nav-glider"
+                aria-hidden="true"
+                style={{
+                  opacity: mobileSectionGlider.ready ? 1 : 0,
+                  transform: `translate3d(${mobileSectionGlider.left}px, ${mobileSectionGlider.top}px, 0)`,
+                  width: `${mobileSectionGlider.width}px`,
+                  height: `${mobileSectionGlider.height}px`,
+                }}
+              />
+              {HEADER_NAV_SECTIONS.map((sec, idx) => (
+                <button
+                  key={sec.id}
+                  ref={(el) => {
+                    mobileSectionBtnRefs.current[idx] = el
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeNavSection === sec.id}
+                  className={`home-section-nav-btn ${activeNavSection === sec.id ? "active" : ""}`}
+                  onClick={() => handleHeaderSectionClick(sec.id)}
+                >
+                  {sec.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Hero Section 3D Cinématique — Plein Écran 100vh couvrant le header et toute la première page visible */}
