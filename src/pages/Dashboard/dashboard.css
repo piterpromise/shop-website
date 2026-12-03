@@ -5462,6 +5462,405 @@
   cursor: pointer;
 }
 
+/* =====================================================================
+   COMPOSITEUR MODALE « NOUVELLE CRÉATION » (APERÇU, DROPZONE, GALERIE)
+   ===================================================================== */
+.cd-cr-preview {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 24%, var(--cd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cd-accent) 10%, var(--cd-sub)) 0%,
+    var(--cd-sub) 100%
+  );
+}
+
+.cd-cr-preview-thumb {
+  position: relative;
+  width: 68px;
+  height: 86px;
+  border-radius: 12px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 34%, var(--cd-line));
+  background: var(--cd-card);
+  box-shadow: 0 8px 18px -10px rgba(0, 0, 0, 0.35);
+}
+
+.cd-cr-preview-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.cd-cr-preview-heart {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: var(--cd-accent);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.45);
+}
+
+.cd-cr-preview-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cd-cr-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cd-cr-preview-cat {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--cd-label-active);
+}
+
+.cd-cr-preview-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-card);
+  color: var(--cd-muted);
+}
+
+.cd-cr-preview-state i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--cd-faint);
+}
+
+.cd-cr-preview-state.is-live {
+  border-color: color-mix(in srgb, var(--cd-ok) 34%, transparent);
+  background: var(--cd-ok-soft);
+  color: var(--cd-ok);
+}
+
+.cd-cr-preview-state.is-live i {
+  background: var(--cd-ok);
+}
+
+.cd-cr-preview-title {
+  font-family: "Cinzel", serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--cd-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-cr-preview-fabric {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--cd-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-cr-preview-stats {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 2px;
+}
+
+.cd-cr-preview-stats > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--cd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-cr-preview-stats svg {
+  color: var(--cd-accent);
+}
+
+.cd-cr-preview-stats strong {
+  color: var(--cd-ink);
+  font-weight: 600;
+}
+
+.cd-cr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cd-cr-section-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cd-cr-section-head span {
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--cd-label-rest);
+  white-space: nowrap;
+}
+
+.cd-cr-section-head i {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--cd-line-strong) 0%, transparent 100%);
+}
+
+/* Dropzone d'importation photo couture */
+.cd-cr-dropzone {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 15px;
+  border-radius: 14px;
+  border: 1px dashed color-mix(in srgb, var(--cd-accent) 40%, var(--cd-line-strong));
+  background: var(--cd-sub);
+  cursor: pointer;
+}
+
+.cd-cr-dropzone.is-dragging {
+  border-style: solid;
+  border-color: var(--cd-accent);
+  background: color-mix(in srgb, var(--cd-accent) 14%, var(--cd-sub));
+}
+
+.cd-cr-drop-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 28%, var(--cd-line));
+  background: color-mix(in srgb, var(--cd-accent) 12%, var(--cd-card));
+  color: var(--cd-accent);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.cd-cr-drop-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cd-cr-drop-copy strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.cd-cr-drop-copy small {
+  font-size: 11px;
+  color: var(--cd-muted);
+}
+
+.cd-cr-drop-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.cd-cr-drop-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 34%, transparent);
+  background: color-mix(in srgb, var(--cd-accent) 14%, var(--cd-card));
+  color: var(--cd-label-active);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cd-cr-drop-reset {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-card);
+  color: var(--cd-muted);
+  display: grid;
+  place-items: center;
+}
+
+.cd-cr-drop-reset:hover {
+  border-color: var(--cd-bad);
+  color: var(--cd-bad);
+}
+
+/* Galerie des photographies de l'Atelier */
+.cd-cr-gallery-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cd-cr-gallery-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--cd-muted);
+}
+
+.cd-cr-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 8px;
+}
+
+.cd-cr-thumb {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border-radius: 11px;
+  border: 2px solid transparent;
+  background: var(--cd-sub);
+  overflow: hidden;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.24s ease;
+}
+
+.cd-cr-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cd-cr-thumb:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--cd-accent) 52%, transparent);
+}
+
+.cd-cr-thumb:hover img {
+  transform: scale(1.06);
+}
+
+.cd-cr-thumb.is-active {
+  border-color: var(--cd-accent);
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--cd-accent) 55%, transparent);
+}
+
+.cd-cr-thumb-check {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 19px;
+  height: 19px;
+  border-radius: 999px;
+  background: var(--cd-accent);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+/* Cartes d'options (Coup de cœur & Visible en vitrine) */
+.cd-cr-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.cd-cr-opt-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-sub);
+  cursor: pointer;
+}
+
+.cd-cr-opt-card.is-on {
+  border-color: color-mix(in srgb, var(--cd-accent) 34%, var(--cd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cd-accent) 12%, var(--cd-sub)) 0%,
+    var(--cd-sub) 100%
+  );
+}
+
+.cd-cr-opt-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-card);
+  color: var(--cd-muted);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: color 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+}
+
+.cd-cr-opt-card.is-on .cd-cr-opt-ico {
+  border-color: color-mix(in srgb, var(--cd-accent) 36%, transparent);
+  background: color-mix(in srgb, var(--cd-accent) 16%, transparent);
+  color: var(--cd-accent);
+}
+
+.cd-cr-opt-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cd-cr-opt-copy strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.cd-cr-opt-copy small {
+  font-size: 10.5px;
+  color: var(--cd-muted);
+  line-height: 1.3;
+}
+
+@media (max-width: 600px) {
+  .cd-cr-options {
+    grid-template-columns: 1fr;
+  }
+  .cd-cr-dropzone {
+    flex-wrap: wrap;
+  }
+}
+
 .cd-switch {
   width: 38px;
   height: 22px;

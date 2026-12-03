@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
   Clock3,
   Euro,
+  Eye,
   Gem,
   Heart,
   ImageIcon,
@@ -42,7 +44,7 @@ type Filter = "ALL" | Category;
 const IMAGES = [
   "/couture/wedding1.webp",
   "/couture/wedding3.webp",
-  "/couture/wedding5.webp",
+  "/couture/wedding6.webp",
   "/couture/wedding7.webp",
   "/couture/wedding9.webp",
   "/couture/party-dress2.webp",
@@ -141,6 +143,28 @@ export default function Creations() {
 
   const handleDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notify("Le fichier doit être une image (PNG, JPG, WEBP, etc.)", "warn");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const dataUrl = event.target?.result as string;
+      if (dataUrl) {
+        set("image", dataUrl);
+        notify(`Image « ${file.name} » importée depuis votre appareil`);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+
+  const handleDropFile = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDraggingFile(false);
+    const file = e.dataTransfer.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
       notify("Le fichier doit être une image (PNG, JPG, WEBP, etc.)", "warn");
@@ -431,138 +455,241 @@ export default function Creations() {
           </>
         }
       >
-        <div className="cd-form-grid">
-          <Field21
-            className="cd-span-2"
-            label="Nom de la création"
-            icon={Gem}
-            value={form.title}
-            onChange={(v) => set("title", v)}
-            required
-            autoFocus
-          />
-          <Select21
-            label="Catégorie / Ligne"
-            icon={Layers}
-            value={form.category}
-            onChange={(v) => set("category", v as Category)}
-            options={categoryOptions}
-          />
-          <Field21
-            label="Prix de départ (€)"
-            icon={Euro}
-            type="number"
-            min={0}
-            value={String(form.price || "")}
-            onChange={(v) => set("price", Number(v) || 0)}
-          />
-          <Field21
-            className="cd-span-2"
-            label="Étoffes & matières"
-            icon={Layers}
-            value={form.fabric}
-            onChange={(v) => set("fabric", v)}
-          />
-          <Field21
-            label="Heures de travail main"
-            icon={Clock3}
-            type="number"
-            min={0}
-            value={String(form.hours || "")}
-            onChange={(v) => set("hours", Number(v) || 0)}
-          />
-          <Field21
-            label="Image (URL)"
-            icon={ImageIcon}
-            value={form.image}
-            onChange={(v) => set("image", v)}
-          />
+        {/* Aperçu en direct de la fiche création */}
+        <div className="cd-cr-preview">
+          <div className="cd-cr-preview-thumb">
+            <img src={form.image || IMAGES[0]} alt={form.title || "Aperçu création"} />
+            {form.featured && (
+              <span className="cd-cr-preview-heart" aria-label="Coup de cœur">
+                <Heart size={11} fill="currentColor" />
+              </span>
+            )}
+          </div>
+          <div className="cd-cr-preview-meta">
+            <div className="cd-cr-preview-top">
+              <span className="cd-cr-preview-cat">
+                {categoryOptions.find((c) => c.value === form.category)?.label ?? "Haute Couture"}
+              </span>
+              <span className={cx("cd-cr-preview-state", form.available ? "is-live" : "is-draft")}>
+                <i aria-hidden="true" />
+                {form.available ? "Visible en vitrine" : "Brouillon privé"}
+              </span>
+            </div>
+            <strong className="cd-cr-preview-title">
+              {form.title.trim() || "Nouvelle pièce sur-mesure"}
+            </strong>
+            <p className="cd-cr-preview-fabric">
+              {form.fabric.trim() || "Soie, dentelle de Calais & broderies main"}
+            </p>
+            <div className="cd-cr-preview-stats">
+              <span>
+                <Euro size={12} />
+                <strong>{form.price > 0 ? `${euro(form.price)} €` : "Sur devis"}</strong>
+              </span>
+              <span>
+                <Clock3 size={12} />
+                <strong>{form.hours > 0 ? `${form.hours} h` : "—"}</strong>
+              </span>
+            </div>
+          </div>
         </div>
 
-        {/* Option d'importation directe de photo depuis l'appareil */}
-        <div className="mt-4 p-3.5 rounded-xl border border-[#74634f]/25 bg-[#faf7f2] dark:bg-[#1f1b16] flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-[#74634f] dark:text-[#c4b5a3]">
-              Photo de la tenue
-            </span>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleDeviceUpload}
+        {/* Section 1 : Identité & Tarification */}
+        <div className="cd-cr-section">
+          <div className="cd-cr-section-head">
+            <span>Identité &amp; Savoir-faire</span>
+            <i aria-hidden="true" />
+          </div>
+          <div className="cd-form-grid">
+            <Field21
+              className="cd-span-2"
+              label="Nom de la création"
+              icon={Gem}
+              value={form.title}
+              onChange={(v) => set("title", v)}
+              required
+              autoFocus
             />
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[#1a1714] text-[#d4af37] hover:bg-[#2c2722] transition-colors border border-[#d4af37]/35 shadow-sm"
-            >
-              <Upload size={14} />
-              Importer depuis l'appareil
-            </button>
+            <Select21
+              label="Catégorie / Ligne"
+              icon={Layers}
+              value={form.category}
+              onChange={(v) => set("category", v as Category)}
+              options={categoryOptions}
+            />
+            <Field21
+              label="Prix de départ (€)"
+              icon={Euro}
+              type="number"
+              min={0}
+              value={String(form.price || "")}
+              onChange={(v) => set("price", Number(v) || 0)}
+            />
+            <Field21
+              className="cd-span-2"
+              label="Étoffes & matières"
+              icon={Layers}
+              value={form.fabric}
+              onChange={(v) => set("fabric", v)}
+            />
+            <Field21
+              label="Heures de travail main"
+              icon={Clock3}
+              type="number"
+              min={0}
+              value={String(form.hours || "")}
+              onChange={(v) => set("hours", Number(v) || 0)}
+            />
+            <Field21
+              label="Image (URL)"
+              icon={ImageIcon}
+              value={form.image}
+              onChange={(v) => set("image", v)}
+            />
+          </div>
+        </div>
+
+        {/* Section 2 : Photographie & Galerie de l'Atelier */}
+        <div className="cd-cr-section">
+          <div className="cd-cr-section-head">
+            <span>Photographie de la tenue</span>
+            <i aria-hidden="true" />
           </div>
 
-          {form.image && form.image.startsWith("data:") && (
-            <div className="flex items-center gap-3 mt-1 p-2 rounded-lg bg-[#d4af37]/10 border border-[#d4af37]/30">
-              <img
-                src={form.image}
-                alt="Aperçu importé"
-                className="w-12 h-12 object-cover rounded-md border border-[#d4af37]/40 shadow-sm"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-[#74634f] dark:text-[#d4af37]">
-                  Photo personnalisée importée
-                </p>
-                <p className="text-[10px] text-neutral-500 truncate">
-                  Sera affichée dans le Grand Catalogue sous cette catégorie
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => set("image", IMAGES[0])}
-                className="text-xs text-neutral-400 hover:text-red-500 p-1"
-                title="Supprimer la photo importée"
-              >
-                <X size={14} />
-              </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleDeviceUpload}
+          />
+
+          <div
+            className={cx("cd-cr-dropzone cd-dd-hoverable", isDraggingFile && "is-dragging")}
+            role="button"
+            tabIndex={0}
+            onClick={() => fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDraggingFile(true);
+            }}
+            onDragLeave={() => setIsDraggingFile(false)}
+            onDrop={handleDropFile}
+          >
+            <span className="cd-cr-drop-ico" aria-hidden="true">
+              <Upload size={17} />
+            </span>
+            <div className="cd-cr-drop-copy">
+              <strong>
+                {form.image.startsWith("data:")
+                  ? "Photo personnalisée importée"
+                  : "Importer une photo depuis l'appareil"}
+              </strong>
+              <small>
+                {form.image.startsWith("data:")
+                  ? "Cliquer ou déposer une nouvelle image pour la remplacer"
+                  : "Glisser-déposer ici ou parcourir · JPG, PNG, WEBP"}
+              </small>
             </div>
-          )}
+            <div className="cd-cr-drop-actions">
+              {form.image.startsWith("data:") && (
+                <button
+                  type="button"
+                  className="cd-cr-drop-reset"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    set("image", IMAGES[0]);
+                  }}
+                  title="Réinitialiser l'image"
+                  aria-label="Réinitialiser l'image"
+                >
+                  <X size={13} />
+                </button>
+              )}
+              <span className="cd-cr-drop-pill">Parcourir</span>
+            </div>
+          </div>
+
+          <div className="cd-cr-gallery-wrap">
+            <span className="cd-cr-gallery-label">Ou sélectionner dans la galerie de l&apos;Atelier</span>
+            <div className="cd-cr-gallery">
+              {IMAGES.map((src) => {
+                const active = form.image === src;
+                return (
+                  <button
+                    key={src}
+                    type="button"
+                    className={cx("cd-cr-thumb", active && "is-active")}
+                    onClick={() => set("image", src)}
+                    aria-label="Choisir cette photographie"
+                    aria-pressed={active}
+                  >
+                    <img src={src} alt="" loading="lazy" />
+                    {active && (
+                      <span className="cd-cr-thumb-check" aria-hidden="true">
+                        <Check size={12} strokeWidth={2.6} />
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
-        <p className="text-xs font-medium text-[#74634f] dark:text-[#c4b5a3] mt-4 mb-2">
-          Ou sélectionner parmi les photographies de l'Atelier :
-        </p>
-        <div className="cd-thumbs">
-          {IMAGES.map((src) => (
-            <button
-              key={src}
-              type="button"
-              className={cx(form.image === src && "is-active")}
-              onClick={() => set("image", src)}
-              aria-label="Choisir cette image"
+        {/* Section 3 : Mise en avant & Visibilité */}
+        <div className="cd-cr-section">
+          <div className="cd-cr-section-head">
+            <span>Publication &amp; Vitrine</span>
+            <i aria-hidden="true" />
+          </div>
+          <div className="cd-cr-options">
+            <div
+              className={cx("cd-cr-opt-card cd-dd-hoverable", form.featured && "is-on")}
+              onClick={() => set("featured", !form.featured)}
             >
-              <img src={src} alt="" loading="lazy" />
-            </button>
-          ))}
-        </div>
+              <span className="cd-cr-opt-ico" aria-hidden="true">
+                <Heart size={15} />
+              </span>
+              <div className="cd-cr-opt-copy">
+                <strong>Coup de cœur de la Maison</strong>
+                <small>Mise en avant prioritaire dans le catalogue</small>
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <Switch
+                  checked={form.featured}
+                  onChange={(v) => set("featured", v)}
+                  label="Coup de cœur"
+                />
+              </div>
+            </div>
 
-        <div className="cd-switch-row">
-          <label className="cd-switch-label">
-            <Switch
-              checked={form.featured}
-              onChange={(v) => set("featured", v)}
-              label="Coup de cœur"
-            />{" "}
-            Coup de cœur de la Maison
-          </label>
-          <label className="cd-switch-label">
-            <Switch
-              checked={form.available}
-              onChange={(v) => set("available", v)}
-              label="Disponible"
-            />{" "}
-            Visible en vitrine
-          </label>
+            <div
+              className={cx("cd-cr-opt-card cd-dd-hoverable", form.available && "is-on")}
+              onClick={() => set("available", !form.available)}
+            >
+              <span className="cd-cr-opt-ico" aria-hidden="true">
+                <Eye size={15} />
+              </span>
+              <div className="cd-cr-opt-copy">
+                <strong>Visible en vitrine</strong>
+                <small>Accessible aux clientes dans le Grand Catalogue</small>
+              </div>
+              <div onClick={(e) => e.stopPropagation()}>
+                <Switch
+                  checked={form.available}
+                  onChange={(v) => set("available", v)}
+                  label="Disponible"
+                />
+              </div>
+            </div>
+          </div>
         </div>
       </Modal>
 
