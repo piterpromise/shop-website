@@ -67,24 +67,39 @@ function DateField21({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [popPos, setPopPos] = useState<{ top: number; left: number; width: number }>({ top: 0, left: 0, width: 276 });
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const selected = useMemo(() => parseIsoDate(value), [value]);
   const [viewYear, setViewYear] = useState(() => selected.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => selected.getMonth());
 
+  const updateCalPos = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const popW = Math.min(276, window.innerWidth - 24);
+    const popH = 310;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top = spaceBelow < popH && rect.top > popH ? Math.max(12, rect.top - popH - 6) : Math.min(window.innerHeight - popH - 12, rect.bottom + 6);
+    const left = Math.max(12, Math.min(rect.right - popW, window.innerWidth - popW - 12));
+    setPopPos({ top, left, width: popW });
+  };
+
   useEffect(() => {
     if (open) {
       const d = parseIsoDate(value);
       setViewYear(d.getFullYear());
       setViewMonth(d.getMonth());
+      updateCalPos();
     }
   }, [open, value]);
 
   useEffect(() => {
     if (!open) return;
     const onDocDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!wrapRef.current?.contains(t) && !popRef.current?.contains(t)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -92,11 +107,16 @@ function DateField21({
         setOpen(false);
       }
     };
+    const onReposition = () => updateCalPos();
     document.addEventListener("mousedown", onDocDown);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("mousedown", onDocDown);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
   }, [open]);
 
@@ -166,63 +186,71 @@ function DateField21({
           <i />
         </span>
 
-        {open && (
-          <div ref={popRef} className="cd-cal-popover" role="dialog" aria-label={`Calendrier — ${label}`}>
-            <div className="cd-cal-head">
-              <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(-1)} aria-label="Mois précédent">
-                <ChevronLeft size={14} />
-              </button>
-              <strong className="cd-cal-title">
-                {FR_MONTHS[viewMonth]} {viewYear}
-              </strong>
-              <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(1)} aria-label="Mois suivant">
-                <ChevronRight size={14} />
-              </button>
-            </div>
-            <div className="cd-cal-weekdays">
-              {FR_WEEKDAYS.map((wd) => (
-                <span key={wd}>{wd}</span>
-              ))}
-            </div>
-            <div className="cd-cal-grid">
-              {calendarDays.map((cell) => {
-                const isSelected = cell.iso === value;
-                const isToday = cell.iso === todayIso;
-                return (
-                  <button
-                    key={cell.iso}
-                    type="button"
-                    className={cx(
-                      "cd-cal-day cd-dd-hoverable",
-                      cell.outside && "is-outside",
-                      isToday && "is-today",
-                      isSelected && "is-selected",
-                    )}
-                    onClick={() => {
-                      onChange(cell.iso);
-                      setOpen(false);
-                    }}
-                  >
-                    {cell.date.getDate()}
-                  </button>
-                );
-              })}
-            </div>
-            <div className="cd-cal-foot">
-              <button
-                type="button"
-                className="cd-cal-today-btn cd-dd-hoverable"
-                onClick={() => {
-                  onChange(todayIso);
-                  setOpen(false);
-                }}
-              >
-                Aujourd&apos;hui
-              </button>
-              <span className="cd-cal-iso">{value || "—"}</span>
-            </div>
-          </div>
-        )}
+        {open &&
+          createPortal(
+            <div
+              ref={popRef}
+              className="cd-cal-popover"
+              role="dialog"
+              aria-label={`Calendrier — ${label}`}
+              style={{ top: `${popPos.top}px`, left: `${popPos.left}px`, width: `${popPos.width}px` }}
+            >
+              <div className="cd-cal-head">
+                <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(-1)} aria-label="Mois précédent">
+                  <ChevronLeft size={14} />
+                </button>
+                <strong className="cd-cal-title">
+                  {FR_MONTHS[viewMonth]} {viewYear}
+                </strong>
+                <button type="button" className="cd-cal-nav cd-dd-hoverable" onClick={() => stepMonth(1)} aria-label="Mois suivant">
+                  <ChevronRight size={14} />
+                </button>
+              </div>
+              <div className="cd-cal-weekdays">
+                {FR_WEEKDAYS.map((wd) => (
+                  <span key={wd}>{wd}</span>
+                ))}
+              </div>
+              <div className="cd-cal-grid">
+                {calendarDays.map((cell) => {
+                  const isSelected = cell.iso === value;
+                  const isToday = cell.iso === todayIso;
+                  return (
+                    <button
+                      key={cell.iso}
+                      type="button"
+                      className={cx(
+                        "cd-cal-day cd-dd-hoverable",
+                        cell.outside && "is-outside",
+                        isToday && "is-today",
+                        isSelected && "is-selected",
+                      )}
+                      onClick={() => {
+                        onChange(cell.iso);
+                        setOpen(false);
+                      }}
+                    >
+                      {cell.date.getDate()}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="cd-cal-foot">
+                <button
+                  type="button"
+                  className="cd-cal-today-btn cd-dd-hoverable"
+                  onClick={() => {
+                    onChange(todayIso);
+                    setOpen(false);
+                  }}
+                >
+                  Aujourd&apos;hui
+                </button>
+                <span className="cd-cal-iso">{value || "—"}</span>
+              </div>
+            </div>,
+            document.querySelector(".cd-root") ?? document.body,
+          )}
       </div>
     </div>
   );
@@ -314,7 +342,7 @@ export function Select21({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [openUp, setOpenUp] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top?: number; bottom?: number; left: number; width: number }>({ top: 0, left: 0, width: 220 });
   const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
   const [focusIdx, setFocusIdx] = useState(activeIdx);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -322,11 +350,22 @@ export function Select21({
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
 
-  const toggleOpen = () => {
-    if (!open && wrapRef.current) {
-      const rect = wrapRef.current.getBoundingClientRect();
-      setOpenUp(window.innerHeight - rect.bottom < 248 && rect.top > 240);
+  const updateMenuPos = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const estHeight = Math.min(236, options.length * 40 + 16);
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estHeight + 12 && rect.top > estHeight + 12;
+    if (openUp) {
+      setMenuPos({ bottom: window.innerHeight - rect.top + 6, left: rect.left, width: rect.width });
+    } else {
+      setMenuPos({ top: rect.bottom + 6, left: rect.left, width: rect.width });
     }
+  };
+
+  const toggleOpen = () => {
+    if (!open) updateMenuPos();
     setOpen((v) => !v);
   };
 
@@ -336,8 +375,10 @@ export function Select21({
 
   useEffect(() => {
     if (!open) return;
+    updateMenuPos();
     const onDocDown = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      const t = e.target as Node;
+      if (!wrapRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -360,11 +401,16 @@ export function Select21({
         }
       }
     };
+    const onReposition = () => updateMenuPos();
     document.addEventListener("mousedown", onDocDown);
     window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("mousedown", onDocDown);
       window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
   }, [open, focusIdx, options, onChange]);
 
@@ -416,34 +462,48 @@ export function Select21({
           <i />
         </span>
 
-        {open && (
-          <ul ref={menuRef} className={cx("cd-select21-menu", openUp && "is-up")} role="listbox" aria-label={label} data-lenis-prevent>
-            <span ref={indicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
-            {options.map((o, i) => {
-              const isSelected = o.value === value;
-              const isHighlighted = i === focusIdx;
-              return (
-                <li key={o.value} ref={(el) => { itemRefs.current[i] = el; }} role="option" aria-selected={isSelected}>
-                  <button
-                    type="button"
-                    className={cx(isSelected && "is-active", isHighlighted && "is-highlighted")}
-                    onMouseEnter={() => setFocusIdx(i)}
-                    onClick={() => {
-                      onChange(o.value);
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="cd-pillselect-opt-label">
-                      <span className="cd-pillselect-dot" aria-hidden="true" />
-                      <span>{o.label}</span>
-                    </span>
-                    {isSelected && <Check size={13} className="cd-pillselect-check" />}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
+        {open &&
+          createPortal(
+            <ul
+              ref={menuRef}
+              className="cd-select21-menu"
+              role="listbox"
+              aria-label={label}
+              data-lenis-prevent
+              style={{
+                top: menuPos.top !== undefined ? `${menuPos.top}px` : "auto",
+                bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : "auto",
+                left: `${menuPos.left}px`,
+                width: `${menuPos.width}px`,
+              }}
+            >
+              <span ref={indicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+              {options.map((o, i) => {
+                const isSelected = o.value === value;
+                const isHighlighted = i === focusIdx;
+                return (
+                  <li key={o.value} ref={(el) => { itemRefs.current[i] = el; }} role="option" aria-selected={isSelected}>
+                    <button
+                      type="button"
+                      className={cx(isSelected && "is-active", isHighlighted && "is-highlighted")}
+                      onMouseEnter={() => setFocusIdx(i)}
+                      onClick={() => {
+                        onChange(o.value);
+                        setOpen(false);
+                      }}
+                    >
+                      <span className="cd-pillselect-opt-label">
+                        <span className="cd-pillselect-dot" aria-hidden="true" />
+                        <span>{o.label}</span>
+                      </span>
+                      {isSelected && <Check size={13} className="cd-pillselect-check" />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>,
+            document.querySelector(".cd-root") ?? document.body,
+          )}
       </div>
     </div>
   );
