@@ -2917,23 +2917,177 @@
   color: rgba(255, 255, 255, 0.7);
 }
 
-/* Matrice 30 points */
-.cd-dots {
-  display: grid;
-  grid-template-columns: repeat(10, 1fr);
+/* Prochaine livraison (Compte à rebours + jalons d'atelier) */
+.cd-a-days {
+  cursor: pointer;
+  gap: 10px;
+  justify-content: space-between;
+  transition: border-color 0.26s ease, box-shadow 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cd-a-days:hover {
+  border-color: color-mix(in srgb, var(--cd-accent) 36%, var(--cd-line));
+  transform: translateY(-2px);
+}
+
+.cd-dlv-head {
+  align-items: center;
+  gap: 6px;
+}
+
+.cd-dlv-eyebrow {
+  display: inline-flex;
+  align-items: center;
   gap: 5px;
-  margin-top: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cd-label-rest);
 }
 
-.cd-dots i {
-  display: block;
-  aspect-ratio: 1;
-  border-radius: 50%;
+.cd-dlv-eyebrow svg {
+  color: var(--cd-accent);
+  flex-shrink: 0;
+}
+
+.cd-dlv-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 26%, transparent);
+  background: color-mix(in srgb, var(--cd-accent) 12%, transparent);
+  color: var(--cd-label-active);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-dlv-badge.is-urgent {
+  border-color: color-mix(in srgb, var(--cd-bad) 35%, transparent);
+  background: var(--cd-bad-soft);
+  color: var(--cd-bad);
+}
+
+.cd-dlv-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cd-dlv-count-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cd-dlv-date {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--cd-muted);
+  white-space: nowrap;
+}
+
+.cd-dlv-client {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--cd-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cd-dlv-client strong {
+  color: var(--cd-ink);
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+.cd-dlv-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--cd-line);
+}
+
+.cd-dlv-track-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--cd-muted);
+}
+
+.cd-dlv-track-meta strong {
+  color: var(--cd-label-active);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-dlv-bar {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
   background: var(--cd-line);
+  overflow: hidden;
 }
 
-.cd-dots i.is-on {
+.cd-dlv-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cd-accent) 72%, transparent), var(--cd-accent));
+  box-shadow: 0 0 10px color-mix(in srgb, var(--cd-accent) 45%, transparent);
+}
+
+.cd-dlv-milestones {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  margin-top: 1px;
+}
+
+.cd-dlv-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.cd-dlv-step i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cd-line-strong);
+  transition: transform 0.24s ease, background-color 0.24s ease, box-shadow 0.24s ease;
+}
+
+.cd-dlv-step em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--cd-faint);
+}
+
+.cd-dlv-step.is-done i {
+  background: color-mix(in srgb, var(--cd-accent) 78%, transparent);
+}
+
+.cd-dlv-step.is-done em {
+  color: var(--cd-muted);
+}
+
+.cd-dlv-step.is-current i {
   background: var(--cd-accent);
+  transform: scale(1.25);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cd-accent) 24%, transparent);
+}
+
+.cd-dlv-step.is-current em {
+  color: var(--cd-label-active);
+  font-weight: 700;
 }
 
 /* Saison */
@@ -3096,50 +3250,199 @@
   font-weight: 600;
 }
 
-/* Cercles concentriques */
-.cd-circles {
-  position: relative;
-  height: 220px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
+/* Revenus par ligne (Donut segmenté interactif + ventilation BD) */
+.cd-a-prof {
+  justify-content: space-between;
+  gap: 14px;
 }
 
-.cd-circle {
+.cd-prof-visual {
+  display: grid;
+  place-items: center;
+  padding: 2px 0;
+}
+
+.cd-prof-donut {
+  position: relative;
+  width: 152px;
+  height: 152px;
+  display: grid;
+  place-items: center;
+}
+
+.cd-prof-donut svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  overflow: visible;
+}
+
+.cd-prof-track {
+  fill: none;
+  stroke: var(--cd-line);
+  stroke-width: 10;
+}
+
+.cd-prof-arc {
+  fill: none;
+  stroke-width: 10.5;
+  stroke-linecap: round;
+  cursor: pointer;
+  transition: stroke-width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, filter 0.28s ease;
+}
+
+.cd-prof-arc.is-tone-0 { stroke: var(--cd-accent); }
+.cd-prof-arc.is-tone-1 { stroke: #9d6f49; }
+.cd-prof-arc.is-tone-2 { stroke: #c5a880; }
+.cd-prof-arc.is-tone-3 { stroke: #6e5d4c; }
+
+.cd-root.is-dark .cd-prof-arc.is-tone-0 { stroke: #d8be98; }
+.cd-root.is-dark .cd-prof-arc.is-tone-1 { stroke: #c86d4a; }
+.cd-root.is-dark .cd-prof-arc.is-tone-2 { stroke: #9a8268; }
+.cd-root.is-dark .cd-prof-arc.is-tone-3 { stroke: #635547; }
+
+.cd-prof-arc.is-lit {
+  stroke-width: 13.5;
+  filter: drop-shadow(0 4px 10px color-mix(in srgb, var(--cd-accent) 42%, transparent));
+}
+
+.cd-prof-arc.is-dim {
+  opacity: 0.32;
+}
+
+.cd-prof-center {
   position: absolute;
-  bottom: 0;
-  border-radius: 50%;
+  inset: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-top: 14px;
-  transition: transform 0.25s ease;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  gap: 1px;
 }
 
-.cd-circle:hover {
-  transform: translateY(-3px);
-}
-
-.cd-circle span {
-  font-weight: 600;
-  font-size: 13px;
-}
-
-.cd-circle em {
-  font-style: normal;
-  opacity: 0.7;
-  margin-right: 1px;
-}
-
-.cd-circle small {
+.cd-prof-center small {
   font-size: 10px;
-  opacity: 0.78;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cd-label-rest);
 }
 
-.cd-circle-0 { width: 220px; height: 220px; background: color-mix(in srgb, var(--cd-accent) 14%, var(--cd-card)); }
-.cd-circle-1 { width: 170px; height: 170px; background: color-mix(in srgb, var(--cd-accent) 28%, var(--cd-card)); }
-.cd-circle-2 { width: 122px; height: 122px; background: color-mix(in srgb, var(--cd-accent) 52%, var(--cd-card)); }
-.cd-circle-3 { width: 76px; height: 76px; background: var(--cd-accent); color: #fff; justify-content: center; padding-top: 0; }
+.cd-prof-center strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--cd-ink);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-prof-center strong em {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--cd-accent);
+  margin-right: 2px;
+}
+
+.cd-prof-center > span {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--cd-label-active);
+}
+
+.cd-prof-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cd-prof-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px 10px;
+}
+
+.cd-prof-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cd-prof-row-top strong {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--cd-ink);
+}
+
+.cd-prof-row-top small {
+  font-size: 10.5px;
+  color: var(--cd-muted);
+}
+
+.cd-prof-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cd-prof-swatch.is-tone-0,
+.cd-prof-bar-fill.is-tone-0 { background: var(--cd-accent); }
+.cd-prof-swatch.is-tone-1,
+.cd-prof-bar-fill.is-tone-1 { background: #9d6f49; }
+.cd-prof-swatch.is-tone-2,
+.cd-prof-bar-fill.is-tone-2 { background: #c5a880; }
+.cd-prof-swatch.is-tone-3,
+.cd-prof-bar-fill.is-tone-3 { background: #6e5d4c; }
+
+.cd-root.is-dark .cd-prof-swatch.is-tone-0,
+.cd-root.is-dark .cd-prof-bar-fill.is-tone-0 { background: #d8be98; }
+.cd-root.is-dark .cd-prof-swatch.is-tone-1,
+.cd-root.is-dark .cd-prof-bar-fill.is-tone-1 { background: #c86d4a; }
+.cd-root.is-dark .cd-prof-swatch.is-tone-2,
+.cd-root.is-dark .cd-prof-bar-fill.is-tone-2 { background: #9a8268; }
+.cd-root.is-dark .cd-prof-swatch.is-tone-3,
+.cd-root.is-dark .cd-prof-bar-fill.is-tone-3 { background: #635547; }
+
+.cd-prof-row-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+
+.cd-prof-row-val em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--cd-label-active);
+  min-width: 28px;
+  text-align: right;
+}
+
+.cd-prof-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--cd-line);
+  overflow: hidden;
+}
+
+.cd-prof-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
 
 /* =====================================================================
    GESTIONNAIRE D'ATELIER (ÉTENDU, DYNAMIQUE & SYNCHRO BD)

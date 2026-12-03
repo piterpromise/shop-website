@@ -210,7 +210,14 @@ export default function Overview() {
   const next = [...activeOrders].filter((o) => daysUntil(o.dueDate) >= 0).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
   const nextDays = next ? daysUntil(next.dueDate) : 0;
   const stepIdx = next ? STEPS.indexOf(next.step) : 0;
-  const filledDots = Math.round(((stepIdx + 1) / STEPS.length) * 30);
+  const deliveryPct = next ? Math.round(((stepIdx + 1) / STEPS.length) * 100) : 0;
+  const STEP_SHORT: Record<Step, string> = {
+    ESQUISSE: "ESQ",
+    TOILE: "TOI",
+    COUPE: "COU",
+    BRODERIE: "BRO",
+    FINITIONS: "FIN",
+  };
 
   /* ---------------- Ligne Mariée (Courbe Bézier interactive) ---------------- */
   const bridal = data.orders.filter((o) => /mari|céleste|éternité/i.test(o.creation)).reduce((s, o) => s + o.total, 0);
@@ -253,25 +260,80 @@ export default function Overview() {
   }, [bridal]);
   const activeBridalPt = bridalChart.pts[hoveredBridalIdx ?? bridalChart.pts.length - 1];
 
-  /* ---------------- Revenus par ligne ---------------- */
+  /* ---------------- Revenus par ligne (Donut segmenté interactif + Barres BD) ---------------- */
   const [year, setYear] = useState<"2026" | "2025">("2026");
+  const [hoveredCat, setHoveredCat] = useState<Category | null>(null);
+  const profIndicatorRef = useRef<HTMLSpanElement>(null);
+  const prevYearRef = useRef(year);
+
   const byCat = useMemo(() => {
     const factor = year === "2026" ? 1 : 0.78;
     const base: Record<Category, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
+    const counts: Record<Category, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
     data.orders.forEach((o) => {
       const c = data.creations.find((cr) => o.creation.startsWith(cr.title.split(" ×")[0]));
       const cat: Category = c?.category ?? (/cortège/i.test(o.creation) ? "CORTEGE" : "MARIEE");
       base[cat] += o.total;
+      counts[cat] += 1;
     });
-    data.creations.forEach((c) => (base[c.category] += c.price * 2));
-    return (Object.keys(base) as Category[]).map((k) => ({ k, v: Math.round(base[k] * factor) })).sort((a, b) => b.v - a.v);
+    data.creations.forEach((c) => {
+      base[c.category] += c.price * 2;
+    });
+    const list = (Object.keys(base) as Category[])
+      .map((k) => ({ k, v: Math.round(base[k] * factor), count: counts[k] }))
+      .sort((a, b) => b.v - a.v);
+    const total = Math.max(1, list.reduce((s, item) => s + item.v, 0));
+    const R = 52;
+    const C = 2 * Math.PI * R;
+    const gap = 7;
+    let offset = 0;
+    const segments = list.map((item, idx) => {
+      const share = item.v / total;
+      const pct = Math.round(share * 100);
+      const rawLen = share * C;
+      const dashLen = Math.max(6, rawLen - gap);
+      const dashOffset = -offset;
+      offset += rawLen;
+      return { ...item, pct, dashLen, dashOffset, idx };
+    });
+    return { list: segments, total, R, C };
   }, [data, year]);
+
+  const activeCatSeg = hoveredCat ? byCat.list.find((s) => s.k === hoveredCat) ?? null : null;
+
+  useLayoutEffect(() => {
+    if (prevYearRef.current === year) return;
+    prevYearRef.current = year;
+    revealSelectionTexts(".cd-a-prof", "[data-prof-anim]");
+    const bars = bentoRef.current?.querySelectorAll<HTMLElement>(".cd-prof-bar-fill");
+    if (bars && bars.length > 0) {
+      gsap.fromTo(
+        bars,
+        { scaleX: 0, transformOrigin: "left center" },
+        { scaleX: 1, duration: 0.52, stagger: 0.05, ease: "expo.out", clearProps: "transform", overwrite: "auto" },
+      );
+    }
+  }, [year]);
 
   /* ---------------- Gestionnaire d'atelier (Dynamique, Interactif & Synchro BD) ---------------- */
   const [q, setQ] = useState("");
   const [kinds, setKinds] = useState({ orders: true, fittings: true, messages: true, creations: true });
   const [metric, setMetric] = useState(0);
+  const prevMetricRef = useRef(0);
   const [hoveredBarIdx, setHoveredBarIdx] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    if (prevMetricRef.current === metric) return;
+    prevMetricRef.current = metric;
+    const bars = bentoRef.current?.querySelectorAll<HTMLElement>(".cd-act-bar-col i");
+    if (bars && bars.length > 0) {
+      gsap.fromTo(
+        bars,
+        { scaleY: 0.2, transformOrigin: "bottom center", opacity: 0.45 },
+        { scaleY: 1, opacity: 1, duration: 0.44, stagger: 0.022, ease: "expo.out", clearProps: "transform,opacity", overwrite: "auto" },
+      );
+    }
+  }, [metric]);
   const [stepPick, setStepPick] = useState<Step>(() => {
     const firstActive = data.orders.find((o) => o.status !== "LIVREE");
     return firstActive?.step ?? "BRODERIE";
@@ -818,17 +880,69 @@ export default function Overview() {
           </span>
         </button>
 
-        {/* Prochaine livraison */}
-        <article className="cd-card cd-a-days" data-anim>
-          <span className="cd-round-ico">
-            <Clock3 size={15} />
-          </span>
-          <h3 className="cd-big">{next ? `${nextDays} jour${nextDays > 1 ? "s" : ""}` : "—"}</h3>
-          <small className="cd-muted">{next ? `${next.client.split(" ")[0]} · ${STEP_LABEL[next.step]}` : "Aucune livraison prévue"}</small>
-          <div className="cd-dots" aria-label={`Avancement ${filledDots}/30`}>
-            {Array.from({ length: 30 }, (_, i) => (
-              <i key={i} className={cx(i < filledDots && "is-on")} />
-            ))}
+        {/* Prochaine livraison (Compte à rebours + jalons d'atelier clairs) */}
+        <article
+          className={cx("cd-card cd-a-days", next && nextDays <= 5 && "is-urgent")}
+          data-anim
+          onClick={() => next && goTo("orders", `open:${next.id}`)}
+          role={next ? "button" : undefined}
+          tabIndex={next ? 0 : undefined}
+          onKeyDown={(e) => {
+            if (next && (e.key === "Enter" || e.key === " ")) {
+              e.preventDefault();
+              goTo("orders", `open:${next.id}`);
+            }
+          }}
+        >
+          <div className="cd-row-between cd-dlv-head">
+            <span className="cd-dlv-eyebrow">
+              <Clock3 size={12} />
+              <span>Prochaine livraison</span>
+            </span>
+            {next && (
+              <span className={cx("cd-dlv-badge", nextDays <= 5 && "is-urgent")}>
+                {nextDays === 0 ? "Aujourd'hui" : `J-${nextDays}`}
+              </span>
+            )}
+          </div>
+
+          <div className="cd-dlv-hero">
+            <div className="cd-dlv-count-row">
+              <h3 className="cd-big">{next ? `${nextDays} jour${nextDays > 1 ? "s" : ""}` : "—"}</h3>
+              {next && <span className="cd-dlv-date">{fmtDay(next.dueDate)}</span>}
+            </div>
+            <p className="cd-dlv-client">
+              {next ? (
+                <>
+                  <strong>{next.client.split(" ")[0]}</strong>
+                  <span>· {next.creation}</span>
+                </>
+              ) : (
+                <span>Aucune livraison en attente</span>
+              )}
+            </p>
+          </div>
+
+          <div className="cd-dlv-tracker" aria-label={`Avancement confection ${deliveryPct}%`}>
+            <div className="cd-dlv-track-meta">
+              <span>{next ? STEP_LABEL[next.step] : "En attente"}</span>
+              <strong>{deliveryPct}%</strong>
+            </div>
+            <div className="cd-dlv-bar" aria-hidden="true">
+              <i className="cd-dlv-fill" style={{ width: `${deliveryPct}%` }} />
+            </div>
+            <div className="cd-dlv-milestones">
+              {STEPS.map((st, idx) => {
+                const done = next ? idx < stepIdx : false;
+                const current = next ? idx === stepIdx : false;
+                return (
+                  <span key={st} className={cx("cd-dlv-step", done && "is-done", current && "is-current")} title={STEP_LABEL[st]}>
+                    <i aria-hidden="true" />
+                    <em>{STEP_SHORT[st]}</em>
+                  </span>
+                );
+              })}
+            </div>
           </div>
         </article>
 
@@ -937,25 +1051,99 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Revenus par ligne */}
+        {/* Revenus par ligne (Donut segmenté interactif + ventilation BD) */}
         <article className="cd-card cd-a-prof" data-anim>
           <div className="cd-row-between">
-            <h3 className="cd-h3">Revenus par ligne</h3>
+            <div>
+              <h3 className="cd-h3">Revenus par ligne</h3>
+              <small className="cd-muted">Répartition annuelle · {byCat.list.length} lignes</small>
+            </div>
             <PillSelect value={year} onChange={setYear} options={[{ value: "2026", label: "2026" }, { value: "2025", label: "2025" }]} />
           </div>
-          <div className="cd-circles">
-            {byCat.map((c, i) => (
-              <div key={c.k} className={`cd-circle cd-circle-${i}`} title={CATEGORY_LABEL[c.k]}>
-                <span>
+
+          <div className="cd-prof-visual" onMouseLeave={() => setHoveredCat(null)}>
+            <div className="cd-prof-donut">
+              <svg viewBox="0 0 132 132" role="img" aria-label="Répartition des revenus par ligne">
+                <circle cx="66" cy="66" r={byCat.R} className="cd-prof-track" />
+                {byCat.list.map((seg) => {
+                  const isLit = hoveredCat === seg.k;
+                  const isDim = hoveredCat !== null && !isLit;
+                  return (
+                    <circle
+                      key={seg.k}
+                      cx="66"
+                      cy="66"
+                      r={byCat.R}
+                      className={cx("cd-prof-arc", `is-tone-${seg.idx}`, isLit && "is-lit", isDim && "is-dim")}
+                      strokeDasharray={`${seg.dashLen.toFixed(2)} ${byCat.C.toFixed(2)}`}
+                      strokeDashoffset={seg.dashOffset.toFixed(2)}
+                      onMouseEnter={() => setHoveredCat(seg.k)}
+                      onClick={() => goTo("creations")}
+                    />
+                  );
+                })}
+              </svg>
+              <div className="cd-prof-center" data-prof-anim>
+                <small>{activeCatSeg ? CATEGORY_LABEL[activeCatSeg.k] : `Total ${year}`}</small>
+                <strong>
                   <em>€</em>
                   <span className="cd-money-val" data-money>
-                    {shownPrivate ? "•••" : `${(c.v / 1000).toFixed(1).replace(".", ",")}K`}
+                    {shownPrivate
+                      ? "•••"
+                      : `${((activeCatSeg ? activeCatSeg.v : byCat.total) / 1000).toFixed(1).replace(".", ",")}K`}
                   </span>
-                </span>
-                <small>{CATEGORY_LABEL[c.k]}</small>
+                </strong>
+                <span>{activeCatSeg ? `${activeCatSeg.pct}% du CA` : "100% du CA"}</span>
               </div>
-            ))}
+            </div>
           </div>
+
+          <ul
+            className="cd-prof-list cd-dd-list"
+            onMouseLeave={() => {
+              setHoveredCat(null);
+              moveDropdownHover(profIndicatorRef.current, null);
+            }}
+          >
+            <span ref={profIndicatorRef} className="cd-pillselect-indicator" aria-hidden="true" />
+            {byCat.list.map((seg) => {
+              const isLit = hoveredCat === seg.k;
+              return (
+                <li key={seg.k}>
+                  <button
+                    type="button"
+                    className={cx("cd-dd-row cd-prof-row", isLit && "is-active")}
+                    onMouseEnter={(e) => {
+                      setHoveredCat(seg.k);
+                      moveDropdownHover(profIndicatorRef.current, e.currentTarget);
+                    }}
+                    onFocus={(e) => {
+                      setHoveredCat(seg.k);
+                      moveDropdownHover(profIndicatorRef.current, e.currentTarget);
+                    }}
+                    onClick={() => goTo("creations")}
+                  >
+                    <div className="cd-prof-row-top">
+                      <span className="cd-dd-row-main">
+                        <span className={cx("cd-prof-swatch", `is-tone-${seg.idx}`)} aria-hidden="true" />
+                        <strong>{CATEGORY_LABEL[seg.k]}</strong>
+                        <small>{seg.count > 0 ? `${seg.count} cmd` : "Collection"}</small>
+                      </span>
+                      <span className="cd-prof-row-val" data-prof-anim>
+                        <span className="cd-money-val" data-money>
+                          {shownPrivate ? "•••" : `${euro(seg.v)} €`}
+                        </span>
+                        <em>{seg.pct}%</em>
+                      </span>
+                    </div>
+                    <div className="cd-prof-bar" aria-hidden="true">
+                      <i className={cx("cd-prof-bar-fill", `is-tone-${seg.idx}`)} style={{ width: `${Math.max(6, seg.pct)}%` }} />
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </article>
 
         {/* Gestionnaire d'atelier (Étendu pleine largeur, dynamique & synchronisé BD) */}

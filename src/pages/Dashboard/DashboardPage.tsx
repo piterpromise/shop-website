@@ -192,44 +192,134 @@ export default function DashboardPage() {
       switch (tab) {
         case "overview": {
           // Vue d'ensemble : Cadran d'horlogerie + Bento radial + cercles concentriques + barres
+          // Vue d'ensemble : Chorégraphie GSAP sur-mesure pour chaque carte du Bento (GPU-composited)
+          const splineLine = el.querySelector<SVGPathElement>(".cd-spline-line");
+          let splineLen = 0;
+          if (splineLine) {
+            try {
+              splineLen = splineLine.getTotalLength();
+              gsap.set(splineLine, { strokeDasharray: splineLen, strokeDashoffset: splineLen });
+            } catch {
+              splineLen = 0;
+            }
+          }
+
           tl.fromTo(
             ".cd-hero",
-            { y: -16, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.55, ease: "power3.out", clearProps: "transform,opacity" }
+            { y: -14, opacity: 0 },
+            { y: 0, opacity: 1, duration: 0.48, ease: "power3.out", force3D: true, clearProps: "transform,opacity" }
           )
             .fromTo(
               ".cd-date-circle",
-              { scale: 0.72, rotation: -32, opacity: 0 },
-              { scale: 1, rotation: 0, opacity: 1, duration: 0.65, ease: "back.out(1.6)", clearProps: "transform,opacity" },
+              { scale: 0.78, rotation: -22, opacity: 0 },
+              { scale: 1, rotation: 0, opacity: 1, duration: 0.58, ease: "back.out(1.55)", force3D: true, clearProps: "transform,opacity" },
+              "<0.04"
+            )
+            .fromTo(
+              ".cd-cockpit-pill, .cd-cockpit-btn",
+              { y: -8, opacity: 0, scale: 0.96 },
+              { y: 0, opacity: 1, scale: 1, duration: 0.42, stagger: 0.045, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.06"
+            )
+            .fromTo(
+              ".cd-a-side",
+              { x: -18, opacity: 0 },
+              { x: 0, opacity: 1, duration: 0.48, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
+              "-=0.32"
+            )
+            .fromTo(
+              ".cd-a-card",
+              { y: 26, scale: 0.965, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.62, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.03"
+            )
+            .fromTo(
+              ".cd-fin-card",
+              { y: 22, scale: 0.97, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.56, stagger: 0.07, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
               "<0.05"
             )
             .fromTo(
-              ".cd-bento > *",
-              { y: 30, scale: 0.94, rotationX: 5, transformPerspective: 1000, opacity: 0 },
-              {
-                y: 0,
-                scale: 1,
-                rotationX: 0,
-                opacity: 1,
-                duration: 0.7,
-                ease: "expo.out",
-                stagger: { amount: 0.34, from: "center" },
-                clearProps: "transform,opacity",
-              },
-              "-=0.35"
+              ".cd-a-lock, .cd-a-days, .cd-a-season",
+              { y: 20, scale: 0.96, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.54, stagger: 0.06, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.05"
             )
             .fromTo(
-              ".cd-circle",
-              { scale: 0.5, opacity: 0 },
-              { scale: 1, opacity: 1, duration: 0.65, ease: "back.out(1.35)", stagger: 0.08, clearProps: "transform,opacity" },
-              "-=0.45"
+              ".cd-a-stock",
+              { y: 22, scale: 0.97, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.58, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.08"
             )
             .fromTo(
-              ".cd-bars i",
-              { scaleY: 0, transformOrigin: "bottom" },
-              { scaleY: 1, duration: 0.55, ease: "power2.out", stagger: 0.02, clearProps: "transform" },
-              "-=0.5"
+              ".cd-a-prof",
+              { y: 24, scale: 0.97, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.6, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.06"
+            )
+            .fromTo(
+              ".cd-a-act",
+              { y: 26, scale: 0.975, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.64, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.06"
+            )
+            // Micro-animations internes de chaque visualisation
+            .fromTo(
+              ".cd-fin-bar i, .cd-dlv-fill",
+              { scaleX: 0, transformOrigin: "left center" },
+              { scaleX: 1, duration: 0.72, stagger: 0.06, ease: "expo.out", clearProps: "transform" },
+              "-=0.42"
+            )
+            .fromTo(
+              ".cd-dlv-step",
+              { scale: 0.72, opacity: 0 },
+              { scale: 1, opacity: 1, duration: 0.36, stagger: 0.035, ease: "back.out(1.6)", clearProps: "transform,opacity" },
+              "<0.06"
+            )
+            .fromTo(
+              ".cd-prof-donut svg",
+              { scale: 0.86, rotation: -18, opacity: 0 },
+              { scale: 1, rotation: 0, opacity: 1, duration: 0.72, ease: "expo.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.02"
+            )
+            .fromTo(
+              ".cd-prof-bar-fill",
+              { scaleX: 0, transformOrigin: "left center" },
+              { scaleX: 1, duration: 0.66, stagger: 0.055, ease: "expo.out", clearProps: "transform" },
+              "<0.08"
+            )
+            .fromTo(
+              ".cd-act-grid > .cd-sub",
+              { y: 14, opacity: 0 },
+              { y: 0, opacity: 1, duration: 0.46, stagger: 0.06, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
+              "<0.04"
+            )
+            .fromTo(
+              ".cd-act-bar-col i",
+              { scaleY: 0, transformOrigin: "bottom center" },
+              { scaleY: 1, duration: 0.56, stagger: 0.024, ease: "expo.out", clearProps: "transform" },
+              "<0.08"
             );
+
+          if (splineLine && splineLen > 0) {
+            tl.to(
+              splineLine,
+              { strokeDashoffset: 0, duration: 0.9, ease: "power3.out", clearProps: "strokeDasharray,strokeDashoffset" },
+              0.38
+            )
+              .fromTo(
+                ".cd-spline-area",
+                { opacity: 0 },
+                { opacity: 1, duration: 0.6, ease: "power2.out", clearProps: "opacity" },
+                0.52
+              )
+              .fromTo(
+                ".cd-spline-node",
+                { scale: 0, transformOrigin: "center center", opacity: 0 },
+                { scale: 1, opacity: 1, duration: 0.36, stagger: 0.045, ease: "back.out(1.8)", clearProps: "transform,opacity" },
+                0.58
+              );
+          }
           break;
         }
 
