@@ -1637,7 +1637,7 @@ const whyChooseCards: WhyChooseCard[] = [
     reviewsCount: 164,
     ctaText: "Commander ce style",
     image: "/couture/wedding13.webp",
-    description: "De la feuille blanche jusqu'au jour J, nous concevons et cousons la robe de mariée de vos rêves selon vos mesures exactes, avec un choix d'étoffes nobles et de dentelles raffinées.",
+    description: "Conception intégrale à vos mesures, du premier croquis aux étoffes nobles et dentelles.",
     benefits: [
       "Croquis personnalisé et sélection des dentelles & soieries à l'atelier",
       "Patronage individuel en 28 points et essayage sur toile de coton",
@@ -1667,7 +1667,7 @@ const whyChooseCards: WhyChooseCard[] = [
     reviewsCount: 218,
     ctaText: "Commander ce style",
     image: "/couture/party-dress25.webp",
-    description: "Pour vos soirées de gala, fiançailles et réceptions prestigieuses, nous réalisons des robes longues au tombé spectaculaire qui subliment votre allure.",
+    description: "Robes longues au tombé spectaculaire pour galas, fiançailles et réceptions.",
     benefits: [
       "Moulage direct sur buste pour un drapé fluide sans pli disgracieux",
       "Choix de satins duchesse, crêpes de soie, velours et tulles perlés",
@@ -1697,7 +1697,7 @@ const whyChooseCards: WhyChooseCard[] = [
     reviewsCount: 176,
     ctaText: "Commander ce style",
     image: "/couture/other-robes18.webp",
-    description: "L'alliance majestueuse des coupes haute couture contemporaines et de la richesse des broderies traditionnelles au fil d'or, perles et cristaux cousus main.",
+    description: "Coupes contemporaines et broderies traditionnelles au fil d'or, perles et cristaux.",
     benefits: [
       "Motifs de broderie exclusifs dessinés et placés sur-mesure",
       "Ceinture sculptée assortie et cape d'épaules amovible sur demande",
@@ -1858,16 +1858,16 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     code: "ESQ",
     shortLabel: "Esquisse",
     city: "Esquisse & Style",
-    district: "Étape 01 · Rencontre & Dessin de votre Robe",
-    address: "Écoute de vos envies, étude de votre morphologie et création du croquis original",
-    architect: "Consultation Créative Privée",
-    surface: "1h30 Dédiée",
+    district: "Étape 01 · Consultation & Dessin",
+    address: "Étude de votre silhouette et croquis original sur-mesure.",
+    architect: "Consultation Privée",
+    surface: "1h30",
     coordinates: "CROQUIS ORIGINAL",
     localTime: "ÉTAPE 1 / 5",
-    hours: "Choix de la coupe & du décolleté",
+    hours: "Coupe & décolleté",
     image: "/couture/wedding15.webp",
-    materials: "Carnet d'échantillons : Satin duchesse, Crêpe de soie, Dentelle de Calais & Organza",
-    spaces: ["Croquis personnalisé", "Conseil morphologique", "Sélection des étoffes"],
+    materials: "Satin duchesse, crêpe de soie, dentelle de Calais & organza",
+    spaces: ["Croquis", "Morphologie", "Étoffes"],
   },
   {
     id: 2,
@@ -1875,16 +1875,16 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     code: "MES",
     shortLabel: "Mesures",
     city: "Prise de Mesures",
-    district: "Étape 02 · Patronage Individuel Haute Précision",
-    address: "Relevé anatomique complet et tracé d'un patron unique exclusivement à vos mesures",
+    district: "Étape 02 · Patronage Individuel",
+    address: "Relevé en 28 points et tracé de votre patron unique.",
     architect: "Modélisme Sur-Mesure",
-    surface: "28 Points de Mesure",
+    surface: "28 Points",
     coordinates: "PATRON INDIVIDUEL",
     localTime: "ÉTAPE 2 / 5",
-    hours: "Tracé & coupe de la toile d'essai",
+    hours: "Toile d'essai",
     image: "/couture/other-robes23.webp",
-    materials: "Toile de coton écrue, papier kraft d'atelier, règles courbes de modéliste & ruban couture",
-    spaces: ["Relevé en 28 points", "Patron sur-mesure", "Équilibrage des volumes"],
+    materials: "Toile de coton écrue, papier kraft & règles de modéliste",
+    spaces: ["28 points", "Patron unique", "Volumes"],
   },
   {
     id: 3,
@@ -1892,16 +1892,16 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     code: "COU",
     shortLabel: "Coupe",
     city: "Coupe & Moulage",
-    district: "Étape 03 · Sculpture du Tissu sur Mannequin",
-    address: "Premier essayage de la toile puis coupe dans les tissus nobles et montage du bustier",
-    architect: "Savoir-Faire Tailleur & Flou",
+    district: "Étape 03 · Sculpture sur Mannequin",
+    address: "Essayage de la toile, coupe des tissus nobles et montage bustier.",
+    architect: "Tailleur & Flou",
     surface: "Montage Main",
     coordinates: "SCULPTURE SUR BUSTE",
     localTime: "ÉTAPE 3 / 5",
-    hours: "Ajustement du galbe & du tombé",
+    hours: "Galbe & tombé",
     image: "/couture/other-robes24.webp",
-    materials: "Baleinage souple en spirale, entoilage organza de soie, fil de bâti & épingles fines",
-    spaces: ["Premier essayage", "Baleinage du bustier", "Drapé en plein biais"],
+    materials: "Baleinage spirale, organza de soie & fil de bâti",
+    spaces: ["1er essayage", "Bustier", "Drapé biais"],
   },
   {
     id: 4,
@@ -1909,16 +1909,16 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     code: "BRO",
     shortLabel: "Broderie",
     city: "Dentelle & Perlage",
-    district: "Étape 04 · Ennoblissement & Broderie Main",
-    address: "Pose minutieuse des dentelles incrustées, perles de cristal et finitions invisibles",
-    architect: "Haute Broderie d'Atelier",
-    surface: "30 à 60h de Main",
+    district: "Étape 04 · Broderie Main",
+    address: "Dentelles incrustées, perles de cristal et finitions invisibles.",
+    architect: "Haute Broderie",
+    surface: "30 à 60h",
     coordinates: "FINITIONS PRÉCIEUSES",
     localTime: "ÉTAPE 4 / 5",
-    hours: "Second essayage & ornementation",
+    hours: "2e essayage",
     image: "/couture/other-robes25.webp",
-    materials: "Dentelle rebrodée, perles de rocaille, cristaux, boutons recouverts de soie & fil invisible",
-    spaces: ["Incrustation dentelle", "Perlage point par point", "Ourlet roulotté main"],
+    materials: "Dentelle rebrodée, perles, cristaux & boutons soie",
+    spaces: ["Dentelle", "Perlage main", "Ourlet roulotté"],
   },
   {
     id: 5,
@@ -1926,16 +1926,16 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     code: "ESS",
     shortLabel: "Essayage",
     city: "Essayage Final",
-    district: "Étape 05 · Sublimation & Remise de votre Création",
-    address: "Validation finale avec vos chaussures et accessoires, pressage vapeur et remise sous housse",
-    architect: "Cérémonie de Livraison",
-    surface: "Ajustement 100%",
+    district: "Étape 05 · Remise de Création",
+    address: "Validation avec accessoires, pressage vapeur et remise sous housse.",
+    architect: "Livraison Salon",
+    surface: "Ajusté 100%",
     coordinates: "PRÊTE POUR LE JOUR J",
     localTime: "ÉTAPE 5 / 5",
-    hours: "Vérification finale & remise écrin",
+    hours: "Remise écrin",
     image: "/couture/other-robes26.webp",
-    materials: "Pressage vapeur douce, papier de soie sans acide & housse respirante Haute Couture",
-    spaces: ["Essayage avec accessoires", "Réglage de la traîne", "Housse couture offerte"],
+    materials: "Pressage vapeur, papier de soie & housse couture",
+    spaces: ["Accessoires", "Traîne", "Housse offerte"],
   },
 ]
 
@@ -6043,15 +6043,15 @@ export default function Home() {
             <div className="flagship-header-bar">
               <div className="flagship-header-left flagship-reveal-header">
                 <h2 className="flagship-main-title">
-                  À quoi s&apos;attendre ?{" "}
-                  <span className="lookbook-serif-italic">De la consultation à l&apos;après-livraison.</span>
+                  Votre création,{" "}
+                  <span className="lookbook-serif-italic">étape par étape.</span>
                 </h2>
               </div>
 
               <div className="flagship-header-right flagship-reveal-header">
                 <div className="flagship-right-signature">
                   <span className="flagship-right-calligraphy">
-                    Parcours de Création &amp; Expérience
+                    Parcours Atelier
                   </span>
                   <div className="flagship-right-ornament-line" aria-hidden="true">
                     <span className="flagship-orn-rule flagship-orn-rule-main" />
@@ -6066,7 +6066,7 @@ export default function Home() {
                   </div>
                 </div>
                 <p className="flagship-header-desc">
-                  Cinq étapes d'accompagnement sur-mesure au cœur de notre maison de couture. Du premier croquis jusqu'à l'essayage final, chaque tenue est le résultat d'un dialogue fidèle entre vos envies et l'expertise de nos couturières.
+                  Cinq étapes sur-mesure, du premier croquis jusqu'à l'essayage final.
                 </p>
                 <div
                   className="flagship-city-pills"
@@ -6204,7 +6204,7 @@ export default function Home() {
             <div style={{ textAlign: "center", width: "100%" }}>
               <div className="home-catalog-eyebrow-pill">
                 <Sparkles size={13} />
-                <span>Sélection d'Exception · Collection Phare</span>
+                <span>Collection Phare</span>
               </div>
               <h2 className="home-section-title" style={{ margin: "0 auto 0.5rem" }}>
                 Catalogue <span className="calligraphy-title-accent">Couture</span>
@@ -6213,12 +6213,12 @@ export default function Home() {
                 style={{
                   fontSize: "0.95rem",
                   opacity: 0.78,
-                  maxWidth: "580px",
+                  maxWidth: "460px",
                   margin: "0 auto",
-                  lineHeight: 1.6,
+                  lineHeight: 1.55,
                 }}
               >
-                Découvrez la collection des tenues réalisées par notre atelier. Et si l’envie vous prend, commandez celle qui vous parle le mieux. Le modèle que vous choisirez sera repensé et réalisé d’après vos exigences à vous.
+                Nos pièces signature, réalisées et ajustées selon vos mesures.
               </p>
             </div>
           </div>
@@ -6257,15 +6257,15 @@ export default function Home() {
                 {/* État initial du bouton */}
                 <span className="btn-idle-content">
                   <Sparkles size={21} className="btn-sparkle-icon" />
-                  <span className="btn-main-label">Explorer Tout le Catalogue</span>
-                  <span className="btn-badge-count">32 Créations</span>
+                  <span className="btn-main-label">Tout le Catalogue</span>
+                  <span className="btn-badge-count">32 Pièces</span>
                 </span>
 
                 {/* État de chargement bref GSAP */}
                 <span className="btn-loading-content" aria-hidden="true">
                   <span className="btn-loading-spinner-ring" />
                   <span className="btn-loading-text">
-                    Préparation de l'Atelier...
+                    Ouverture du Catalogue...
                   </span>
                   <span className="btn-loading-counter-pill">01 / 32</span>
                 </span>
@@ -6276,9 +6276,6 @@ export default function Home() {
                 <ArrowUpRight size={18} />
               </span>
             </button>
-            <p className="home-catalog-cta-subtext">
-              Robes de mariée, silhouettes de gala, cocktail, voiles brodés main &amp; corseterie sur-mesure.
-            </p>
           </div>
         </section>
 
@@ -6541,7 +6538,7 @@ export default function Home() {
                   <span className="home-hero-title-light">défilés.</span>
                 </h2>
                 <p className="events-left-subtitle">
-                  Participez à nos présentations privées, trunk shows nuptiaux, ateliers de broderie et essayages sur-mesure au salon.
+                  Présentations privées, trunk shows et essayages en salon.
                 </p>
                 <div className="events-left-scroll-hint">
                   <span>Défilez vers le bas</span>
@@ -6609,24 +6606,23 @@ export default function Home() {
           <div className="why-choose-pinned-container">
             {/* Right Info Panel (Fades out when cards glide over it from left to right) */}
             <div className="why-choose-right-panel">
-              <span className="why-choose-badge">— L'Excellence du Sur-Mesure</span>
+              <span className="why-choose-badge">— Sur-Mesure</span>
               <h2 className="why-choose-title">
-                Façonné pour votre <span className="calligraphy-title-accent">Silhouette</span><br />
-                Pensé autour de votre allure.
+                Façonné pour votre <span className="calligraphy-title-accent">Silhouette.</span>
               </h2>
 
               <ul className="why-choose-list">
                 <li className="why-choose-list-item">
                   <span className="check-icon">✓</span>
-                  <span>Un patronage individuel tracé selon vos mesures exactes</span>
+                  <span>Patronage individuel à vos mesures</span>
                 </li>
                 <li className="why-choose-list-item">
                   <span className="check-icon">✓</span>
-                  <span>Une sélection d'étoffes nobles : soie, dentelle de Calais &amp; organza</span>
+                  <span>Soie, dentelle de Calais &amp; organza</span>
                 </li>
                 <li className="why-choose-list-item">
                   <span className="check-icon">✓</span>
-                  <span>Des essayages privés dédiés jusqu'au tombé parfait</span>
+                  <span>Essayages privés jusqu'au tombé parfait</span>
                 </li>
               </ul>
 
@@ -6760,7 +6756,7 @@ export default function Home() {
                 Ambitions <span className="calligraphy-title-accent">sur mesure</span>
               </h2>
               <p className="testimonials-subtitle">
-                Découvrez les confidences de nos mariées et clientes sur les créations et l&apos;accompagnement de notre atelier.
+                Les mots de nos mariées et clientes.
               </p>
             </div>
 
@@ -6957,10 +6953,10 @@ export default function Home() {
                 <div className="lookbook-kicker-row">
                   <span className="lookbook-kicker-num">CONCIERGERIE PRIVÉE</span>
                   <span className="lookbook-kicker-line contact-dynamic-line" />
-                  <span className="lookbook-kicker-label">RENDEZ-VOUS &amp; CRÉATIONS SUR-MESURE</span>
+                  <span className="lookbook-kicker-label">RENDEZ-VOUS</span>
                 </div>
                 <h2 className="contact-main-title">
-                  Écrivons Votre{" "}
+                  Votre{" "}
                   <span className="lookbook-serif-italic contact-dynamic-italic">
                     Pièce d'Exception.
                   </span>
@@ -6969,7 +6965,7 @@ export default function Home() {
 
               <div className="contact-header-right">
                 <p className="contact-header-manifesto">
-                  Première rencontre créative, demande de croquis personnalisé ou réservation de cabine privée : adressez vos envies à nos maîtres couturières. L'esthétique du formulaire épouse en direct la silhouette sélectionnée dans notre vitrine Hero.
+                  Croquis personnalisé, devis ou essayage privé : nos couturières vous accompagnent.
                 </p>
               </div>
             </div>
@@ -7022,9 +7018,9 @@ export default function Home() {
                       <FontAwesomeIcon icon={faPhone} />
                     </div>
                     <div className="contact-coord-text">
-                      <span className="contact-coord-label">WHATSAPP &amp; LIGNE DIRECTE ATELIER</span>
+                      <span className="contact-coord-label">WHATSAPP ATELIER</span>
                       <strong className="contact-coord-val">+236 6 40 92 75 76</strong>
-                      <span className="contact-coord-sub">Échangez directement sur WhatsApp pour croquis &amp; devis</span>
+                      <span className="contact-coord-sub">Croquis &amp; devis directs</span>
                     </div>
                   </a>
 
@@ -7036,9 +7032,9 @@ export default function Home() {
                       <FontAwesomeIcon icon={faEnvelope} />
                     </div>
                     <div className="contact-coord-text">
-                      <span className="contact-coord-label">CORRESPONDANCE DIRECTE</span>
+                      <span className="contact-coord-label">EMAIL</span>
                       <strong className="contact-coord-val">maisonincandescence@gmail.com</strong>
-                      <span className="contact-coord-sub">Réponse dédiée de la Première d'Atelier sous 24h</span>
+                      <span className="contact-coord-sub">Réponse sous 24h</span>
                     </div>
                   </a>
 
@@ -7047,9 +7043,9 @@ export default function Home() {
                       <FontAwesomeIcon icon={faLocationDot} />
                     </div>
                     <div className="contact-coord-text">
-                      <span className="contact-coord-label">SALON PRIVÉ &amp; CABINE D'ESSAYAGE</span>
-                      <strong className="contact-coord-val">Mardi au Samedi · 10:00 — 19:30</strong>
-                      <span className="contact-coord-sub">Séances individuelles d'1h30 sur rendez-vous</span>
+                      <span className="contact-coord-label">SALON PRIVÉ</span>
+                      <strong className="contact-coord-val">Mar – Sam · 10:00 – 19:30</strong>
+                      <span className="contact-coord-sub">Sur rendez-vous · 1h30</span>
                     </div>
                   </div>
 
@@ -7147,15 +7143,15 @@ export default function Home() {
               <div id="contact-atelier-form" className="contact-form-card contact-reveal">
                 <div className="contact-form-top-strip">
                   <span className="contact-form-kicker">
-                    <FontAwesomeIcon icon={faScissors} /> DEMANDE DE CRÉATION &amp; RENDEZ-VOUS
+                    <FontAwesomeIcon icon={faScissors} /> RENDEZ-VOUS &amp; DEVIS
                   </span>
                   <span className="contact-form-palette-tag">
-                    NUANCE : {CAROUSEL_SHOES[k].name.toUpperCase()}
+                    {CAROUSEL_SHOES[k].name.toUpperCase()}
                   </span>
                 </div>
 
                 <h3 className="contact-form-heading">
-                  Partagez votre souhait d'atelier
+                  Votre demande
                 </h3>
 
                 {/* Quick Subject Selector Segmented Toggle */}
@@ -7533,9 +7529,9 @@ export default function Home() {
         {/* Top Signature Strip */}
         <div className="footer-cta-banner">
           <div className="footer-cta-left">
-            <span className="footer-cta-eyebrow">MAISON DE HAUTE COUTURE &amp; PATRONAGE SUR-MESURE</span>
+            <span className="footer-cta-eyebrow">HAUTE COUTURE SUR-MESURE</span>
             <h2 className="footer-cta-title">
-              Sublimez Chaque Instant d'Exception.
+              Sublimez Chaque Instant.
             </h2>
           </div>
           <div className="footer-cta-right">
@@ -7544,7 +7540,7 @@ export default function Home() {
               className="footer-cta-btn"
               onClick={() => scrollToSection("contact-atelier-form")}
             >
-              <span>Prendre Rendez-Vous en Salon</span>
+              <span>Prendre Rendez-Vous</span>
               <ArrowUpRight size={17} />
             </button>
           </div>
@@ -7565,40 +7561,40 @@ export default function Home() {
               <span className="footer-brand-name">Maison Incandescence</span>
             </div>
             <p className="footer-brand-desc">
-              Maison de confection dédiée aux robes de mariée, silhouettes de gala et pièces de cérémonie façonnées à la main avec les plus nobles soieries de Côme, dentelles de Calais et lins peignés.
+              Robes de mariée, gala et cérémonie façonnées main en soie et dentelle de Calais.
             </p>
             <div className="footer-atelier-badge">
-              NUANCE EN VITRINE : {CAROUSEL_SHOES[k].name.toUpperCase()}
+              NUANCE : {CAROUSEL_SHOES[k].name.toUpperCase()}
             </div>
           </div>
 
           {/* Column 2: Collections */}
           <div className="footer-nav-col">
-            <h4 className="footer-col-title">SILHOUETTES &amp; CRÉATIONS</h4>
+            <h4 className="footer-col-title">CRÉATIONS</h4>
             <ul className="footer-links-list">
               <li>
                 <button type="button" onClick={() => scrollToSection("hero-accueil")}>
-                  Vitrine Haute Couture
+                  Accueil
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => scrollToSection("catalogue-creations")}>
-                  Aperçu des 4 Pièces Phares
+                  Pièces Phares
                 </button>
               </li>
               <li>
                 <button type="button" onClick={goToCatalogPage}>
-                  Grand Catalogue Complet (32 Pièces)
+                  Catalogue (32)
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => scrollToSection("collections-exclusives")}>
-                  Collections Exclusives
+                  Collections
                 </button>
               </li>
               <li>
                 <button type="button" onClick={() => scrollToSection("temoignages-clientes")}>
-                  Confidences de Mariées
+                  Témoignages
                 </button>
               </li>
             </ul>
@@ -7606,18 +7602,18 @@ export default function Home() {
 
           {/* Column 3: Experience */}
           <div className="footer-nav-col">
-            <h4 className="footer-col-title">SAVOIR-FAIRE &amp; SALONS</h4>
+            <h4 className="footer-col-title">ATELIER</h4>
             <ul className="footer-links-list">
               {showEventsSection && (
                 <li>
                   <button type="button" onClick={() => scrollToSection("salons-prives")}>
-                    Salons Privés &amp; Défilés
+                    Salons Privés
                   </button>
                 </li>
               )}
               <li>
                 <button type="button" onClick={() => scrollToSection("excellence-sur-mesure")}>
-                  L'Excellence du Sur-Mesure
+                  Sur-Mesure
                 </button>
               </li>
               <li>

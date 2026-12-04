@@ -23,9 +23,9 @@ const SERVICES_LIST: ServiceItem[] = [
   {
     id: "couture-robes-mariee",
     num: "01",
-    title: "Couture Robes de Mariée",
+    title: "Robes de Mariée",
     description:
-      "Création complète de votre robe de mariée en atelier : esquisse exclusive, soie naturelle, dentelle de Calais et broderies main pensées pour sublimer votre Jour J.",
+      "Création nuptiale complète : esquisse, soie naturelle, dentelle de Calais et broderies main.",
     code: "RM",
     metric: "Sur-Mesure",
     metaLabel: "NUPTIAL",
@@ -38,7 +38,7 @@ const SERVICES_LIST: ServiceItem[] = [
     num: "02",
     title: "Couture Sur-Mesure",
     description:
-      "De la feuille blanche jusqu'au tombé parfait : patronage individuel en 28 points, étoffes nobles choisies en atelier et essayages privés dédiés.",
+      "Patronage individuel en 28 points, étoffes nobles et essayages privés en atelier.",
     code: "SM",
     metric: "28 pts",
     metaLabel: "PATRONAGE",
@@ -51,7 +51,7 @@ const SERVICES_LIST: ServiceItem[] = [
     num: "03",
     title: "Retouches & Transformations",
     description:
-      "Ajustements millimétrés, cintrage haute précision, reprise d'ourlets et métamorphose complète de la coupe : ajout de manches en dentelle, traîne amovible ou cape en mousseline.",
+      "Cintrage de précision, reprise d'ourlets, ajout de manches dentelle ou traîne amovible.",
     code: "RT",
     metric: "Précis",
     metaLabel: "FINITION",
@@ -62,9 +62,9 @@ const SERVICES_LIST: ServiceItem[] = [
   {
     id: "location-robes-mariees",
     num: "04",
-    title: "Location Robes de Mariées",
+    title: "Location Nuptiale",
     description:
-      "Une sélection nuptiale d'exception disponible à la location : silhouettes de créateur préparées, pressées et ajustées en salon privé pour rayonner le Jour J.",
+      "Silhouettes de créateur préparées et ajustées à vos mesures en salon privé.",
     code: "LOC",
     metric: "Salon",
     metaLabel: "LOCATION",
@@ -478,7 +478,7 @@ export default function CoutureServicesSection({
       <div className="services-maison-inner">
         <header className="services-maison-header">
           <h2 className="services-maison-title">
-            <span className="svc-title-lead">La Maison propose</span>{" "}
+            <span className="svc-title-lead">Nos</span>{" "}
             <span className="calligraphy-title-accent services-maison-accent">4 services</span>
           </h2>
           <div className="services-maison-ornament" aria-hidden="true">

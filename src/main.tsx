@@ -7,7 +7,10 @@ import Catalog from "./pages/Catalog.tsx"
 import CartOrderPage from "./pages/CartOrderPage.tsx"
 import Auth from "./pages/Auth.tsx"
 import DashboardPage from "./pages/Dashboard/DashboardPage.tsx"
+import { initUnifiedSmoothScroll } from "./lib/smoothScroll.ts"
 import "./index.css"
+
+initUnifiedSmoothScroll()
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
