@@ -1482,6 +1482,78 @@
   background-color: #ffffff;
 }
 
+/* Grand écran (>= 901px) : aucun scroll dans le popup produit, tout tient proprement */
+@media (min-width: 901px) {
+  .product-modal-backdrop-ext {
+    overflow: hidden !important;
+  }
+
+  .product-modal-card-ext {
+    overflow: hidden !important;
+  }
+
+  .product-modal-details-col,
+  .product-modal-details-col-ext {
+    overflow: hidden !important;
+    padding: clamp(1.35rem, 2.2vh, 2rem) clamp(1.9rem, 2.6vw, 2.6rem) !important;
+    gap: clamp(0.55rem, 1.05vh, 0.9rem) !important;
+    justify-content: space-between !important;
+  }
+
+  .product-modal-details-col-ext .product-modal-title {
+    font-size: clamp(1.45rem, 2.2vw, 2.05rem) !important;
+    margin: 0 !important;
+    line-height: 1.15 !important;
+  }
+
+  .product-modal-details-col-ext .product-modal-price-row {
+    padding-bottom: 0.6rem !important;
+    margin: 0 !important;
+  }
+
+  .product-modal-details-col-ext .product-modal-description {
+    margin: 0 !important;
+    font-size: 0.88rem !important;
+    line-height: 1.52 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .product-modal-details-col-ext .product-modal-specs-grid {
+    padding: 0.65rem 0 !important;
+    margin: 0 !important;
+  }
+
+  .product-modal-details-col-ext .spec-card-value {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .product-modal-details-col-ext .product-modal-architecture-box {
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .product-modal-details-col-ext .product-modal-architecture-box p {
+    margin: 0.25rem 0 0 !important;
+    font-size: 0.86rem !important;
+    line-height: 1.48 !important;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .product-modal-details-col-ext .product-modal-options-row {
+    gap: 0.75rem 1.4rem !important;
+    margin: 0 !important;
+  }
+}
+
 .product-modal-specs-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
