@@ -7832,68 +7832,72 @@ export default function Home() {
                     <p>{coutureSpecs.structureNote}</p>
                   </div>
 
-                  {/* Choice of Colors & Sizes side-by-side or stacked cleanly */}
-                  <div className="product-modal-options-row product-modal-stagger-item">
-                    <div className="product-modal-option-group">
-                      <label className="product-modal-option-label">
-                        Nuancier : <strong>{selectedProduct.colors[selectedColorIndex]?.name}</strong>
-                      </label>
-                      <div className="product-modal-color-swatches">
-                        {selectedProduct.colors.map((color, idx) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            className={`color-swatch-btn ${idx === selectedColorIndex ? "active" : ""}`}
-                            onClick={() => setSelectedColorIndex(idx)}
-                            title={color.name}
-                            style={{ backgroundColor: color.hex }}
-                          />
-                        ))}
+                  {/* Nuancier & Taille à gauche + Avis pleine hauteur à droite */}
+                  <div className="product-modal-options-split product-modal-stagger-item">
+                    <div className="product-modal-options-left">
+                      <div className="product-modal-option-group">
+                        <label className="product-modal-option-label">
+                          Nuancier : <strong>{selectedProduct.colors[selectedColorIndex]?.name}</strong>
+                        </label>
+                        <div className="product-modal-color-swatches">
+                          {selectedProduct.colors.map((color, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              className={`color-swatch-btn ${idx === selectedColorIndex ? "active" : ""}`}
+                              onClick={() => setSelectedColorIndex(idx)}
+                              title={color.name}
+                              style={{ backgroundColor: color.hex }}
+                            />
+                          ))}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="product-modal-option-group">
-                      <label className="product-modal-option-label">
-                        Taille / Coupe : <strong>{selectedSize}</strong>
-                      </label>
-                      <div
-                        className="product-modal-size-grid"
-                        ref={sizeNavRef}
-                        role="radiogroup"
-                        aria-label="Taille ou Coupe"
-                      >
-                        <span
-                          className="segmented-pill-glider product-modal-size-glider"
-                          aria-hidden="true"
-                          style={{
-                            opacity: sizeGlider.ready ? 1 : 0,
-                            transform: `translate3d(${sizeGlider.left}px, ${sizeGlider.top}px, 0)`,
-                            width: `${sizeGlider.width}px`,
-                            height: `${sizeGlider.height}px`,
-                          }}
-                        />
-                        {selectedProduct.sizes.map((size, sIdx) => (
-                          <button
-                            key={size}
-                            ref={(el) => {
-                              sizeBtnRefs.current[sIdx] = el
+                      <div className="product-modal-option-group">
+                        <label className="product-modal-option-label">
+                          Taille / Coupe : <strong>{selectedSize}</strong>
+                        </label>
+                        <div
+                          className="product-modal-size-grid"
+                          ref={sizeNavRef}
+                          role="radiogroup"
+                          aria-label="Taille ou Coupe"
+                        >
+                          <span
+                            className="segmented-pill-glider product-modal-size-glider"
+                            aria-hidden="true"
+                            style={{
+                              opacity: sizeGlider.ready ? 1 : 0,
+                              transform: `translate3d(${sizeGlider.left}px, ${sizeGlider.top}px, 0)`,
+                              width: `${sizeGlider.width}px`,
+                              height: `${sizeGlider.height}px`,
                             }}
-                            type="button"
-                            role="radio"
-                            aria-checked={selectedSize === size}
-                            className={`size-option-btn ${selectedSize === size ? "active" : ""}`}
-                            onClick={() => setSelectedSize(size)}
-                          >
-                            {size}
-                          </button>
-                        ))}
+                          />
+                          {selectedProduct.sizes.map((size, sIdx) => (
+                            <button
+                              key={size}
+                              ref={(el) => {
+                                sizeBtnRefs.current[sIdx] = el
+                              }}
+                              type="button"
+                              role="radio"
+                              aria-checked={selectedSize === size}
+                              className={`size-option-btn ${selectedSize === size ? "active" : ""}`}
+                              onClick={() => setSelectedSize(size)}
+                            >
+                              {size}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     </div>
 
-                    <ProductStarRating
-                      productName={selectedProduct.name}
-                      productImage={selectedProduct.image}
-                    />
+                    <div className="product-modal-options-right">
+                      <ProductStarRating
+                        productName={selectedProduct.name}
+                        productImage={selectedProduct.image}
+                      />
+                    </div>
                   </div>
 
                   {/* Enriched Section 3: Atelier Guarantees Strip */}

@@ -4,13 +4,15 @@
 .psr-widget {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.65rem;
   justify-content: center;
-  padding: 0.7rem 0.95rem;
-  border-radius: 14px;
-  border: 1px solid rgba(116, 99, 79, 0.22);
-  background: rgba(116, 99, 79, 0.05);
-  min-width: 215px;
+  align-items: center;
+  text-align: center;
+  padding: 0.9rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(116, 99, 79, 0.24);
+  background: rgba(116, 99, 79, 0.055);
+  min-width: 220px;
 }
 
 .home-page[data-theme="dark"] .psr-widget,
