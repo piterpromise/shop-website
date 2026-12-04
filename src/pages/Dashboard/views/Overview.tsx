@@ -23,11 +23,11 @@ import {
   TrendingUp,
   Wallet,
   X,
-  Zap,
 } from "lucide-react";
 import { getOrSetCache, CACHE_KEYS, TTL } from "@/lib/cache/cache-service";
 import { cache } from "@/lib/cache/redis";
 import { PillSelect, Segment, cx } from "../ui";
+import { getCatalogCategories } from "@/data/catalog";
 import { CATEGORY_LABEL, STEP_LABEL, STEPS, daysUntil, euro, fmtDay, isoDay, useDash, type Category, type Step, type TabId } from "../store";
 import { searchDashboardInstant } from "../data/searchIndex";
 
@@ -220,31 +220,44 @@ export default function Overview() {
     FINITIONS: "FIN",
   };
 
-  /* ---------------- Ligne Mariée (Courbe Bézier interactive) ---------------- */
-  const bridalOrders = data.orders.filter((o) => /mari|céleste|éternité/i.test(o.creation));
-  const bridal = bridalOrders.reduce((s, o) => s + o.total, 0);
-  const bridalShare = revenue > 0 ? Math.round((bridal / revenue) * 100) : 0;
+  /* ---------------- Statistiques Créations & Catalogue (Courbe Bézier interactive) ---------------- */
+  const availableCreations = data.creations.filter((c) => c.available).length;
+  const featuredCreations = data.creations.filter((c) => c.featured).length;
+  const catalogValue = data.creations.reduce((s, c) => s + (Number(c.price) || 0), 0);
+  const avgCreationHours = data.creations.length
+    ? Math.round(data.creations.reduce((s, c) => s + (Number(c.hours) || 0), 0) / data.creations.length)
+    : 0;
   const [hoveredBridalIdx, setHoveredBridalIdx] = useState<number | null>(null);
   const bridalChart = useMemo(() => {
-    const base = Math.max(2400, bridal);
-    const weights = [0.54, 0.68, 0.61, 0.82, 0.76, 1.0];
-    const months = ["Oct", "Nov", "Déc", "Jan", "Fév", "Mar"];
-    const values = weights.map((w) => Math.round((base * w) / 10) * 10);
-    const maxV = Math.max(...values, 1);
-    const minV = Math.min(...values) * 0.72;
     const W = 360;
     const H = 86;
     const padX = 14;
     const padTop = 14;
     const padBot = 12;
-    const pts = values.map((v, i) => {
-      const x = padX + (i / (values.length - 1)) * (W - padX * 2);
-      const ratio = (v - minV) / Math.max(1, maxV - minV);
-      const y = H - padBot - ratio * (H - padTop - padBot);
-      return { x, y, val: v, label: months[i] };
+
+    const rawSeries =
+      data.creations.length > 0
+        ? data.creations.slice(0, 6).reverse().map((c, idx) => ({
+            label: c.title.split(" ")[0].slice(0, 7) || `#${idx + 1}`,
+            val: Number(c.price) || 0,
+          }))
+        : ["Oct", "Nov", "Déc", "Jan", "Fév", "Mar"].map((label) => ({ label, val: 0 }));
+
+    // Assurer au moins 2 points pour tracer une courbe Bézier valide
+    const series =
+      rawSeries.length === 1
+        ? [{ label: "Début", val: 0 }, rawSeries[0]]
+        : rawSeries;
+
+    const maxV = Math.max(...series.map((s) => s.val), 0);
+    const minV = Math.min(...series.map((s) => s.val), 0);
+    const pts = series.map((item, i) => {
+      const x = padX + (i / Math.max(1, series.length - 1)) * (W - padX * 2);
+      const ratio = maxV > 0 ? (item.val - minV * 0.7) / Math.max(1, maxV - minV * 0.7) : 0;
+      const y = maxV > 0 ? H - padBot - ratio * (H - padTop - padBot) : H - padBot;
+      return { x, y, val: item.val, label: item.label };
     });
 
-    // Courbe Bézier cubique douce (Monotone-like smooth spline)
     let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
     for (let i = 0; i < pts.length - 1; i++) {
       const p0 = pts[Math.max(0, i - 1)];
@@ -260,47 +273,62 @@ export default function Overview() {
     const last = pts[pts.length - 1];
     const areaD = `${lineD} L ${last.x.toFixed(1)} ${H} L ${pts[0].x.toFixed(1)} ${H} Z`;
     return { pts, lineD, areaD, W, H };
-  }, [bridal]);
-  const activeBridalPt = bridalChart.pts[hoveredBridalIdx ?? bridalChart.pts.length - 1];
+  }, [data.creations]);
+  const activeBridalPt = bridalChart.pts[Math.min(hoveredBridalIdx ?? bridalChart.pts.length - 1, bridalChart.pts.length - 1)];
 
-  /* ---------------- Revenus par ligne (Donut segmenté interactif + Barres BD) ---------------- */
+  /* ---------------- Revenus & Valeur par ligne (Donut segmenté interactif + Barres BD) ---------------- */
   const [year, setYear] = useState<"2026" | "2025">("2026");
   const [hoveredCat, setHoveredCat] = useState<Category | null>(null);
   const profIndicatorRef = useRef<HTMLSpanElement>(null);
   const prevYearRef = useRef(year);
 
+  const catLabelMap = useMemo(() => {
+    const map: Record<string, string> = { ...CATEGORY_LABEL };
+    for (const c of getCatalogCategories()) {
+      map[c.key] = c.label;
+    }
+    return map;
+  }, [data.creations]);
+
   const byCat = useMemo(() => {
     const factor = year === "2026" ? 1 : 0.78;
-    const base: Record<Category, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
-    const counts: Record<Category, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
+    const base: Record<string, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
+    const counts: Record<string, number> = { MARIEE: 0, GALA: 0, COCKTAIL: 0, CORTEGE: 0 };
     data.orders.forEach((o) => {
       const c = data.creations.find((cr) => o.creation.startsWith(cr.title.split(" ×")[0]));
       const cat: Category = c?.category ?? (/cortège/i.test(o.creation) ? "CORTEGE" : "MARIEE");
-      base[cat] += o.total;
-      counts[cat] += 1;
+      base[cat] = (base[cat] ?? 0) + (Number(o.total) || 0);
+      counts[cat] = (counts[cat] ?? 0) + 1;
     });
     data.creations.forEach((c) => {
-      base[c.category] += c.price * 2;
+      const cat = c.category || "MARIEE";
+      base[cat] = (base[cat] ?? 0) + (Number(c.price) || 0);
+      counts[cat] = (counts[cat] ?? 0) + 1;
     });
-    const list = (Object.keys(base) as Category[])
-      .map((k) => ({ k, v: Math.round(base[k] * factor), count: counts[k] }))
+    const list = Object.keys(base)
+      .map((k) => ({
+        k,
+        label: catLabelMap[k] ?? k,
+        v: Math.round((Number(base[k]) || 0) * factor),
+        count: counts[k] ?? 0,
+      }))
       .sort((a, b) => b.v - a.v);
-    const total = Math.max(1, list.reduce((s, item) => s + item.v, 0));
+    const totalRaw = list.reduce((s, item) => s + item.v, 0);
     const R = 52;
     const C = 2 * Math.PI * R;
     const gap = 7;
     let offset = 0;
     const segments = list.map((item, idx) => {
-      const share = item.v / total;
-      const pct = Math.round(share * 100);
+      const share = totalRaw > 0 ? item.v / totalRaw : 0;
+      const pct = totalRaw > 0 ? Math.round(share * 100) : 0;
       const rawLen = share * C;
-      const dashLen = Math.max(6, rawLen - gap);
+      const dashLen = rawLen > 0 ? Math.max(6, rawLen - gap) : 0;
       const dashOffset = -offset;
       offset += rawLen;
-      return { ...item, pct, dashLen, dashOffset, idx };
+      return { ...item, pct, dashLen, dashOffset, idx: idx % 4 };
     });
-    return { list: segments, total, R, C };
-  }, [data, year]);
+    return { list: segments, total: totalRaw, R, C };
+  }, [data, year, catLabelMap]);
 
   const activeCatSeg = hoveredCat ? byCat.list.find((s) => s.k === hoveredCat) ?? null : null;
 
@@ -625,6 +653,16 @@ export default function Overview() {
           <button
             type="button"
             className="cd-cockpit-pill"
+            onClick={() => goTo("creations")}
+            title="Voir les créations du catalogue"
+          >
+            <Gem size={15} />
+            <span><strong>{data.creations.length}</strong> créations</span>
+          </button>
+
+          <button
+            type="button"
+            className="cd-cockpit-pill"
             onClick={() => goTo("orders")}
             title="Voir les commandes en confection"
           >
@@ -913,13 +951,19 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Ligne Mariée (Étendue + Courbe Bézier interactive) */}
+        {/* Statistiques Créations & Catalogue (Étendue + Courbe Bézier interactive) */}
         <article className="cd-card cd-a-stock" data-anim>
           <div className="cd-row-between">
             <div className="cd-stock-head-left">
-              <span className="cd-round-ico">
-                <Zap size={15} />
-              </span>
+              <button
+                type="button"
+                className="cd-round-ico"
+                onClick={() => goTo("creations")}
+                aria-label="Ouvrir le catalogue créations"
+                title="Voir les créations"
+              >
+                <Gem size={15} />
+              </button>
               {activeBridalPt && (
                 <span className="cd-stock-point-pill">
                   <i aria-hidden="true" />
@@ -931,7 +975,7 @@ export default function Overview() {
             <div className="cd-money cd-money-lg">
               <em>€</em>{" "}
               <span className="cd-money-val" data-money>
-                {money(bridal)}
+                {money(catalogValue)}
               </span>
             </div>
           </div>
@@ -942,7 +986,7 @@ export default function Overview() {
               viewBox={`0 0 ${bridalChart.W} ${bridalChart.H}`}
               preserveAspectRatio="none"
               role="img"
-              aria-label="Évolution mensuelle Ligne Mariée"
+              aria-label="Valeur des créations en catalogue"
             >
               <defs>
                 <linearGradient id="cdBridalAreaGrad" x1="0" y1="0" x2="0" y2="1">
@@ -967,7 +1011,7 @@ export default function Overview() {
                 const isLit = (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i;
                 return (
                   <g
-                    key={pt.label}
+                    key={`${pt.label}-${i}`}
                     className={cx("cd-spline-node", isLit && "is-lit")}
                     onMouseEnter={() => setHoveredBridalIdx(i)}
                   >
@@ -981,7 +1025,7 @@ export default function Overview() {
             <div className="cd-spline-months">
               {bridalChart.pts.map((pt, i) => (
                 <button
-                  key={pt.label}
+                  key={`${pt.label}-${i}`}
                   type="button"
                   className={cx("cd-spline-month", (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i && "is-lit")}
                   onMouseEnter={() => setHoveredBridalIdx(i)}
@@ -995,14 +1039,14 @@ export default function Overview() {
 
           <div className="cd-row-between cd-align-end">
             <div>
-              <h3 className="cd-h3">Ligne Mariée</h3>
+              <h3 className="cd-h3">Catalogue Créations</h3>
               <small className="cd-muted">
-                {bridalOrders.length > 0
-                  ? `${bridalOrders.length} dossier${bridalOrders.length > 1 ? "s" : ""} nuptial${bridalOrders.length > 1 ? "s" : ""}`
-                  : "Aucune commande nuptiale"}
+                {data.creations.length} pièce{data.creations.length > 1 ? "s" : ""} · {availableCreations} en vitrine · {featuredCreations} coup{featuredCreations > 1 ? "s" : ""} de cœur
               </small>
             </div>
-            <span className="cd-trend">{bridalShare}% CA</span>
+            <button type="button" className="cd-trend" onClick={() => goTo("creations")} style={{ border: "none", cursor: "pointer" }}>
+              {avgCreationHours > 0 ? `~${avgCreationHours}h / pièce` : "Ajouter +"}
+            </button>
           </div>
         </article>
 
@@ -1039,7 +1083,7 @@ export default function Overview() {
                 })}
               </svg>
               <div className="cd-prof-center" data-prof-anim>
-                <small>{activeCatSeg ? CATEGORY_LABEL[activeCatSeg.k] : `Total ${year}`}</small>
+                <small>{activeCatSeg ? activeCatSeg.label : `Total ${year}`}</small>
                 <strong>
                   <em>€</em>
                   <span className="cd-money-val" data-money>
@@ -1048,7 +1092,7 @@ export default function Overview() {
                       : `${((activeCatSeg ? activeCatSeg.v : byCat.total) / 1000).toFixed(1).replace(".", ",")}K`}
                   </span>
                 </strong>
-                <span>{activeCatSeg ? `${activeCatSeg.pct}% du CA` : "100% du CA"}</span>
+                <span>{activeCatSeg ? `${activeCatSeg.pct}% du CA` : byCat.total > 0 ? "100% du CA" : "0% du CA"}</span>
               </div>
             </div>
           </div>
@@ -1081,8 +1125,8 @@ export default function Overview() {
                     <div className="cd-prof-row-top">
                       <span className="cd-dd-row-main">
                         <span className={cx("cd-prof-swatch", `is-tone-${seg.idx}`)} aria-hidden="true" />
-                        <strong>{CATEGORY_LABEL[seg.k]}</strong>
-                        <small>{seg.count > 0 ? `${seg.count} cmd` : "Collection"}</small>
+                        <strong>{seg.label}</strong>
+                        <small>{seg.count > 0 ? `${seg.count} élément${seg.count > 1 ? "s" : ""}` : "Collection"}</small>
                       </span>
                       <span className="cd-prof-row-val" data-prof-anim>
                         <span className="cd-money-val" data-money>

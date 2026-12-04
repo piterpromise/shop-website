@@ -14,10 +14,12 @@ import CoutureServicesSection from "@/components/CoutureServicesSection"
 import CoutureCinemaHero, { type CoutureHeroSlide } from "@/components/CoutureCinemaHero"
 import { QuantityStepper } from "@/components/QuantityStepper"
 import {
+  fetchLiveCatalogProducts,
   getSharedCart,
   saveSharedCart,
   addToSharedCart,
   getCatalogCategories,
+  getCatalogProducts,
   type DressCategoryTab,
 } from "@/data/catalog"
 import {
@@ -2515,7 +2517,27 @@ export default function Home() {
   const currentCategory = DRESS_CATEGORIES[activeCategoryIdx] || DRESS_CATEGORIES[0]
   const activeTrendingTab = showAllProducts ? DRESS_CATEGORIES.length : activeCategoryIdx
   // 4 créations phares sélectionnées pour la page d'accueil (Collection Capsule)
-  const homeFeaturedProducts = products.slice(0, 4)
+  const [liveHomeProducts, setLiveHomeProducts] = useState<Product[]>(() => {
+    const stored = getCatalogProducts()
+    return stored.length > 0 ? (stored as Product[]) : products
+  })
+
+  useEffect(() => {
+    let active = true
+    const syncHomeProducts = () => {
+      fetchLiveCatalogProducts().then((live) => {
+        if (active && live.length > 0) setLiveHomeProducts(live as Product[])
+      })
+    }
+    syncHomeProducts()
+    window.addEventListener("catalog-products-updated", syncHomeProducts)
+    return () => {
+      active = false
+      window.removeEventListener("catalog-products-updated", syncHomeProducts)
+    }
+  }, [])
+
+  const homeFeaturedProducts = liveHomeProducts.slice(0, 4)
   const normalizedSearch = searchQuery.trim().toLowerCase()
   const displayedProducts = normalizedSearch
     ? products.filter(

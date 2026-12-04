@@ -908,7 +908,99 @@ export const saveCatalogProducts = (prods: Product[]): void => {
     window.localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(prods))
     window.dispatchEvent(new CustomEvent("catalog-products-updated"))
   } catch {
-    // ignore
+    // ignore quota errors — PostgreSQL `site` reste la source de vérité
+  }
+}
+
+type RemoteCreationRow = {
+  id: string
+  title: string
+  category: string
+  modelRef?: string
+  price: number
+  fabric: string
+  hours: number
+  image: string
+  description?: string
+  fittings?: string
+  leadTime?: string
+  structureNote?: string
+  colors?: ColorOption[]
+  sizes?: string[]
+  featured?: boolean
+  available?: boolean
+}
+
+/**
+ * Fusionne en direct les créations enregistrées en base PostgreSQL (`site`)
+ * avec le catalogue public (Accueil & Grand Catalogue), les plus récentes en tête.
+ */
+export const fetchLiveCatalogProducts = async (): Promise<Product[]> => {
+  const localBase = getCatalogProducts()
+  if (typeof window === "undefined") return localBase
+  try {
+    const res = await fetch("/api/site/dashboard", { headers: { Accept: "application/json" } })
+    if (!res.ok) return localBase
+    const json = (await res.json()) as { ok?: boolean; data?: { creations?: RemoteCreationRow[] } }
+    const remote = json.ok && Array.isArray(json.data?.creations) ? json.data!.creations : []
+    if (remote.length === 0) return localBase
+
+    const cats = getCatalogCategories()
+    const mapped: Product[] = remote
+      .filter((c) => c.available !== false)
+      .map((c, idx) => {
+        const catObj = cats.find((x) => x.key === c.category)
+        const catLabel = catObj?.label || c.category || "Création Haute Couture"
+        const numId = 5000 + idx
+        const descShort = c.description?.trim()
+          ? c.description.trim().slice(0, 120)
+          : c.fabric
+          ? `Étoffes : ${c.fabric}`
+          : "Création sur-mesure de l'Atelier Incandescence."
+        const descLong =
+          c.description?.trim() ||
+          `Pièce d'exception nécessitant ${c.hours || 40} heures de travail main.${c.fabric ? ` Matières nobles : ${c.fabric}.` : ""}`
+
+        return {
+          id: numId,
+          name: c.title,
+          price: c.price > 0 ? `Sur-Mesure · ${c.price} €` : "Sur Devis",
+          category: catLabel,
+          categoryKey: c.category,
+          color: "bg-gradient-product-1",
+          image: c.image || "/couture/wedding1.webp",
+          badge: c.featured ? "Coup de Cœur" : "Nouvelle Création",
+          description: descShort,
+          longDescription: descLong,
+          model: c.modelRef?.trim() || `ATELIER-${c.id.slice(-5).toUpperCase()}`,
+          sizes: c.sizes && c.sizes.length > 0 ? c.sizes : ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44"],
+          colors:
+            c.colors && c.colors.length > 0
+              ? c.colors
+              : [
+                  { name: "Ivoire Pur", hex: "#faf6ee" },
+                  { name: "Champagne", hex: "#ede3d4" },
+                ],
+          rating: 5,
+          reviewsCount: 1,
+          coutureSpecs: {
+            fabric: c.fabric?.trim() || undefined,
+            craftHours: c.hours > 0 ? `${c.hours}h Façon Main` : undefined,
+            fittings: c.fittings?.trim() || undefined,
+            structureNote: c.structureNote?.trim() || undefined,
+            leadTime: c.leadTime?.trim() || undefined,
+          },
+        }
+      })
+
+    const remoteNames = new Set(mapped.map((m) => m.name.trim().toLowerCase()))
+    const merged = [
+      ...mapped,
+      ...localBase.filter((p) => !remoteNames.has(p.name.trim().toLowerCase())),
+    ]
+    return merged
+  } catch {
+    return localBase
   }
 }
 

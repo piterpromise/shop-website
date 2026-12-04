@@ -18,6 +18,7 @@ import {
 } from "lucide-react"
 import {
   products as allCatalogProducts,
+  fetchLiveCatalogProducts,
   getCatalogCategories,
   getCatalogProducts,
   getSharedCart,
@@ -103,12 +104,22 @@ export default function Catalog() {
   )
 
   useEffect(() => {
+    let active = true
+    const refreshFromDb = () => {
+      fetchLiveCatalogProducts().then((live) => {
+        if (active) setCatalogProducts(live)
+      })
+    }
+    refreshFromDb()
     const syncCats = () => setDynamicCategories(getCatalogCategories())
-    const syncProds = () => setCatalogProducts(getCatalogProducts())
+    const syncProds = () => {
+      setCatalogProducts(getCatalogProducts())
+      refreshFromDb()
+    }
     const syncCart = () => setCartItems(getSharedCart())
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key.includes("categories")) syncCats()
-      if (!e.key || e.key.includes("products")) syncProds()
+      if (!e.key || e.key.includes("products") || e.key.includes("dashboard")) syncProds()
       if (!e.key || e.key.includes("cart")) syncCart()
     }
     window.addEventListener("catalog-categories-updated", syncCats)
@@ -116,6 +127,7 @@ export default function Catalog() {
     window.addEventListener("maison-cart-updated", syncCart)
     window.addEventListener("storage", onStorage)
     return () => {
+      active = false
       window.removeEventListener("catalog-categories-updated", syncCats)
       window.removeEventListener("catalog-products-updated", syncProds)
       window.removeEventListener("maison-cart-updated", syncCart)

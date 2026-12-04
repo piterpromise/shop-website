@@ -233,6 +233,35 @@ export default function Creations() {
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) =>
     setForm((f) => ({ ...f, [k]: v }));
 
+  const compressImageFile = (file: File, onDone: (dataUrl: string) => void) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const raw = event.target?.result as string;
+      if (!raw) return;
+      const img = new Image();
+      img.onload = () => {
+        const maxDim = 920;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return onDone(raw);
+        ctx.drawImage(img, 0, 0, width, height);
+        const compressed = canvas.toDataURL("image/webp", 0.82);
+        onDone(compressed.startsWith("data:image/webp") ? compressed : canvas.toDataURL("image/jpeg", 0.82));
+      };
+      img.onerror = () => onDone(raw);
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleDeviceUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -240,15 +269,10 @@ export default function Creations() {
       notify("Le fichier doit être une image (PNG, JPG, WEBP, etc.)", "warn");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        set("image", dataUrl);
-        notify(`Image « ${file.name} » importée depuis votre appareil`);
-      }
-    };
-    reader.readAsDataURL(file);
+    compressImageFile(file, (dataUrl) => {
+      set("image", dataUrl);
+      notify(`Image « ${file.name} » importée et optimisée`);
+    });
   };
 
   const [isDraggingFile, setIsDraggingFile] = useState(false);
@@ -262,15 +286,10 @@ export default function Creations() {
       notify("Le fichier doit être une image (PNG, JPG, WEBP, etc.)", "warn");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const dataUrl = event.target?.result as string;
-      if (dataUrl) {
-        set("image", dataUrl);
-        notify(`Image « ${file.name} » importée depuis votre appareil`);
-      }
-    };
-    reader.readAsDataURL(file);
+    compressImageFile(file, (dataUrl) => {
+      set("image", dataUrl);
+      notify(`Image « ${file.name} » importée et optimisée`);
+    });
   };
 
   const save = () => {
