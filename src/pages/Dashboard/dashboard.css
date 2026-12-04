@@ -1170,11 +1170,83 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Champ Montant / Nombre personnalisé */
+/* Champ Montant / Nombre personnalisé + Animation Roue 3D */
 .cd-field-number .effect-21 {
   padding-right: 76px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
+}
+
+.cd-field-number .effect-21.is-rolling {
+  color: transparent !important;
+  caret-color: transparent;
+}
+
+.cd-num-wheel {
+  position: absolute;
+  left: 34px;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 24px;
+  min-width: 72px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+  perspective: 260px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.cd-num-wheel-digit {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 24px;
+  line-height: 24px;
+  font-family: "Poppins", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--cd-ink);
+  white-space: nowrap;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.cd-num-wheel.dir-up .digit-out {
+  animation: cdWheelOutUp 0.34s cubic-bezier(0.2, 0.85, 0.35, 1.15) forwards;
+}
+
+.cd-num-wheel.dir-up .digit-in {
+  animation: cdWheelInUp 0.34s cubic-bezier(0.2, 0.85, 0.35, 1.15) forwards;
+}
+
+.cd-num-wheel.dir-down .digit-out {
+  animation: cdWheelOutDown 0.34s cubic-bezier(0.2, 0.85, 0.35, 1.15) forwards;
+}
+
+.cd-num-wheel.dir-down .digit-in {
+  animation: cdWheelInDown 0.34s cubic-bezier(0.2, 0.85, 0.35, 1.15) forwards;
+}
+
+@keyframes cdWheelOutUp {
+  0% { transform: translateY(0%) rotateX(0deg) translateZ(0); opacity: 1; }
+  100% { transform: translateY(-115%) rotateX(68deg) translateZ(-10px); opacity: 0; }
+}
+
+@keyframes cdWheelInUp {
+  0% { transform: translateY(115%) rotateX(-68deg) translateZ(-10px); opacity: 0; }
+  100% { transform: translateY(0%) rotateX(0deg) translateZ(0); opacity: 1; }
+}
+
+@keyframes cdWheelOutDown {
+  0% { transform: translateY(0%) rotateX(0deg) translateZ(0); opacity: 1; }
+  100% { transform: translateY(115%) rotateX(-68deg) translateZ(-10px); opacity: 0; }
+}
+
+@keyframes cdWheelInDown {
+  0% { transform: translateY(-115%) rotateX(68deg) translateZ(-10px); opacity: 0; }
+  100% { transform: translateY(0%) rotateX(0deg) translateZ(0); opacity: 1; }
 }
 
 .cd-field-money .effect-21 {
@@ -5850,6 +5922,189 @@
   font-size: 10.5px;
   color: var(--cd-muted);
   line-height: 1.3;
+}
+
+/* Nuancier & Tailles dans la modale Nouvelle Création */
+.cd-cr-subbox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-sub);
+}
+
+.cd-cr-subbox-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--cd-label-rest);
+}
+
+.cd-cr-subbox-head svg {
+  color: var(--cd-accent);
+}
+
+.cd-cr-subbox-head em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--cd-label-active);
+}
+
+.cd-cr-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cd-cr-swatch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 8px 4px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--cd-line-strong);
+  background: var(--cd-card);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--cd-ink);
+}
+
+.cd-cr-swatch-chip i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(116, 99, 79, 0.32);
+  flex-shrink: 0;
+}
+
+.cd-cr-swatch-chip button {
+  border: none;
+  background: transparent;
+  padding: 2px;
+  color: var(--cd-muted);
+  display: inline-grid;
+  place-items: center;
+  border-radius: 999px;
+}
+
+.cd-cr-swatch-chip button:hover {
+  color: var(--cd-bad);
+}
+
+.cd-cr-color-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cd-cr-color-wheel {
+  width: 34px;
+  height: 34px;
+  padding: 2px;
+  border-radius: 10px;
+  border: 1px solid var(--cd-line-strong);
+  background: var(--cd-card);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.cd-cr-color-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--cd-line-strong);
+  background: var(--cd-card);
+  color: var(--cd-ink);
+  font-family: "Poppins", sans-serif;
+  font-size: 12px;
+  outline: none;
+}
+
+.cd-cr-color-input:focus {
+  border-color: var(--cd-accent);
+}
+
+.cd-cr-color-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 28%, var(--cd-line));
+  background: color-mix(in srgb, var(--cd-accent) 10%, var(--cd-card));
+  color: var(--cd-label-active);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cd-cr-preset-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.cd-cr-preset-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--cd-line-strong);
+  padding: 0;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.cd-cr-preset-dot:hover {
+  transform: scale(1.12);
+}
+
+.cd-cr-preset-dot.is-on {
+  border-color: var(--cd-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cd-accent) 30%, transparent);
+}
+
+.cd-cr-sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.cd-cr-size-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-card);
+  color: var(--cd-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.cd-cr-size-pill.is-on {
+  border-color: color-mix(in srgb, var(--cd-accent) 36%, var(--cd-line));
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cd-accent) 15%, var(--cd-card)) 0%,
+    color-mix(in srgb, var(--cd-accent) 7%, var(--cd-card)) 100%
+  );
+  color: var(--cd-label-active);
+  font-weight: 600;
 }
 
 @media (max-width: 600px) {

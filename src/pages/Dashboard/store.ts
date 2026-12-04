@@ -44,6 +44,13 @@ export type Creation = {
   image: string;
   featured: boolean;
   available: boolean;
+  modelRef?: string;
+  description?: string;
+  fittings?: string;
+  leadTime?: string;
+  structureNote?: string;
+  colors?: { name: string; hex: string }[];
+  sizes?: string[];
 };
 
 export type Order = {

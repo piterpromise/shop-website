@@ -257,6 +257,15 @@ function DateField21({
 }
 
 export function Field21({ label, icon: Icon, value, onChange, type = "text", required, min, step, autoFocus, className, placeholder = "", inputRef, onKeyDown }: Field21Props) {
+  const [rollState, setRollState] = useState<{ prev: string; curr: string; dir: "up" | "down"; key: number } | null>(null);
+  const rollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rollTimerRef.current) window.clearTimeout(rollTimerRef.current);
+    };
+  }, []);
+
   if (type === "date") {
     return <DateField21 label={label} icon={Icon} value={value} onChange={onChange} required={required} className={className} />;
   }
@@ -269,7 +278,15 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
   const bumpNumber = (dir: -1 | 1) => {
     const curr = Number(value) || 0;
     const next = Math.max(Number.isFinite(minNum) ? minNum : 0, curr + dir * stepNum);
-    onChange(String(next));
+    if (next === curr) return;
+    const prevStr = value === "" ? "0" : value;
+    const nextStr = String(next);
+    if (rollTimerRef.current) window.clearTimeout(rollTimerRef.current);
+    setRollState({ prev: prevStr, curr: nextStr, dir: dir > 0 ? "up" : "down", key: Date.now() });
+    onChange(nextStr);
+    rollTimerRef.current = window.setTimeout(() => {
+      setRollState(null);
+    }, 360);
   };
 
   // Les types heure affichent toujours une valeur : le label reste flottant
@@ -284,7 +301,7 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
           ref={inputRef}
           type={isNumber ? "text" : type}
           inputMode={isNumber ? "decimal" : undefined}
-          className={cx("effect-21", (value !== "" || always) && "has-content")}
+          className={cx("effect-21", (value !== "" || always) && "has-content", rollState && "is-rolling")}
           value={value}
           min={min}
           step={step}
@@ -296,12 +313,23 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
           onChange={(e) => {
             if (isNumber) {
               const cleaned = e.target.value.replace(/[^\d.,]/g, "").replace(",", ".");
+              setRollState(null);
               onChange(cleaned);
             } else {
               onChange(e.target.value);
             }
           }}
         />
+        {isNumber && rollState && (
+          <span
+            key={rollState.key}
+            className={cx("cd-num-wheel", rollState.dir === "up" ? "dir-up" : "dir-down")}
+            aria-hidden="true"
+          >
+            <span className="cd-num-wheel-digit digit-out">{rollState.prev}</span>
+            <span className="cd-num-wheel-digit digit-in">{rollState.curr}</span>
+          </span>
+        )}
         <label>
           {label}
           {required && " *"}

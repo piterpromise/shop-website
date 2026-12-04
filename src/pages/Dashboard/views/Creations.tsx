@@ -2,17 +2,22 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarDays,
   Check,
   Clock3,
   Euro,
   Eye,
   Gem,
+  Hash,
   Heart,
   ImageIcon,
   Layers,
+  Palette,
   Pencil,
   Plus,
+  Ruler,
   Search,
+  Sparkles,
   Tag,
   Trash2,
   Upload,
@@ -23,6 +28,7 @@ import {
   Chips,
   Confirm,
   Empty,
+  Field20,
   Field21,
   Modal,
   PageHead,
@@ -57,6 +63,19 @@ const IMAGES = [
   "/couture/other-robes18.webp",
 ];
 
+const PRESET_COLORS = [
+  { name: "Ivoire Pur", hex: "#faf6ee" },
+  { name: "Champagne", hex: "#ede3d4" },
+  { name: "Or Pâle", hex: "#d4af37" },
+  { name: "Noir Obsidienne", hex: "#1c1915" },
+  { name: "Bordeaux Velours", hex: "#5a1f28" },
+  { name: "Émeraude", hex: "#1b4d3e" },
+  { name: "Bleu Nuit", hex: "#1c2b45" },
+  { name: "Rose Poudré", hex: "#e5c5c0" },
+];
+
+const ALL_SIZES = ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44", "46+"];
+
 const empty = (defaultCat = "wedding"): Omit<Creation, "id"> => ({
   title: "",
   category: defaultCat,
@@ -66,6 +85,16 @@ const empty = (defaultCat = "wedding"): Omit<Creation, "id"> => ({
   image: IMAGES[0],
   featured: false,
   available: true,
+  modelRef: "",
+  description: "",
+  fittings: "3 Séances Privées",
+  leadTime: "Confection sur-mesure sous 4 à 6 semaines",
+  structureNote: "",
+  colors: [
+    { name: "Ivoire Pur", hex: "#faf6ee" },
+    { name: "Champagne", hex: "#ede3d4" },
+  ],
+  sizes: ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44"],
 });
 
 export default function Creations() {
@@ -81,6 +110,8 @@ export default function Creations() {
     empty(dynamicCategories[0]?.key || "wedding")
   );
   const [toDelete, setToDelete] = useState<Creation | null>(null);
+  const [newColorName, setNewColorName] = useState("");
+  const [newColorHex, setNewColorHex] = useState("#d4af37");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -98,7 +129,12 @@ export default function Creations() {
   const openEdit = (c: Creation) => {
     setEditing(c);
     const { id: _id, ...rest } = c;
-    setForm(rest);
+    setForm({
+      ...empty(c.category),
+      ...rest,
+      colors: rest.colors && rest.colors.length > 0 ? rest.colors : empty(c.category).colors,
+      sizes: rest.sizes && rest.sizes.length > 0 ? rest.sizes : empty(c.category).sizes,
+    });
     setOpen(true);
   };
 
@@ -204,6 +240,34 @@ export default function Creations() {
       const catName =
         selectedCat?.label || CATEGORY_LABEL[form.category] || "Création Haute Couture";
 
+      const resolvedColors =
+        form.colors && form.colors.length > 0
+          ? form.colors
+          : [
+              { name: "Ivoire Pur", hex: "#faf6ee" },
+              { name: "Champagne", hex: "#ede3d4" },
+            ];
+      const resolvedSizes =
+        form.sizes && form.sizes.length > 0
+          ? form.sizes
+          : ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44"];
+      const craftHoursLabel = form.hours > 0 ? `${form.hours}h Façon Main` : undefined;
+      const customSpecs = {
+        fabric: form.fabric?.trim() || undefined,
+        craftHours: craftHoursLabel,
+        fittings: form.fittings?.trim() || undefined,
+        structureNote: form.structureNote?.trim() || undefined,
+        leadTime: form.leadTime?.trim() || undefined,
+      };
+      const resolvedLongDesc =
+        form.description?.trim() ||
+        `Pièce d'exception nécessitant ${form.hours || 40} heures de travail main. ${form.fabric ? `Matières nobles : ${form.fabric}.` : ""}`;
+      const resolvedShortDesc = form.description?.trim()
+        ? form.description.trim().slice(0, 120)
+        : form.fabric
+        ? `Étoffes : ${form.fabric}`
+        : "Création sur-mesure de l'Atelier Incandescence.";
+
       if (editing) {
         const found = existingProds.find(
           (p) =>
@@ -218,9 +282,15 @@ export default function Creations() {
                   name: form.title,
                   categoryKey: form.category,
                   category: catName,
-                  price: form.price ? `${form.price} €` : p.price,
+                  price: form.price ? `Sur-Mesure · ${form.price} €` : p.price,
                   image: form.image || p.image,
-                  description: form.fabric ? `Réalisée en ${form.fabric}` : p.description,
+                  badge: form.featured ? "Coup de Cœur" : p.badge,
+                  description: resolvedShortDesc,
+                  longDescription: resolvedLongDesc,
+                  model: form.modelRef?.trim() || p.model,
+                  sizes: resolvedSizes,
+                  colors: resolvedColors,
+                  coutureSpecs: { ...p.coutureSpecs, ...customSpecs },
                 }
               : p
           );
@@ -230,24 +300,20 @@ export default function Creations() {
           const newProduct: Product = {
             id: newProdId,
             name: form.title,
-            price: `${form.price || 1200} €`,
+            price: `Sur-Mesure · ${form.price || 950} €`,
             category: catName,
             categoryKey: form.category,
-            color: "Soie & Dentelle",
+            color: "bg-gradient-product-1",
             image: form.image,
             badge: form.featured ? "Coup de Cœur" : "Nouvelle Création",
-            description: form.fabric
-              ? `Étoffes : ${form.fabric}`
-              : "Création sur-mesure de l'Atelier Incandescence.",
-            longDescription: `Pièce d'exception nécessitant ${form.hours || 40} heures de travail main. ${form.fabric ? `Matières nobles : ${form.fabric}.` : ""}`,
-            model: `ATELIER-${newProdId}`,
-            sizes: ["34", "36", "38", "40", "42", "Sur-Mesure"],
-            colors: [
-              { name: "Teinte d'Atelier", hex: "#74634f" },
-              { name: "Or Pâle", hex: "#d4af37" },
-            ],
+            description: resolvedShortDesc,
+            longDescription: resolvedLongDesc,
+            model: form.modelRef?.trim() || `ATELIER-${newProdId}`,
+            sizes: resolvedSizes,
+            colors: resolvedColors,
             rating: 5,
             reviewsCount: 1,
+            coutureSpecs: customSpecs,
           };
           saveCatalogProducts([newProduct, ...existingProds]);
         }
@@ -256,24 +322,20 @@ export default function Creations() {
         const newProduct: Product = {
           id: newProdId,
           name: form.title,
-          price: `${form.price || 1200} €`,
+          price: `Sur-Mesure · ${form.price || 950} €`,
           category: catName,
           categoryKey: form.category,
-          color: "Soie & Dentelle",
+          color: "bg-gradient-product-1",
           image: form.image,
           badge: form.featured ? "Coup de Cœur" : "Nouvelle Création",
-          description: form.fabric
-            ? `Étoffes : ${form.fabric}`
-            : "Création sur-mesure de l'Atelier Incandescence.",
-          longDescription: `Pièce d'exception nécessitant ${form.hours || 40} heures de travail main. ${form.fabric ? `Matières nobles : ${form.fabric}.` : ""}`,
-          model: `ATELIER-${newProdId}`,
-          sizes: ["34", "36", "38", "40", "42", "Sur-Mesure"],
-          colors: [
-            { name: "Teinte d'Atelier", hex: "#74634f" },
-            { name: "Or Pâle", hex: "#d4af37" },
-          ],
+          description: resolvedShortDesc,
+          longDescription: resolvedLongDesc,
+          model: form.modelRef?.trim() || `ATELIER-${newProdId}`,
+          sizes: resolvedSizes,
+          colors: resolvedColors,
           rating: 5,
           reviewsCount: 1,
+          coutureSpecs: customSpecs,
         };
         saveCatalogProducts([newProduct, ...existingProds]);
       }
@@ -546,6 +608,181 @@ export default function Creations() {
               value={form.image}
               onChange={(v) => set("image", v)}
             />
+          </div>
+        </div>
+
+        {/* Section 2 : Fiche Détaillée & Popup Client */}
+        <div className="cd-cr-section">
+          <div className="cd-cr-section-head">
+            <span>Fiche Détaillée &amp; Popup Client</span>
+            <i aria-hidden="true" />
+          </div>
+          <div className="cd-form-grid">
+            <Field21
+              label="Référence modèle (ex. MARIÉE-AUR-02)"
+              icon={Hash}
+              value={form.modelRef || ""}
+              onChange={(v) => set("modelRef", v)}
+            />
+            <Field21
+              label="Accompagnement (ex. 3 Séances Privées)"
+              icon={CalendarDays}
+              value={form.fittings || ""}
+              onChange={(v) => set("fittings", v)}
+            />
+            <Field21
+              className="cd-span-2"
+              label="Délai de confection"
+              icon={Sparkles}
+              value={form.leadTime || ""}
+              onChange={(v) => set("leadTime", v)}
+            />
+          </div>
+
+          <Field20
+            label="Description éditoriale de la tenue"
+            multiline
+            rows={3}
+            value={form.description || ""}
+            onChange={(v) => set("description", v)}
+          />
+
+          <Field20
+            label="Architecture & finitions couture (corset, doublure, traîne…)"
+            multiline
+            rows={2}
+            value={form.structureNote || ""}
+            onChange={(v) => set("structureNote", v)}
+          />
+
+          {/* Nuancier interactif */}
+          <div className="cd-cr-subbox">
+            <div className="cd-cr-subbox-head">
+              <Palette size={13} />
+              <span>Nuancier de la tenue</span>
+              <em>{(form.colors || []).length} teinte{(form.colors || []).length > 1 ? "s" : ""}</em>
+            </div>
+
+            <div className="cd-cr-swatches">
+              {(form.colors || []).map((col, idx) => (
+                <span key={`${col.hex}-${idx}`} className="cd-cr-swatch-chip">
+                  <i style={{ backgroundColor: col.hex }} aria-hidden="true" />
+                  <span>{col.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Retirer ${col.name}`}
+                    onClick={() =>
+                      set(
+                        "colors",
+                        (form.colors || []).filter((_, i) => i !== idx)
+                      )
+                    }
+                  >
+                    <X size={11} />
+                  </button>
+                </span>
+              ))}
+            </div>
+
+            <div className="cd-cr-color-add">
+              <input
+                type="color"
+                className="cd-cr-color-wheel"
+                value={newColorHex}
+                onChange={(e) => setNewColorHex(e.target.value)}
+                aria-label="Choisir une couleur"
+              />
+              <input
+                type="text"
+                className="cd-cr-color-input"
+                placeholder="Nom de la nuance (ex. Ivoire Pur)"
+                value={newColorName}
+                onChange={(e) => setNewColorName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const name = newColorName.trim();
+                    if (!name) return;
+                    set("colors", [...(form.colors || []), { name, hex: newColorHex }]);
+                    setNewColorName("");
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="cd-cr-color-btn cd-dd-hoverable"
+                onClick={() => {
+                  const name = newColorName.trim() || `Nuance ${newColorHex.toUpperCase()}`;
+                  set("colors", [...(form.colors || []), { name, hex: newColorHex }]);
+                  setNewColorName("");
+                }}
+              >
+                <Plus size={13} /> Ajouter
+              </button>
+            </div>
+
+            <div className="cd-cr-preset-row">
+              {PRESET_COLORS.map((preset) => {
+                const exists = (form.colors || []).some(
+                  (c) => c.hex.toLowerCase() === preset.hex.toLowerCase()
+                );
+                return (
+                  <button
+                    key={preset.hex}
+                    type="button"
+                    className={cx("cd-cr-preset-dot", exists && "is-on")}
+                    style={{ backgroundColor: preset.hex }}
+                    title={exists ? `${preset.name} (ajoutée)` : `Ajouter ${preset.name}`}
+                    aria-label={preset.name}
+                    onClick={() => {
+                      if (exists) {
+                        set(
+                          "colors",
+                          (form.colors || []).filter(
+                            (c) => c.hex.toLowerCase() !== preset.hex.toLowerCase()
+                          )
+                        );
+                      } else {
+                        set("colors", [...(form.colors || []), preset]);
+                      }
+                    }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tailles / Coupes */}
+          <div className="cd-cr-subbox">
+            <div className="cd-cr-subbox-head">
+              <Ruler size={13} />
+              <span>Tailles / Coupes proposées</span>
+              <em>{(form.sizes || []).length} sélectionnée{(form.sizes || []).length > 1 ? "s" : ""}</em>
+            </div>
+            <div className="cd-cr-sizes">
+              {ALL_SIZES.map((sz) => {
+                const active = (form.sizes || []).includes(sz);
+                return (
+                  <button
+                    key={sz}
+                    type="button"
+                    className={cx("cd-cr-size-pill cd-dd-hoverable", active && "is-on")}
+                    onClick={() => {
+                      const curr = form.sizes || [];
+                      if (active && curr.length > 1) {
+                        set("sizes", curr.filter((x) => x !== sz));
+                      } else if (!active) {
+                        set("sizes", [...curr, sz]);
+                      }
+                    }}
+                  >
+                    <span className="cd-pillselect-dot" aria-hidden="true" />
+                    <span>{sz}</span>
+                    {active && <Check size={12} />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 

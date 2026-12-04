@@ -382,6 +382,13 @@ interface Product {
   colors: ColorOption[]
   rating: number
   reviewsCount: number
+  coutureSpecs?: {
+    fabric?: string
+    craftHours?: string
+    fittings?: string
+    structureNote?: string
+    leadTime?: string
+  }
 }
 
 const products: Product[] = [
@@ -4232,71 +4239,83 @@ export default function Home() {
   }, [carouselCategories])
 
   const getProductCoutureSpecs = (product: Product) => {
-    switch (product.categoryKey) {
-      case "wedding":
-        return {
-          fabric: "Dentelle de Calais & Soie",
-          craftHours: "75 à 95h Façon Main",
-          fittings: "3 Séances Privées",
-          structureNote: "Corset interne baleiné invisible, doublure en pongé de soie pure et traîne rebrodée au point d'esprit.",
-          leadTime: "Confection sur-mesure sous 4 à 6 semaines",
-        }
-      case "party":
-        return {
-          fabric: "Satin Duchesse & Perles",
-          craftHours: "60 à 75h d'Atelier",
-          fittings: "2 à 3 Essayages",
-          structureNote: "Drapé biais sculpté sur mannequin de bois, perlage cristal cousu main et fente architecturale.",
-          leadTime: "Confection sur-mesure sous 3 à 4 semaines",
-        }
-      case "cocktail":
-        return {
-          fabric: "Crêpe Georgette & Organza",
-          craftHours: "45 à 60h d'Atelier",
-          fittings: "2 Essayages Privés",
-          structureNote: "Bustier structuré haute tenue, volants aériens coupés au fil et ourlet roulotté à la main.",
-          leadTime: "Confection sur-mesure sous 2 à 3 semaines",
-        }
-      case "veil":
-        return {
-          fabric: "Tulle Illusion de Soie & Dentelle",
-          craftHours: "50 à 70h de Broderie",
-          fittings: "2 Séances d'Ajustement",
-          structureNote: "Bordure festonnée rebrodée au fil de soie, peigne d'orfèvre dissimulé et chute cathédrale aérienne.",
-          leadTime: "Confection sur-mesure sous 2 à 4 semaines",
-        }
-      case "henna":
-        return {
-          fabric: "VeloursImpérial & Fil d'Or",
-          craftHours: "85 à 110h d'Orfèvrerie Textile",
-          fittings: "3 Séances Privées",
-          structureNote: "Broderie sfifa et maâlem façonnée main, doublure satinée fluide et ceinture sculptée sur-mesure.",
-          leadTime: "Confection sur-mesure sous 4 à 6 semaines",
-        }
-      case "cortege":
-        return {
-          fabric: "Mousseline & Crêpe de Soie",
-          craftHours: "40 à 55h d'Atelier",
-          fittings: "2 Essayages Harmonie",
-          structureNote: "Drapé fluide harmonisé au cortège nuptial, maintien interne discret et finitions couture main.",
-          leadTime: "Confection sur-mesure sous 2 à 3 semaines",
-        }
-      case "corsetry":
-        return {
-          fabric: "Satin Duchesse & Baleines Acier",
-          craftHours: "65 à 80h de Corseterie",
-          fittings: "3 Séances Techniques",
-          structureNote: "14 baleines spiralées gainées de soie, laçage dos réglable au millimètre et galbe architectural.",
-          leadTime: "Confection sur-mesure sous 3 à 5 semaines",
-        }
-      default:
-        return {
-          fabric: "Soie Sauvage & Guipure",
-          craftHours: "65 à 85h Sur-Mesure",
-          fittings: "3 Séances Privées",
-          structureNote: "Toile d'étude dédiée à votre morphologie, broderies haute couture et finitions intérieures gansées.",
-          leadTime: "Confection sur-mesure sous 3 à 5 semaines",
-        }
+    const base = (() => {
+      switch (product.categoryKey) {
+        case "wedding":
+          return {
+            fabric: "Dentelle de Calais & Soie",
+            craftHours: "75 à 95h Façon Main",
+            fittings: "3 Séances Privées",
+            structureNote: "Corset interne baleiné invisible, doublure en pongé de soie pure et traîne rebrodée au point d'esprit.",
+            leadTime: "Confection sur-mesure sous 4 à 6 semaines",
+          }
+        case "party":
+          return {
+            fabric: "Satin Duchesse & Perles",
+            craftHours: "60 à 75h d'Atelier",
+            fittings: "2 à 3 Essayages",
+            structureNote: "Drapé biais sculpté sur mannequin de bois, perlage cristal cousu main et fente architecturale.",
+            leadTime: "Confection sur-mesure sous 3 à 4 semaines",
+          }
+        case "cocktail":
+          return {
+            fabric: "Crêpe Georgette & Organza",
+            craftHours: "45 à 60h d'Atelier",
+            fittings: "2 Essayages Privés",
+            structureNote: "Bustier structuré haute tenue, volants aériens coupés au fil et ourlet roulotté à la main.",
+            leadTime: "Confection sur-mesure sous 2 à 3 semaines",
+          }
+        case "veil":
+          return {
+            fabric: "Tulle Illusion de Soie & Dentelle",
+            craftHours: "50 à 70h de Broderie",
+            fittings: "2 Séances d'Ajustement",
+            structureNote: "Bordure festonnée rebrodée au fil de soie, peigne d'orfèvre dissimulé et chute cathédrale aérienne.",
+            leadTime: "Confection sur-mesure sous 2 à 4 semaines",
+          }
+        case "henna":
+          return {
+            fabric: "Velours Impérial & Fil d'Or",
+            craftHours: "85 à 110h d'Orfèvrerie Textile",
+            fittings: "3 Séances Privées",
+            structureNote: "Broderie sfifa et maâlem façonnée main, doublure satinée fluide et ceinture sculptée sur-mesure.",
+            leadTime: "Confection sur-mesure sous 4 à 6 semaines",
+          }
+        case "cortege":
+          return {
+            fabric: "Mousseline & Crêpe de Soie",
+            craftHours: "40 à 55h d'Atelier",
+            fittings: "2 Essayages Harmonie",
+            structureNote: "Drapé fluide harmonisé au cortège nuptial, maintien interne discret et finitions couture main.",
+            leadTime: "Confection sur-mesure sous 2 à 3 semaines",
+          }
+        case "corsetry":
+          return {
+            fabric: "Satin Duchesse & Baleines Acier",
+            craftHours: "65 à 80h de Corseterie",
+            fittings: "3 Séances Techniques",
+            structureNote: "14 baleines spiralées gainées de soie, laçage dos réglable au millimètre et galbe architectural.",
+            leadTime: "Confection sur-mesure sous 3 à 5 semaines",
+          }
+        default:
+          return {
+            fabric: "Soie Sauvage & Guipure",
+            craftHours: "65 à 85h Sur-Mesure",
+            fittings: "3 Séances Privées",
+            structureNote: "Toile d'étude dédiée à votre morphologie, broderies haute couture et finitions intérieures gansées.",
+            leadTime: "Confection sur-mesure sous 3 à 5 semaines",
+          }
+      }
+    })()
+
+    const custom = product.coutureSpecs
+    if (!custom) return base
+    return {
+      fabric: custom.fabric?.trim() || base.fabric,
+      craftHours: custom.craftHours?.trim() || base.craftHours,
+      fittings: custom.fittings?.trim() || base.fittings,
+      structureNote: custom.structureNote?.trim() || base.structureNote,
+      leadTime: custom.leadTime?.trim() || base.leadTime,
     }
   }
 

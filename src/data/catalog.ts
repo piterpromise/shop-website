@@ -77,6 +77,7 @@ export interface Product {
   colors: ColorOption[]
   rating: number
   reviewsCount: number
+  coutureSpecs?: Partial<CoutureSpecs>
 }
 
 
@@ -748,7 +749,7 @@ export interface CoutureSpecs {
 }
 
 export const getProductCoutureSpecs = (product: Product): CoutureSpecs => {
-
+  const base: CoutureSpecs = (() => {
     switch (product.categoryKey) {
       case "wedding":
         return {
@@ -784,7 +785,7 @@ export const getProductCoutureSpecs = (product: Product): CoutureSpecs => {
         }
       case "henna":
         return {
-          fabric: "VeloursImpérial & Fil d'Or",
+          fabric: "Velours Impérial & Fil d'Or",
           craftHours: "85 à 110h d'Orfèvrerie Textile",
           fittings: "3 Séances Privées",
           structureNote: "Broderie sfifa et maâlem façonnée main, doublure satinée fluide et ceinture sculptée sur-mesure.",
@@ -815,7 +816,18 @@ export const getProductCoutureSpecs = (product: Product): CoutureSpecs => {
           leadTime: "Confection sur-mesure sous 3 à 5 semaines",
         }
     }
+  })()
+
+  const custom = product.coutureSpecs
+  if (!custom) return base
+  return {
+    fabric: custom.fabric?.trim() || base.fabric,
+    craftHours: custom.craftHours?.trim() || base.craftHours,
+    fittings: custom.fittings?.trim() || base.fittings,
+    structureNote: custom.structureNote?.trim() || base.structureNote,
+    leadTime: custom.leadTime?.trim() || base.leadTime,
   }
+}
 
 const CATEGORIES_STORAGE_KEY = "maison-incandescence-categories-v1"
 const CART_STORAGE_KEY = "maison-incandescence-cart-v1"
