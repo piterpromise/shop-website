@@ -29,6 +29,7 @@ import { getOrSetCache, CACHE_KEYS, TTL } from "@/lib/cache/cache-service";
 import { cache } from "@/lib/cache/redis";
 import { PillSelect, Segment, cx } from "../ui";
 import { CATEGORY_LABEL, STEP_LABEL, STEPS, daysUntil, euro, fmtDay, isoDay, useDash, type Category, type Step, type TabId } from "../store";
+import { searchDashboardInstant } from "../data/searchIndex";
 
 type Period = "season" | "month" | "week";
 
@@ -220,7 +221,9 @@ export default function Overview() {
   };
 
   /* ---------------- Ligne Mariée (Courbe Bézier interactive) ---------------- */
-  const bridal = data.orders.filter((o) => /mari|céleste|éternité/i.test(o.creation)).reduce((s, o) => s + o.total, 0);
+  const bridalOrders = data.orders.filter((o) => /mari|céleste|éternité/i.test(o.creation));
+  const bridal = bridalOrders.reduce((s, o) => s + o.total, 0);
+  const bridalShare = revenue > 0 ? Math.round((bridal / revenue) * 100) : 0;
   const [hoveredBridalIdx, setHoveredBridalIdx] = useState<number | null>(null);
   const bridalChart = useMemo(() => {
     const base = Math.max(2400, bridal);
@@ -378,68 +381,16 @@ export default function Overview() {
     snapStepIndicator();
   }, [snapStepIndicator, q]);
 
-  const results = useMemo(() => {
-    const lq = q.trim().toLowerCase();
-    if (!lq) return [];
-    const r: { id: string; tab: TabId; kind: string; title: string; sub: string; meta: string }[] = [];
-    if (kinds.orders) {
-      data.orders
-        .filter((o) => `${o.ref} ${o.client} ${o.creation} ${STEP_LABEL[o.step]}`.toLowerCase().includes(lq))
-        .forEach((o) =>
-          r.push({
-            id: o.id,
-            tab: "orders",
-            kind: "Commande",
-            title: `${o.ref} · ${o.client}`,
-            sub: `${o.creation} · ${STEP_LABEL[o.step]}`,
-            meta: shownPrivate ? "•••" : `${euro(o.total)} €`,
-          })
-        );
-    }
-    if (kinds.fittings) {
-      data.fittings
-        .filter((f) => `${f.client} ${f.type} ${f.salon} ${f.stylist}`.toLowerCase().includes(lq))
-        .forEach((f) =>
-          r.push({
-            id: f.id,
-            tab: "fittings",
-            kind: "Essayage",
-            title: f.client,
-            sub: `${f.type} — ${f.salon}`,
-            meta: `${fmtDay(f.date)} · ${f.time}`,
-          })
-        );
-    }
-    if (kinds.messages) {
-      data.messages
-        .filter((m) => `${m.name} ${m.subject} ${m.body}`.toLowerCase().includes(lq))
-        .forEach((m) =>
-          r.push({
-            id: m.id,
-            tab: "concierge",
-            kind: m.read ? "Message" : "VIP Non lu",
-            title: m.name,
-            sub: m.subject,
-            meta: m.read ? "Lu" : "Nouveau",
-          })
-        );
-    }
-    if (kinds.creations) {
-      data.creations
-        .filter((c) => `${c.title} ${c.fabric} ${CATEGORY_LABEL[c.category] ?? c.category}`.toLowerCase().includes(lq))
-        .forEach((c) =>
-          r.push({
-            id: c.id,
-            tab: "creations",
-            kind: "Création",
-            title: c.title,
-            sub: c.fabric,
-            meta: shownPrivate ? "•••" : `${euro(c.price)} €`,
-          })
-        );
-    }
-    return r.slice(0, 7);
-  }, [q, kinds, data, shownPrivate]);
+  const results = useMemo(
+    () =>
+      searchDashboardInstant(data, q, {
+        kinds: { ...kinds, reviews: false },
+        limit: 8,
+        formatEuro: (n) => (shownPrivate ? "•••" : euro(n)),
+        formatDate: fmtDay,
+      }),
+    [q, kinds, data, shownPrivate]
+  );
 
   // Analytique 100% connectée aux vrais enregistrements de la BD
   const metrics = useMemo(() => {
@@ -1045,9 +996,13 @@ export default function Overview() {
           <div className="cd-row-between cd-align-end">
             <div>
               <h3 className="cd-h3">Ligne Mariée</h3>
-              <small className="cd-muted">Céleste & Éternité</small>
+              <small className="cd-muted">
+                {bridalOrders.length > 0
+                  ? `${bridalOrders.length} dossier${bridalOrders.length > 1 ? "s" : ""} nuptial${bridalOrders.length > 1 ? "s" : ""}`
+                  : "Aucune commande nuptiale"}
+              </small>
             </div>
-            <span className="cd-trend">+ 9,3%</span>
+            <span className="cd-trend">{bridalShare}% CA</span>
           </div>
         </article>
 

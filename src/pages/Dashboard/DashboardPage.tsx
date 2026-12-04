@@ -23,7 +23,9 @@ import {
 } from "lucide-react";
 import "./dashboard.css";
 import { cx } from "./ui";
-import { DashContext, fmtDay, loadData, saveData, invalidateFor, SEED, type DashCtx, type DashData, type TabId, type Toast } from "./store";
+import { DashContext, EMPTY_DATA, euro, fmtDay, loadData, saveData, invalidateFor, type DashCtx, type DashData, type TabId, type Toast } from "./store";
+import { fetchDashboardFromDb, resetDatabaseTables, syncCollectionToDb } from "./data/repository";
+import { searchDashboardInstant } from "./data/searchIndex";
 import Overview from "./views/Overview";
 import Creations from "./views/Creations";
 import Categories from "./views/Categories";
@@ -56,7 +58,20 @@ export default function DashboardPage() {
   const spotlightRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  /* Persistance locale (le miroir PostgreSQL/Redis est géré par store.ts) */
+  /* Hydratation initiale depuis PostgreSQL (`site`) — source de vérité unique */
+  useEffect(() => {
+    let active = true;
+    fetchDashboardFromDb().then((remote) => {
+      if (!active || !remote) return;
+      setData(remote);
+      saveData(remote);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  /* Persistance locale + thème */
   useEffect(() => saveData(data), [data]);
   useEffect(() => localStorage.setItem("soie-couture-dash-theme", theme), [theme]);
 
@@ -74,7 +89,11 @@ export default function DashboardPage() {
   }, []);
 
   const update = useCallback<DashCtx["update"]>((key, fn) => {
-    setData((prev) => ({ ...prev, [key]: fn(prev[key]) }));
+    setData((prev) => {
+      const nextVal = fn(prev[key]);
+      void syncCollectionToDb(key, nextVal);
+      return { ...prev, [key]: nextVal };
+    });
     invalidateFor(key);
   }, []);
 
@@ -98,8 +117,10 @@ export default function DashboardPage() {
     theme,
     setTheme,
     resetData: () => {
-      setData(SEED);
-      notify("Données de démonstration restaurées");
+      setData(EMPTY_DATA);
+      saveData(EMPTY_DATA);
+      void resetDatabaseTables();
+      notify("Base de données réinitialisée (0 donnée fictive)");
     },
   };
 
@@ -647,22 +668,28 @@ export default function DashboardPage() {
   }, [quickOpen, animateMenuEntrance]);
 
   const spotlightResults = useMemo(() => {
-    const lq = search.trim().toLowerCase();
-    if (!lq) return [];
-    const items: { id: string; tab: TabId; kind: string; title: string; sub: string; icon: LucideIcon }[] = [];
-    data.creations
-      .filter((c) => `${c.title} ${c.fabric}`.toLowerCase().includes(lq))
-      .forEach((c) => items.push({ id: c.id, tab: "creations", kind: "Création", title: c.title, sub: c.fabric || "Pièce d'atelier", icon: Gem }));
-    data.orders
-      .filter((o) => `${o.ref} ${o.client} ${o.creation}`.toLowerCase().includes(lq))
-      .forEach((o) => items.push({ id: o.id, tab: "orders", kind: o.ref, title: `${o.client} — ${o.creation}`, sub: `Échéance ${fmtDay(o.dueDate)}`, icon: Scissors }));
-    data.fittings
-      .filter((f) => `${f.client} ${f.salon} ${f.type}`.toLowerCase().includes(lq))
-      .forEach((f) => items.push({ id: f.id, tab: "fittings", kind: "Essayage", title: f.client, sub: `${f.type} · ${f.salon}`, icon: CalendarHeart }));
-    data.messages
-      .filter((m) => `${m.name} ${m.subject} ${m.body}`.toLowerCase().includes(lq))
-      .forEach((m) => items.push({ id: m.id, tab: "concierge", kind: "Conciergerie", title: m.name, sub: m.subject, icon: MessageSquareHeart }));
-    return items.slice(0, 8);
+    const iconByTab: Record<TabId, LucideIcon> = {
+      overview: LayoutGrid,
+      creations: Gem,
+      categories: Layers,
+      fittings: CalendarHeart,
+      orders: Scissors,
+      concierge: MessageSquareHeart,
+      reviews: Star,
+      settings: Settings2,
+    };
+    return searchDashboardInstant(data, search, {
+      limit: 10,
+      formatEuro: euro,
+      formatDate: fmtDay,
+    }).map((hit) => ({
+      id: hit.id,
+      tab: hit.tab,
+      kind: hit.kind,
+      title: hit.title,
+      sub: hit.sub,
+      icon: iconByTab[hit.tab],
+    }));
   }, [search, data]);
 
   const runSearch = () => {
