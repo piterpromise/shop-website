@@ -20,6 +20,7 @@
     "ioredis": "^6.0.0",
     "lucide-react": "^1.34.0",
     "react": "^19.0.0",
+    "react-colorful": "^5.9.0",
     "react-dom": "^19.0.0",
     "react-router-dom": "^7.18.2",
     "sonner": "^2.0.8"

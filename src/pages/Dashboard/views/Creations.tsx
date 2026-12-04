@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { HexColorInput, HexColorPicker } from "react-colorful";
 import {
   ArrowLeft,
   ArrowRight,
@@ -112,7 +114,61 @@ export default function Creations() {
   const [toDelete, setToDelete] = useState<Creation | null>(null);
   const [newColorName, setNewColorName] = useState("");
   const [newColorHex, setNewColorHex] = useState("#d4af37");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [palettePos, setPalettePos] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const paletteBtnRef = useRef<HTMLButtonElement>(null);
+  const palettePopRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const updatePalettePos = () => {
+    const btn = paletteBtnRef.current;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const popW = 296;
+    const popH = 352;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const top =
+      spaceBelow < popH + 12 && rect.top > popH + 12
+        ? Math.max(12, rect.top - popH - 8)
+        : Math.min(window.innerHeight - popH - 12, rect.bottom + 8);
+    const left = Math.max(12, Math.min(rect.right - popW, window.innerWidth - popW - 12));
+    setPalettePos({ top, left });
+  };
+
+  useEffect(() => {
+    if (!paletteOpen) return;
+    updatePalettePos();
+    const onDocDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (!palettePopRef.current?.contains(t) && !paletteBtnRef.current?.contains(t)) {
+        setPaletteOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setPaletteOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("resize", updatePalettePos);
+    window.addEventListener("scroll", updatePalettePos, true);
+    return () => {
+      document.removeEventListener("mousedown", onDocDown);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("resize", updatePalettePos);
+      window.removeEventListener("scroll", updatePalettePos, true);
+    };
+  }, [paletteOpen]);
+
+  const commitCustomColor = () => {
+    const hex = newColorHex.startsWith("#") ? newColorHex : `#${newColorHex}`;
+    const name = newColorName.trim() || `Nuance ${hex.toUpperCase()}`;
+    set("colors", [...(form.colors || []), { name, hex }]);
+    setNewColorName("");
+    setPaletteOpen(false);
+  };
 
   useEffect(() => {
     const sync = () => setDynamicCategories(getCatalogCategories());
@@ -619,13 +675,13 @@ export default function Creations() {
           </div>
           <div className="cd-form-grid">
             <Field21
-              label="Référence modèle (ex. MARIÉE-AUR-02)"
+              label="Référence"
               icon={Hash}
               value={form.modelRef || ""}
               onChange={(v) => set("modelRef", v)}
             />
             <Field21
-              label="Accompagnement (ex. 3 Séances Privées)"
+              label="Accompagnement"
               icon={CalendarDays}
               value={form.fittings || ""}
               onChange={(v) => set("fittings", v)}
@@ -640,7 +696,7 @@ export default function Creations() {
           </div>
 
           <Field20
-            label="Description éditoriale de la tenue"
+            label="Description éditoriale"
             multiline
             rows={3}
             value={form.description || ""}
@@ -648,14 +704,14 @@ export default function Creations() {
           />
 
           <Field20
-            label="Architecture & finitions couture (corset, doublure, traîne…)"
+            label="Architecture & finitions"
             multiline
             rows={2}
             value={form.structureNote || ""}
             onChange={(v) => set("structureNote", v)}
           />
 
-          {/* Nuancier interactif */}
+          {/* Nuancier interactif avec palette react-colorful */}
           <div className="cd-cr-subbox">
             <div className="cd-cr-subbox-head">
               <Palette size={13} />
@@ -663,93 +719,140 @@ export default function Creations() {
               <em>{(form.colors || []).length} teinte{(form.colors || []).length > 1 ? "s" : ""}</em>
             </div>
 
-            <div className="cd-cr-swatches">
-              {(form.colors || []).map((col, idx) => (
-                <span key={`${col.hex}-${idx}`} className="cd-cr-swatch-chip">
-                  <i style={{ backgroundColor: col.hex }} aria-hidden="true" />
-                  <span>{col.name}</span>
-                  <button
-                    type="button"
-                    aria-label={`Retirer ${col.name}`}
-                    onClick={() =>
-                      set(
-                        "colors",
-                        (form.colors || []).filter((_, i) => i !== idx)
-                      )
-                    }
-                  >
-                    <X size={11} />
-                  </button>
-                </span>
-              ))}
-            </div>
+            {(form.colors || []).length > 0 && (
+              <div className="cd-cr-swatches">
+                {(form.colors || []).map((col, idx) => (
+                  <span key={`${col.hex}-${idx}`} className="cd-cr-swatch-chip">
+                    <i style={{ backgroundColor: col.hex }} aria-hidden="true" />
+                    <span>{col.name}</span>
+                    <button
+                      type="button"
+                      aria-label={`Retirer ${col.name}`}
+                      onClick={() =>
+                        set(
+                          "colors",
+                          (form.colors || []).filter((_, i) => i !== idx)
+                        )
+                      }
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
 
-            <div className="cd-cr-color-add">
-              <input
-                type="color"
-                className="cd-cr-color-wheel"
-                value={newColorHex}
-                onChange={(e) => setNewColorHex(e.target.value)}
-                aria-label="Choisir une couleur"
-              />
-              <input
-                type="text"
-                className="cd-cr-color-input"
-                placeholder="Nom de la nuance (ex. Ivoire Pur)"
-                value={newColorName}
-                onChange={(e) => setNewColorName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    const name = newColorName.trim();
-                    if (!name) return;
-                    set("colors", [...(form.colors || []), { name, hex: newColorHex }]);
-                    setNewColorName("");
-                  }
-                }}
-              />
+            <div className="cd-cr-preset-bar">
+              <div className="cd-cr-preset-row">
+                {PRESET_COLORS.map((preset) => {
+                  const exists = (form.colors || []).some(
+                    (c) => c.hex.toLowerCase() === preset.hex.toLowerCase()
+                  );
+                  return (
+                    <button
+                      key={preset.hex}
+                      type="button"
+                      className={cx("cd-cr-preset-dot", exists && "is-on")}
+                      style={{ backgroundColor: preset.hex }}
+                      title={exists ? `${preset.name} (ajoutée)` : `Ajouter ${preset.name}`}
+                      aria-label={preset.name}
+                      onClick={() => {
+                        if (exists) {
+                          set(
+                            "colors",
+                            (form.colors || []).filter(
+                              (c) => c.hex.toLowerCase() !== preset.hex.toLowerCase()
+                            )
+                          );
+                        } else {
+                          set("colors", [...(form.colors || []), preset]);
+                        }
+                      }}
+                    />
+                  );
+                })}
+              </div>
+
               <button
+                ref={paletteBtnRef}
                 type="button"
-                className="cd-cr-color-btn cd-dd-hoverable"
+                className={cx("cd-cr-color-btn cd-dd-hoverable", paletteOpen && "is-open")}
                 onClick={() => {
-                  const name = newColorName.trim() || `Nuance ${newColorHex.toUpperCase()}`;
-                  set("colors", [...(form.colors || []), { name, hex: newColorHex }]);
-                  setNewColorName("");
+                  updatePalettePos();
+                  setPaletteOpen((v) => !v);
                 }}
               >
-                <Plus size={13} /> Ajouter
+                <span className="cd-cr-btn-swatch" style={{ backgroundColor: newColorHex }} aria-hidden="true" />
+                <Plus size={13} />
+                <span>Ajouter</span>
               </button>
             </div>
 
-            <div className="cd-cr-preset-row">
-              {PRESET_COLORS.map((preset) => {
-                const exists = (form.colors || []).some(
-                  (c) => c.hex.toLowerCase() === preset.hex.toLowerCase()
-                );
-                return (
-                  <button
-                    key={preset.hex}
-                    type="button"
-                    className={cx("cd-cr-preset-dot", exists && "is-on")}
-                    style={{ backgroundColor: preset.hex }}
-                    title={exists ? `${preset.name} (ajoutée)` : `Ajouter ${preset.name}`}
-                    aria-label={preset.name}
-                    onClick={() => {
-                      if (exists) {
-                        set(
-                          "colors",
-                          (form.colors || []).filter(
-                            (c) => c.hex.toLowerCase() !== preset.hex.toLowerCase()
-                          )
-                        );
-                      } else {
-                        set("colors", [...(form.colors || []), preset]);
+            {paletteOpen &&
+              createPortal(
+                <div
+                  ref={palettePopRef}
+                  className="cd-cr-palette-pop"
+                  role="dialog"
+                  aria-label="Palette de couleurs"
+                  style={{ top: `${palettePos.top}px`, left: `${palettePos.left}px` }}
+                >
+                  <div className="cd-cr-palette-head">
+                    <span>
+                      <Palette size={13} /> Palette Couture
+                    </span>
+                    <button
+                      type="button"
+                      className="cd-cr-palette-close"
+                      onClick={() => setPaletteOpen(false)}
+                      aria-label="Fermer la palette"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+
+                  <div className="cd-cr-palette-picker">
+                    <HexColorPicker color={newColorHex} onChange={setNewColorHex} />
+                  </div>
+
+                  <div className="cd-cr-palette-hex-row">
+                    <span className="cd-cr-palette-preview" style={{ backgroundColor: newColorHex }} />
+                    <div className="cd-cr-palette-hex-wrap">
+                      <label>HEX</label>
+                      <HexColorInput
+                        prefixed
+                        color={newColorHex}
+                        onChange={setNewColorHex}
+                        aria-label="Code couleur hexadécimal"
+                      />
+                    </div>
+                  </div>
+
+                  <input
+                    type="text"
+                    className="cd-cr-color-input"
+                    placeholder="Nom de la nuance (ex. Ivoire Pur)"
+                    value={newColorName}
+                    onChange={(e) => setNewColorName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitCustomColor();
                       }
                     }}
                   />
-                );
-              })}
-            </div>
+
+                  <button
+                    type="button"
+                    className="cd-cr-palette-confirm"
+                    onClick={commitCustomColor}
+                  >
+                    <Check size={14} />
+                    <span>Ajouter cette teinte</span>
+                  </button>
+                </div>,
+                document.querySelector(".cd-root") ?? document.body
+              )}
           </div>
 
           {/* Tailles / Coupes */}
