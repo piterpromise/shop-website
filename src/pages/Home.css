@@ -1554,6 +1554,87 @@
   }
 }
 
+/* Disposition 2 colonnes : Nuancier/Tailles à gauche + Avis étoiles à droite */
+.product-modal-options-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.product-modal-options-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.product-modal-options-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+@media (max-width: 680px) {
+  .product-modal-options-split {
+    grid-template-columns: 1fr;
+  }
+  .product-modal-options-right {
+    justify-content: flex-start;
+  }
+}
+
+/* Contraste renforcé des textes colorés du popup produit (thème clair & sombre) */
+.home-page[data-theme="light"] .product-modal-category,
+.catalog-page[data-theme="light"] .product-modal-category,
+.home-page[data-theme="light"] .product-modal-model-badge,
+.catalog-page[data-theme="light"] .product-modal-model-badge,
+.home-page[data-theme="light"] .product-modal-atelier-tag,
+.catalog-page[data-theme="light"] .product-modal-atelier-tag,
+.home-page[data-theme="light"] .spec-card-label,
+.catalog-page[data-theme="light"] .spec-card-label,
+.home-page[data-theme="light"] .architecture-box-head,
+.catalog-page[data-theme="light"] .architecture-box-head,
+.home-page[data-theme="light"] .structure-box-header,
+.catalog-page[data-theme="light"] .structure-box-header,
+.home-page[data-theme="light"] .product-modal-option-label,
+.catalog-page[data-theme="light"] .product-modal-option-label {
+  color: #5c3f24 !important;
+  opacity: 1 !important;
+  font-weight: 700 !important;
+}
+
+.home-page[data-theme="light"] .product-modal-rating .rating-count,
+.catalog-page[data-theme="light"] .product-modal-rating .rating-count,
+.home-page[data-theme="light"] .guarantee-pill,
+.catalog-page[data-theme="light"] .guarantee-pill,
+.home-page[data-theme="light"] .product-modal-guarantees-row span,
+.catalog-page[data-theme="light"] .product-modal-guarantees-row span {
+  color: #4f3a26 !important;
+  opacity: 1 !important;
+}
+
+.home-page[data-theme="light"] .product-modal-description,
+.catalog-page[data-theme="light"] .product-modal-description,
+.home-page[data-theme="light"] .structure-box-text,
+.catalog-page[data-theme="light"] .structure-box-text,
+.home-page[data-theme="light"] .product-modal-architecture-box p,
+.catalog-page[data-theme="light"] .product-modal-architecture-box p {
+  color: #2f261e !important;
+}
+
+.home-page[data-theme="dark"] .spec-card-label,
+.catalog-page[data-theme="dark"] .spec-card-label,
+.home-page[data-theme="dark"] .architecture-box-head,
+.catalog-page[data-theme="dark"] .architecture-box-head,
+.home-page[data-theme="dark"] .structure-box-header,
+.catalog-page[data-theme="dark"] .structure-box-header,
+.home-page[data-theme="dark"] .product-modal-option-label,
+.catalog-page[data-theme="dark"] .product-modal-option-label {
+  color: #e4cca8 !important;
+  opacity: 1 !important;
+}
+
 .product-modal-specs-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

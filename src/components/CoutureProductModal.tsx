@@ -15,6 +15,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faStar } from "@fortawesome/free-solid-svg-icons"
 import { type Product, getProductCoutureSpecs } from "@/data/catalog"
 import { CoutureToast } from "@/components/CoutureToast"
+import ProductStarRating from "@/components/ProductStarRating"
 
 export interface ModalOrigin {
   left: number
@@ -543,66 +544,81 @@ export default function CoutureProductModal({
               <p className="structure-box-text">{coutureSpecs.structureNote}</p>
             </div>
 
-            {/* Nuancier d'Atelier */}
-            <div className="product-modal-option-group product-modal-stagger-item">
-              <label className="product-modal-option-label">
-                Nuancier d'Atelier :{" "}
-                <strong>{product.colors[selectedColorIndex]?.name}</strong>
-              </label>
-              <div className="product-modal-color-swatches">
-                {product.colors.map((color, idx) => (
-                  <button
-                    key={color.name}
-                    type="button"
-                    className={`color-swatch-btn ${idx === selectedColorIndex ? "active" : ""}`}
-                    onClick={() => setSelectedColorIndex(idx)}
-                    title={color.name}
-                    style={{ backgroundColor: color.hex }}
-                  />
-                ))}
-              </div>
-            </div>
+            {/* Nuancier & Mesures à gauche + Widget d'Avis interactif à droite */}
+            <div className="product-modal-options-split product-modal-stagger-item">
+              <div className="product-modal-options-left">
+                {/* Nuancier d'Atelier */}
+                <div className="product-modal-option-group">
+                  <label className="product-modal-option-label">
+                    Nuancier d'Atelier :{" "}
+                    <strong>{product.colors[selectedColorIndex]?.name}</strong>
+                  </label>
+                  <div className="product-modal-color-swatches">
+                    {product.colors.map((color, idx) => (
+                      <button
+                        key={color.name}
+                        type="button"
+                        className={`color-swatch-btn ${idx === selectedColorIndex ? "active" : ""}`}
+                        onClick={() => setSelectedColorIndex(idx)}
+                        title={color.name}
+                        style={{ backgroundColor: color.hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
 
-            {/* Sélecteur de Mesures / Tailles avec Glider fluide */}
-            <div className="product-modal-option-group product-modal-stagger-item">
-              <div className="size-label-row">
-                <label className="product-modal-option-label">
-                  Mesures &amp; Patronage : <strong>{selectedSize}</strong>
-                </label>
-              </div>
-              <div
-                ref={sizeNavRef}
-                className="product-modal-size-grid"
-                role="tablist"
-                aria-label="Sélection des mesures"
-              >
-                <span
-                  className="segmented-pill-glider product-modal-size-glider"
-                  style={{
-                    transform: `translate3d(${sizeGlider.left}px, 0, 0)`,
-                    width: `${sizeGlider.width}px`,
-                    height: "calc(100% - 0.68rem)",
-                    top: "0.34rem",
-                  }}
-                />
-                {product.sizes.map((size, sIdx) => {
-                  const isActive = size === selectedSize
-                  return (
-                    <button
-                      key={size}
-                      ref={(el) => {
-                        sizeTabRefs.current[sIdx] = el
+                {/* Sélecteur de Mesures / Tailles avec Glider fluide */}
+                <div className="product-modal-option-group">
+                  <div className="size-label-row">
+                    <label className="product-modal-option-label">
+                      Mesures &amp; Patronage : <strong>{selectedSize}</strong>
+                    </label>
+                  </div>
+                  <div
+                    ref={sizeNavRef}
+                    className="product-modal-size-grid"
+                    role="tablist"
+                    aria-label="Sélection des mesures"
+                  >
+                    <span
+                      className="segmented-pill-glider product-modal-size-glider"
+                      style={{
+                        transform: `translate3d(${sizeGlider.left}px, 0, 0)`,
+                        width: `${sizeGlider.width}px`,
+                        height: "calc(100% - 0.68rem)",
+                        top: "0.34rem",
                       }}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      className={`size-option-btn ${isActive ? "active" : ""}`}
-                      onClick={() => setSelectedSize(size)}
-                    >
-                      {size}
-                    </button>
-                  )
-                })}
+                    />
+                    {product.sizes.map((size, sIdx) => {
+                      const isActive = size === selectedSize
+                      return (
+                        <button
+                          key={size}
+                          ref={(el) => {
+                            sizeTabRefs.current[sIdx] = el
+                          }}
+                          type="button"
+                          role="tab"
+                          aria-selected={isActive}
+                          className={`size-option-btn ${isActive ? "active" : ""}`}
+                          onClick={() => setSelectedSize(size)}
+                        >
+                          {size}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="product-modal-options-right">
+                <ProductStarRating
+                  productName={product.name}
+                  productImage={product.image}
+                  onSubmitted={(note) =>
+                    setToastMessage(`Merci pour votre avis (${note}/5) ! Transmis à l'Atelier.`)
+                  }
+                />
               </div>
             </div>
 

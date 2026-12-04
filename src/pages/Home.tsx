@@ -13,6 +13,7 @@ import CoutureCartOrderModal from "@/components/CoutureCartOrderModal"
 import CoutureServicesSection from "@/components/CoutureServicesSection"
 import CoutureCinemaHero, { type CoutureHeroSlide } from "@/components/CoutureCinemaHero"
 import { QuantityStepper } from "@/components/QuantityStepper"
+import ProductStarRating from "@/components/ProductStarRating"
 import {
   fetchLiveCatalogProducts,
   getSharedCart,
@@ -7888,6 +7889,11 @@ export default function Home() {
                         ))}
                       </div>
                     </div>
+
+                    <ProductStarRating
+                      productName={selectedProduct.name}
+                      productImage={selectedProduct.image}
+                    />
                   </div>
 
                   {/* Enriched Section 3: Atelier Guarantees Strip */}

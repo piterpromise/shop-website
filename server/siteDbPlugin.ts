@@ -83,7 +83,7 @@ async function fetchFullDashboard(pool: Pool) {
          FROM messages ORDER BY created_at DESC`
       ),
       pool.query(
-        `SELECT id, client, model, rating, quote, avatar, published
+        `SELECT id, client, model, rating::float AS rating, quote, avatar, published
          FROM reviews ORDER BY created_at DESC`
       ),
       pool.query(

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X, type LucideIcon } from "lucide-react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faStar } from "@fortawesome/free-solid-svg-icons";
+import { faStar, faStarHalfStroke } from "@fortawesome/free-solid-svg-icons";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -908,15 +908,26 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-/* Étoiles FontAwesome */
+/* Étoiles FontAwesome (supporte les demi-étoiles : 0.5, 3.5, 4.5…) */
 export function Stars({ value, onChange, size = 13 }: { value: number; onChange?: (v: number) => void; size?: number }) {
   return (
-    <span className={cx("cd-stars", onChange && "is-editable")}>
-      {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} type="button" disabled={!onChange} onClick={() => onChange?.(n)} aria-label={`${n} étoile${n > 1 ? "s" : ""}`} className={cx(n <= value && "is-on")}>
-          <FontAwesomeIcon icon={faStar} style={{ fontSize: size }} />
-        </button>
-      ))}
+    <span className={cx("cd-stars", onChange && "is-editable")} title={`${value} / 5`}>
+      {[1, 2, 3, 4, 5].map((n) => {
+        const isFull = value >= n;
+        const isHalf = !isFull && value >= n - 0.5;
+        return (
+          <button
+            key={n}
+            type="button"
+            disabled={!onChange}
+            onClick={() => onChange?.(n)}
+            aria-label={`${n} étoile${n > 1 ? "s" : ""}`}
+            className={cx((isFull || isHalf) && "is-on")}
+          >
+            <FontAwesomeIcon icon={isHalf ? faStarHalfStroke : faStar} style={{ fontSize: size }} />
+          </button>
+        );
+      })}
     </span>
   );
 }

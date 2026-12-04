@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS reviews (
   id         TEXT PRIMARY KEY,
   client     TEXT NOT NULL,
   model      TEXT NOT NULL DEFAULT '',
-  rating     INTEGER NOT NULL DEFAULT 5,
+  rating     NUMERIC(3, 1) NOT NULL DEFAULT 5,
   quote      TEXT NOT NULL DEFAULT '',
   avatar     TEXT NOT NULL DEFAULT '',
   published  BOOLEAN NOT NULL DEFAULT FALSE,

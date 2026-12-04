@@ -1,0 +1,391 @@
+/* =====================================================================
+   WIDGET D'AVIS INTERACTIF À DEMI-ÉTOILES (FONTAWESOME) + POPUP EFFECT-21
+   ===================================================================== */
+.psr-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  justify-content: center;
+  padding: 0.7rem 0.95rem;
+  border-radius: 14px;
+  border: 1px solid rgba(116, 99, 79, 0.22);
+  background: rgba(116, 99, 79, 0.05);
+  min-width: 215px;
+}
+
+.home-page[data-theme="dark"] .psr-widget,
+.catalog-page[data-theme="dark"] .psr-widget {
+  border-color: rgba(216, 200, 184, 0.2);
+  background: rgba(216, 200, 184, 0.05);
+}
+
+.psr-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.psr-label {
+  margin: 0 !important;
+  white-space: nowrap;
+}
+
+.psr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.psr-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.psr-stars-lg {
+  gap: 8px;
+}
+
+.psr-star-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1) var(--psr-delay, 0ms);
+}
+
+.psr-stars-lg .psr-star-btn {
+  width: 34px;
+  height: 34px;
+  font-size: 28px;
+}
+
+.psr-star-btn.is-lit {
+  transform: scale(1.06);
+}
+
+.psr-star-btn.is-tip {
+  transform: scale(1.22) translateY(-1px);
+}
+
+.psr-star-base {
+  color: rgba(116, 99, 79, 0.28);
+  display: inline-flex;
+  transition: color 0.2s ease;
+}
+
+.home-page[data-theme="dark"] .psr-star-base,
+.catalog-page[data-theme="dark"] .psr-star-base {
+  color: rgba(216, 200, 184, 0.24);
+}
+
+.psr-star-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  color: #c87b2e;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+  pointer-events: none;
+}
+
+.psr-star-fill svg {
+  flex-shrink: 0;
+  width: 22px;
+}
+
+.psr-stars-lg .psr-star-fill svg {
+  width: 34px;
+}
+
+.psr-star-btn.is-lit .psr-star-fill {
+  filter: drop-shadow(0 2px 7px rgba(200, 123, 46, 0.42));
+}
+
+.home-page[data-theme="dark"] .psr-star-fill,
+.catalog-page[data-theme="dark"] .psr-star-fill {
+  color: #e4be78;
+}
+
+.psr-score-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  border: 1px solid rgba(116, 99, 79, 0.25);
+  color: #5c432b;
+  background: rgba(255, 255, 255, 0.72);
+  transition: all 0.22s ease;
+}
+
+.psr-score-pill.is-lit {
+  border-color: rgba(200, 123, 46, 0.48);
+  background: rgba(200, 123, 46, 0.14);
+  color: #8f4716;
+}
+
+.home-page[data-theme="dark"] .psr-score-pill,
+.catalog-page[data-theme="dark"] .psr-score-pill {
+  border-color: rgba(216, 200, 184, 0.25);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2caa8;
+}
+
+/* =====================================================================
+   POPUP DE RÉDACTION D'AVIS (STYLE EFFECT-21)
+   ===================================================================== */
+.psr-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  background: rgba(15, 13, 11, 0.62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.psr-modal-card {
+  width: min(490px, 100%);
+  border-radius: 22px;
+  background: #ffffff;
+  color: #161412;
+  border: 1px solid rgba(116, 99, 79, 0.22);
+  box-shadow: 0 32px 72px -18px rgba(0, 0, 0, 0.45);
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: "Poppins", sans-serif;
+}
+
+.psr-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.psr-modal-head-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.psr-modal-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: #7a4b25;
+}
+
+.psr-modal-head h3 {
+  margin: 0;
+  font-family: "Cinzel", serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #141210;
+}
+
+.psr-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 99, 79, 0.24);
+  background: #faf8f4;
+  color: #4a3b2c;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.psr-modal-close:hover {
+  background: #f2ece3;
+  border-color: #8f472c;
+}
+
+.psr-modal-rating-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #faf7f1;
+  border: 1px solid rgba(116, 99, 79, 0.18);
+}
+
+.psr-modal-rating-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #5c432b;
+}
+
+.psr-modal-rating-caption strong {
+  color: #8f4716;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.psr-modal-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding-top: 6px;
+}
+
+.psr-field-21 {
+  position: relative;
+  width: 100%;
+}
+
+.psr-field-21 .input-effect {
+  position: relative;
+  width: 100%;
+}
+
+.psr-field-ico {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #6b533b;
+  z-index: 3;
+  pointer-events: none;
+  display: inline-flex;
+}
+
+.psr-field-21 .effect-21 {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 9px 14px 9px 38px;
+  border: 1px solid rgba(116, 99, 79, 0.34);
+  border-radius: 0 !important;
+  background: #ffffff;
+  color: #141210;
+  font-family: "Poppins", sans-serif;
+  font-size: 13px;
+  outline: none;
+}
+
+.psr-field-textarea .effect-21.psr-textarea-21 {
+  height: auto;
+  min-height: 112px;
+  padding: 13px 14px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.psr-field-21 .effect-21 ~ label {
+  position: absolute;
+  left: 38px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #5c4a38 !important;
+  font-size: 12.5px;
+  font-weight: 500;
+  pointer-events: none;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.psr-field-textarea .effect-21.psr-textarea-21 ~ label {
+  left: 14px;
+  top: 15px;
+  transform: none;
+}
+
+.psr-field-21 .effect-21:focus ~ label,
+.psr-field-21 .has-content.effect-21 ~ label {
+  top: -18px !important;
+  left: 0 !important;
+  transform: translateY(0) !important;
+  font-size: 10.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #8e4226 !important;
+}
+
+.psr-field-21 .effect-21 ~ .focus-border:before,
+.psr-field-21 .effect-21 ~ .focus-border:after,
+.psr-field-21 .effect-21 ~ .focus-border i:before,
+.psr-field-21 .effect-21 ~ .focus-border i:after {
+  background-color: #8e4226;
+}
+
+.psr-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 6px;
+}
+
+.psr-btn-cancel {
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(116, 99, 79, 0.3);
+  background: transparent;
+  color: #4a3b2c;
+  font-family: "Poppins", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.psr-btn-cancel:hover {
+  background: #f5f0e8;
+  border-color: #74634f;
+}
+
+.psr-btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: none;
+  background: #141311;
+  color: #faf8f4;
+  font-family: "Poppins", sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.psr-btn-submit:hover:not(:disabled) {
+  background: #8e4226;
+  transform: translateY(-1px);
+}
+
+.psr-btn-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
