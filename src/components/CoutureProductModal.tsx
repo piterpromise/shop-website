@@ -91,12 +91,23 @@ export default function CoutureProductModal({
     width: 60,
   })
 
-  // Synchronisation au changement de produit
+  // Synchronisation au changement de produit + verrouillage strict du scroll arrière-plan
   useEffect(() => {
     if (!product) return
     setSelectedColorIndex(0)
     setSelectedSize(product.sizes[0] || "Sur-Mesure")
     isClosingRef.current = false
+
+    const html = document.documentElement
+    const prevHtmlOverflow = html.style.overflow
+    const prevBodyOverflow = document.body.style.overflow
+    html.style.overflow = "hidden"
+    document.body.style.overflow = "hidden"
+
+    return () => {
+      html.style.overflow = prevHtmlOverflow
+      document.body.style.overflow = prevBodyOverflow
+    }
   }, [product])
 
   // Glider taille
@@ -422,6 +433,7 @@ export default function CoutureProductModal({
     <div
       ref={backdropRef}
       className="product-modal-backdrop product-modal-backdrop-ext"
+      data-lenis-prevent
       onClick={handleClose}
       role="dialog"
       aria-modal="true"
@@ -473,6 +485,7 @@ export default function CoutureProductModal({
           <div
             ref={detailsColRef}
             className="product-modal-details-col product-modal-details-col-ext"
+            data-lenis-prevent
           >
             <div className="product-modal-header product-modal-stagger-item">
               <span className="product-modal-category">{product.category}</span>

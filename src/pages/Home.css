@@ -11713,14 +11713,35 @@
 
 /* Product Modal Dark Theme — Minimalist Haute Couture Editorial */
 .product-modal-badge {
-  border-radius: 2px !important;
-  box-shadow: none !important;
+  border-radius: 999px !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.25) !important;
+}
+
+.product-modal-backdrop,
+.product-modal-card,
+.product-modal-body,
+.product-modal-details-col,
+.product-modal-details-col-ext {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.product-modal-backdrop::-webkit-scrollbar,
+.product-modal-card::-webkit-scrollbar,
+.product-modal-body::-webkit-scrollbar,
+.product-modal-details-col::-webkit-scrollbar,
+.product-modal-details-col-ext::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .product-modal-details-col,
 .product-modal-details-col-ext {
   background-color: #141311;
   color: #f4ece1;
+  overscroll-behavior: contain;
 }
 
 .product-modal-category {

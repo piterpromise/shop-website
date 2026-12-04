@@ -7730,6 +7730,7 @@ export default function Home() {
           <div
             ref={productModalBackdropRef}
             className="product-modal-backdrop product-modal-backdrop-ext"
+            data-lenis-prevent
             onClick={closeProductModal}
           >
             <div
@@ -7778,6 +7779,7 @@ export default function Home() {
                 <div
                   ref={productModalDetailsColRef}
                   className="product-modal-details-col product-modal-details-col-ext"
+                  data-lenis-prevent
                 >
                   <div className="product-modal-header product-modal-stagger-item">
                     <span className="product-modal-category">{selectedProduct.category}</span>
