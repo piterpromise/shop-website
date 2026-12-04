@@ -14,19 +14,6 @@ interface ProductStarRatingProps {
   onSubmitted?: (rating: number) => void
 }
 
-const RATING_LABELS: Record<number, string> = {
-  0.5: "À revoir",
-  1: "Décevant",
-  1.5: "Passable",
-  2: "Moyen",
-  2.5: "Correct",
-  3: "Bien",
-  3.5: "Très bien",
-  4: "Excellent",
-  4.5: "Remarquable",
-  5: "Sublime",
-}
-
 function formatHalf(v: number): string {
   return Number.isInteger(v) ? `${v}` : v.toFixed(1).replace(".", ",")
 }
@@ -168,14 +155,13 @@ export default function ProductStarRating({
     <div className="psr-widget">
       <div className="psr-widget-head">
         <span className="product-modal-option-label psr-label">
-          Votre avis :{" "}
-          <strong>
-            {displayRating > 0
-              ? `${formatHalf(displayRating)} / 5 · ${RATING_LABELS[displayRating] ?? ""}`
-              : justSent
-              ? `Merci (${formatHalf(justSent)}/5)`
-              : "Noter cette pièce"}
-          </strong>
+          {justSent ? (
+            <>
+              Votre avis : <strong>Merci</strong>
+            </>
+          ) : (
+            "Votre avis"
+          )}
         </span>
       </div>
 
@@ -232,7 +218,6 @@ export default function ProductStarRating({
                 )}
                 <div className="psr-modal-rating-caption">
                   <strong>{formatHalf(modalActiveVal)} / 5</strong>
-                  <span>{RATING_LABELS[modalActiveVal] ?? "Note"}</span>
                 </div>
               </div>
 
