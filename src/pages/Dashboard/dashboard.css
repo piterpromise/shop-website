@@ -3187,49 +3187,94 @@
   color: #fff;
 }
 
-/* Courbe Bézier interactive Ligne Mariée */
-.cd-stock-head-left {
-  display: inline-flex;
+/* =====================================================================
+   CARTE MULTI-GRAPHIQUES INTERACTIVE (4 VUES + TOGGLE GLISSANT GSAP)
+   ===================================================================== */
+.cd-stock-topbar {
   align-items: center;
   gap: 10px;
+  flex-wrap: wrap;
 }
 
-.cd-stock-point-pill {
+.cd-stock-toggle {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
+  padding: 3px;
   border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--cd-accent) 24%, var(--cd-line));
-  background: color-mix(in srgb, var(--cd-accent) 9%, var(--cd-sub));
+  border: 1px solid var(--cd-line);
+  background: var(--cd-sub);
+  isolation: isolate;
+}
+
+.cd-stock-toggle-ind {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--cd-accent) 18%, var(--cd-card)) 0%,
+    color-mix(in srgb, var(--cd-accent) 10%, var(--cd-card)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--cd-accent) 32%, transparent);
+  box-shadow: 0 4px 12px -4px color-mix(in srgb, var(--cd-accent) 30%, transparent);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  will-change: transform, width;
+}
+
+.cd-stock-toggle-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  padding: 5px 10px;
+  border-radius: 999px;
   font-size: 11px;
+  font-weight: 500;
   color: var(--cd-muted);
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transition: color 0.22s ease;
 }
 
-.cd-stock-point-pill i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cd-accent);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--cd-accent) 55%, transparent);
-}
-
-.cd-stock-point-pill strong {
+.cd-stock-toggle-btn:hover {
   color: var(--cd-ink);
+}
+
+.cd-stock-toggle-btn.is-active {
+  color: var(--cd-label-active);
   font-weight: 600;
 }
 
+.cd-stock-unit {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--cd-muted);
+  margin-left: 4px;
+}
+
+/* Graphique 1 : Courbe Bézier + Points 1:1 parfaitement ronds */
 .cd-spline-wrap {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin: 2px 0;
+  gap: 5px;
+  margin: 4px 0 2px;
+}
+
+.cd-spline-canvas {
+  position: relative;
+  width: 100%;
+  height: 86px;
 }
 
 .cd-spline {
   width: 100%;
-  height: 82px;
+  height: 100%;
+  display: block;
   overflow: visible;
 }
 
@@ -3242,41 +3287,223 @@
 .cd-spline-line {
   fill: none;
   stroke: var(--cd-accent);
-  stroke-width: 2.35;
+  stroke-width: 2.3;
   stroke-linecap: round;
   stroke-linejoin: round;
   filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--cd-accent) 28%, transparent));
 }
 
-.cd-spline-guide {
-  stroke: color-mix(in srgb, var(--cd-accent) 42%, transparent);
-  stroke-width: 1;
-  stroke-dasharray: 2.5 3;
+.cd-spline-vguide {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  border-left: 1px dashed color-mix(in srgb, var(--cd-accent) 44%, transparent);
+  pointer-events: none;
+  transform: translateX(-0.5px);
 }
 
-.cd-spline-node {
+.cd-spline-pin {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.2px solid var(--cd-accent);
+  background: var(--cd-card);
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, box-shadow 0.22s ease;
+}
+
+.cd-spline-pin:hover,
+.cd-spline-pin.is-lit {
+  background: var(--cd-accent);
+  border-color: var(--cd-card);
+  transform: translate(-50%, -50%) scale(1.22);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--cd-accent) 24%, transparent);
+}
+
+/* Graphique 2 : Histogramme Capsulaire Commandes */
+.cd-stock-vbars {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  height: 108px;
+  align-items: end;
+  padding: 4px 2px 0;
+}
+
+.cd-stock-vbar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
   cursor: pointer;
 }
 
-.cd-spline-hit {
-  fill: transparent;
+.cd-stock-vbar-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
 }
 
-.cd-spline-halo {
-  fill: color-mix(in srgb, var(--cd-accent) 22%, transparent);
+.cd-stock-vbar-track {
+  flex: 1;
+  width: 100%;
+  max-width: 26px;
+  border-radius: 999px;
+  background: var(--cd-sub);
+  border: 1px solid var(--cd-line);
+  display: flex;
+  align-items: flex-end;
+  padding: 3px;
+  overflow: hidden;
 }
 
-.cd-spline-dot {
-  fill: var(--cd-card);
-  stroke: var(--cd-accent);
-  stroke-width: 2;
-  transition: r 0.2s ease, fill 0.2s ease;
+.cd-stock-vbar-fill {
+  width: 100%;
+  border-radius: 999px;
+  background: var(--cd-line-strong);
+  transition: height 0.35s ease, background 0.22s ease, box-shadow 0.22s ease;
 }
 
-.cd-spline-node.is-lit .cd-spline-dot {
-  fill: var(--cd-accent);
-  stroke: var(--cd-card);
-  stroke-width: 2;
+.cd-stock-vbar-fill.has-val {
+  background: linear-gradient(180deg, var(--cd-accent) 0%, color-mix(in srgb, var(--cd-accent) 62%, transparent) 100%);
+}
+
+.cd-stock-vbar-col:hover .cd-stock-vbar-fill,
+.cd-stock-vbar-col.is-lit .cd-stock-vbar-fill {
+  background: var(--cd-accent);
+  box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--cd-accent) 48%, transparent);
+}
+
+.cd-stock-vbar-lbl {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--cd-muted);
+}
+
+.cd-stock-vbar-col.is-lit .cd-stock-vbar-lbl {
+  color: var(--cd-label-active);
+}
+
+/* Graphique 3 : Barres Horizontales Essayages */
+.cd-stock-hbars {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 11px;
+  min-height: 108px;
+}
+
+.cd-stock-hbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  cursor: pointer;
+}
+
+.cd-stock-hbar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--cd-muted);
+}
+
+.cd-stock-hbar-meta strong {
+  color: var(--cd-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-stock-hbar-meta em {
+  font-style: normal;
+  color: var(--cd-muted);
+  font-weight: 500;
+}
+
+.cd-stock-hbar-track {
+  height: 7px;
+  border-radius: 999px;
+  background: var(--cd-sub);
+  border: 1px solid var(--cd-line);
+  overflow: hidden;
+}
+
+.cd-stock-hbar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.cd-stock-hbar-fill.is-ok { background: var(--cd-ok); }
+.cd-stock-hbar-fill.is-accent { background: var(--cd-accent); }
+.cd-stock-hbar-fill.is-muted { background: var(--cd-line-strong); }
+
+/* Graphique 4 : Colonnes Activité VIP & Avis */
+.cd-stock-vip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  height: 108px;
+  align-items: end;
+  padding-top: 4px;
+}
+
+.cd-stock-vip-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+
+.cd-stock-vip-col strong {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--cd-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-stock-vip-track {
+  flex: 1;
+  width: 100%;
+  max-width: 34px;
+  border-radius: 10px;
+  background: var(--cd-sub);
+  border: 1px solid var(--cd-line);
+  display: flex;
+  align-items: flex-end;
+  padding: 3px;
+}
+
+.cd-stock-vip-fill {
+  width: 100%;
+  border-radius: 7px;
+}
+
+.cd-stock-vip-fill.is-accent { background: var(--cd-accent); }
+.cd-stock-vip-fill.is-warn { background: var(--cd-warn); }
+.cd-stock-vip-fill.is-ok { background: var(--cd-ok); }
+
+.cd-stock-vip-col span {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--cd-muted);
+  white-space: nowrap;
 }
 
 .cd-spline-months {

@@ -220,7 +220,14 @@ export default function Overview() {
     FINITIONS: "FIN",
   };
 
-  /* ---------------- Statistiques Créations & Catalogue (Courbe Bézier interactive) ---------------- */
+  /* ---------------- Carte Multi-Graphiques (4 stats BD + Toggle animé GSAP) ---------------- */
+  type StockChartTab = "creations" | "orders" | "fittings" | "vip";
+  const [stockTab, setStockTab] = useState<StockChartTab>("creations");
+  const stockStageRef = useRef<HTMLDivElement>(null);
+  const stockToggleRef = useRef<HTMLDivElement>(null);
+  const stockToggleIndRef = useRef<HTMLSpanElement>(null);
+  const stockTabBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
   const availableCreations = data.creations.filter((c) => c.available).length;
   const featuredCreations = data.creations.filter((c) => c.featured).length;
   const catalogValue = data.creations.reduce((s, c) => s + (Number(c.price) || 0), 0);
@@ -228,25 +235,26 @@ export default function Overview() {
     ? Math.round(data.creations.reduce((s, c) => s + (Number(c.hours) || 0), 0) / data.creations.length)
     : 0;
   const [hoveredBridalIdx, setHoveredBridalIdx] = useState<number | null>(null);
+  const [hoveredOrderCol, setHoveredOrderCol] = useState<number | null>(null);
+
   const bridalChart = useMemo(() => {
-    const W = 360;
-    const H = 86;
-    const padX = 14;
-    const padTop = 14;
-    const padBot = 12;
+    const W = 520;
+    const H = 92;
+    const padX = 24;
+    const padTop = 16;
+    const padBot = 14;
 
     const rawSeries =
       data.creations.length > 0
         ? data.creations.slice(0, 6).reverse().map((c, idx) => ({
-            label: c.title.split(" ")[0].slice(0, 7) || `#${idx + 1}`,
+            label: c.title.split(" ")[0].slice(0, 8) || `#${idx + 1}`,
             val: Number(c.price) || 0,
           }))
         : ["Oct", "Nov", "Déc", "Jan", "Fév", "Mar"].map((label) => ({ label, val: 0 }));
 
-    // Assurer au moins 2 points pour tracer une courbe Bézier valide
     const series =
       rawSeries.length === 1
-        ? [{ label: "Début", val: 0 }, rawSeries[0]]
+        ? [{ label: "Base", val: 0 }, rawSeries[0]]
         : rawSeries;
 
     const maxV = Math.max(...series.map((s) => s.val), 0);
@@ -255,7 +263,14 @@ export default function Overview() {
       const x = padX + (i / Math.max(1, series.length - 1)) * (W - padX * 2);
       const ratio = maxV > 0 ? (item.val - minV * 0.7) / Math.max(1, maxV - minV * 0.7) : 0;
       const y = maxV > 0 ? H - padBot - ratio * (H - padTop - padBot) : H - padBot;
-      return { x, y, val: item.val, label: item.label };
+      return {
+        x,
+        y,
+        xPct: (x / W) * 100,
+        yPct: (y / H) * 100,
+        val: item.val,
+        label: item.label,
+      };
     });
 
     let lineD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
@@ -275,6 +290,157 @@ export default function Overview() {
     return { pts, lineD, areaD, W, H };
   }, [data.creations]);
   const activeBridalPt = bridalChart.pts[Math.min(hoveredBridalIdx ?? bridalChart.pts.length - 1, bridalChart.pts.length - 1)];
+
+  // Données Graphique 2 : Commandes par étape d'atelier
+  const ordersByStep = useMemo(() => {
+    const rows = STEPS.map((st) => {
+      const items = data.orders.filter((o) => o.step === st);
+      return {
+        step: st,
+        short: STEP_SHORT[st],
+        label: STEP_LABEL[st],
+        count: items.length,
+        total: items.reduce((s, o) => s + (Number(o.total) || 0), 0),
+      };
+    });
+    const maxCount = Math.max(1, ...rows.map((r) => r.count));
+    return { rows, maxCount };
+  }, [data.orders]);
+
+  // Données Graphique 3 : Répartition des Essayages par statut
+  const fittingsStats = useMemo(() => {
+    const confirmed = data.fittings.filter((f) => f.status === "CONFIRME").length;
+    const pending = data.fittings.filter((f) => f.status === "EN_ATTENTE").length;
+    const cancelled = data.fittings.filter((f) => f.status === "ANNULE").length;
+    const total = data.fittings.length;
+    return {
+      total,
+      rows: [
+        { key: "CONFIRME", label: "Confirmés", count: confirmed, pct: total ? Math.round((confirmed / total) * 100) : 0, tone: "ok" },
+        { key: "EN_ATTENTE", label: "En attente", count: pending, pct: total ? Math.round((pending / total) * 100) : 0, tone: "accent" },
+        { key: "ANNULE", label: "Annulés", count: cancelled, pct: total ? Math.round((cancelled / total) * 100) : 0, tone: "muted" },
+      ],
+    };
+  }, [data.fittings]);
+
+  // Données Graphique 4 : Conciergerie VIP & Avis clientes
+  const vipStats = useMemo(() => {
+    const totalMsg = data.messages.length;
+    const repliedMsg = data.messages.filter((m) => m.replied).length;
+    const readMsg = data.messages.filter((m) => m.read).length;
+    const publishedRev = data.reviews.filter((r) => r.published).length;
+    const avgRate = data.reviews.length
+      ? Number((data.reviews.reduce((s, r) => s + r.rating, 0) / data.reviews.length).toFixed(1))
+      : 0;
+    const replyRate = totalMsg > 0 ? Math.round((repliedMsg / totalMsg) * 100) : 0;
+    const cols = [
+      { label: "VIP Reçus", val: totalMsg, tone: "accent" },
+      { label: "Non lus", val: unreadMessages, tone: "warn" },
+      { label: "Répondus", val: repliedMsg, tone: "ok" },
+      { label: "Avis pub.", val: publishedRev, tone: "accent" },
+    ];
+    const maxVal = Math.max(1, ...cols.map((c) => c.val));
+    return { totalMsg, repliedMsg, readMsg, publishedRev, avgRate, replyRate, cols, maxVal };
+  }, [data.messages, data.reviews, unreadMessages]);
+
+  // Animation GSAP du toggle glissant & de la transition entre les 4 graphiques
+  useLayoutEffect(() => {
+    const ind = stockToggleIndRef.current;
+    const btn = stockTabBtnRefs.current[stockTab];
+    if (ind && btn) {
+      gsap.to(ind, {
+        x: btn.offsetLeft,
+        width: btn.offsetWidth,
+        opacity: 1,
+        duration: 0.34,
+        ease: "power3.out",
+        overwrite: "auto",
+      });
+    }
+
+    const stage = stockStageRef.current;
+    if (!stage) return;
+
+    const tl = gsap.timeline();
+    const fadeTargets = stage.querySelectorAll<HTMLElement>("[data-stock-anim]");
+    if (fadeTargets.length > 0) {
+      gsap.killTweensOf(fadeTargets);
+      tl.fromTo(
+        fadeTargets,
+        { opacity: 0, y: 10, filter: "blur(4px)" },
+        {
+          opacity: 1,
+          y: 0,
+          filter: "blur(0px)",
+          duration: 0.38,
+          stagger: 0.04,
+          ease: "power3.out",
+          clearProps: "transform,opacity,filter",
+        },
+        0
+      );
+    }
+
+    if (stockTab === "creations") {
+      const line = stage.querySelector<SVGPathElement>(".cd-spline-line");
+      if (line) {
+        try {
+          const len = line.getTotalLength();
+          tl.fromTo(
+            line,
+            { strokeDasharray: len, strokeDashoffset: len },
+            { strokeDashoffset: 0, duration: 0.62, ease: "power3.out", clearProps: "strokeDasharray,strokeDashoffset" },
+            0.04
+          );
+        } catch {
+          /* ignore */
+        }
+      }
+      const pins = stage.querySelectorAll<HTMLElement>(".cd-spline-pin");
+      if (pins.length > 0) {
+        tl.fromTo(
+          pins,
+          { scale: 0, opacity: 0 },
+          { scale: 1, opacity: 1, duration: 0.34, stagger: 0.045, ease: "back.out(1.7)", clearProps: "transform,opacity" },
+          0.16
+        );
+      }
+    } else if (stockTab === "orders") {
+      const bars = stage.querySelectorAll<HTMLElement>(".cd-stock-vbar-fill");
+      if (bars.length > 0) {
+        tl.fromTo(
+          bars,
+          { scaleY: 0, transformOrigin: "bottom center" },
+          { scaleY: 1, duration: 0.5, stagger: 0.055, ease: "expo.out", clearProps: "transform" },
+          0.08
+        );
+      }
+    } else if (stockTab === "fittings") {
+      const hbars = stage.querySelectorAll<HTMLElement>(".cd-stock-hbar-fill");
+      if (hbars.length > 0) {
+        tl.fromTo(
+          hbars,
+          { scaleX: 0, transformOrigin: "left center" },
+          { scaleX: 1, duration: 0.52, stagger: 0.065, ease: "expo.out", clearProps: "transform" },
+          0.08
+        );
+      }
+    } else if (stockTab === "vip") {
+      const cols = stage.querySelectorAll<HTMLElement>(".cd-stock-vip-fill");
+      if (cols.length > 0) {
+        tl.fromTo(
+          cols,
+          { scaleY: 0, transformOrigin: "bottom center" },
+          { scaleY: 1, duration: 0.48, stagger: 0.055, ease: "expo.out", clearProps: "transform" },
+          0.08
+        );
+      }
+    }
+
+    return () => {
+      tl.kill();
+    };
+  }, [stockTab, data.creations.length, data.orders.length, data.fittings.length, data.messages.length]);
 
   /* ---------------- Revenus & Valeur par ligne (Donut segmenté interactif + Barres BD) ---------------- */
   const [year, setYear] = useState<"2026" | "2025">("2026");
@@ -951,102 +1117,245 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Statistiques Créations & Catalogue (Étendue + Courbe Bézier interactive) */}
-        <article className="cd-card cd-a-stock" data-anim>
-          <div className="cd-row-between">
-            <div className="cd-stock-head-left">
-              <button
-                type="button"
-                className="cd-round-ico"
-                onClick={() => goTo("creations")}
-                aria-label="Ouvrir le catalogue créations"
-                title="Voir les créations"
-              >
-                <Gem size={15} />
-              </button>
-              {activeBridalPt && (
-                <span className="cd-stock-point-pill">
-                  <i aria-hidden="true" />
-                  <span>{activeBridalPt.label}</span>
-                  <strong>€ {money(activeBridalPt.val)}</strong>
-                </span>
-              )}
-            </div>
-            <div className="cd-money cd-money-lg">
-              <em>€</em>{" "}
-              <span className="cd-money-val" data-money>
-                {money(catalogValue)}
-              </span>
-            </div>
-          </div>
-
-          <div className="cd-spline-wrap" onMouseLeave={() => setHoveredBridalIdx(null)}>
-            <svg
-              className="cd-spline"
-              viewBox={`0 0 ${bridalChart.W} ${bridalChart.H}`}
-              preserveAspectRatio="none"
-              role="img"
-              aria-label="Valeur des créations en catalogue"
-            >
-              <defs>
-                <linearGradient id="cdBridalAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--cd-accent)" stopOpacity="0.28" />
-                  <stop offset="100%" stopColor="var(--cd-accent)" stopOpacity="0.01" />
-                </linearGradient>
-              </defs>
-              <line x1="0" y1="22" x2={bridalChart.W} y2="22" className="cd-spline-grid" />
-              <line x1="0" y1="54" x2={bridalChart.W} y2="54" className="cd-spline-grid" />
-              <path d={bridalChart.areaD} className="cd-spline-area" fill="url(#cdBridalAreaGrad)" />
-              <path d={bridalChart.lineD} className="cd-spline-line" />
-              {activeBridalPt && (
-                <line
-                  x1={activeBridalPt.x}
-                  y1={activeBridalPt.y}
-                  x2={activeBridalPt.x}
-                  y2={bridalChart.H}
-                  className="cd-spline-guide"
-                />
-              )}
-              {bridalChart.pts.map((pt, i) => {
-                const isLit = (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i;
-                return (
-                  <g
-                    key={`${pt.label}-${i}`}
-                    className={cx("cd-spline-node", isLit && "is-lit")}
-                    onMouseEnter={() => setHoveredBridalIdx(i)}
-                  >
-                    <circle cx={pt.x} cy={pt.y} r="14" className="cd-spline-hit" />
-                    {isLit && <circle cx={pt.x} cy={pt.y} r="7" className="cd-spline-halo" />}
-                    <circle cx={pt.x} cy={pt.y} r={isLit ? 4 : 2.6} className="cd-spline-dot" />
-                  </g>
-                );
-              })}
-            </svg>
-            <div className="cd-spline-months">
-              {bridalChart.pts.map((pt, i) => (
+        {/* Carte Multi-Statistiques Interactive (4 graphiques commutables animés par GSAP) */}
+        <article ref={stockStageRef} className="cd-card cd-a-stock" data-anim>
+          <div className="cd-row-between cd-stock-topbar">
+            <div className="cd-stock-toggle" ref={stockToggleRef} role="tablist" aria-label="Changer de graphique statistique">
+              <span ref={stockToggleIndRef} className="cd-stock-toggle-ind" aria-hidden="true" />
+              {(
+                [
+                  ["creations", "Créations"],
+                  ["orders", "Commandes"],
+                  ["fittings", "Essayages"],
+                  ["vip", "VIP & Avis"],
+                ] as const
+              ).map(([key, label]) => (
                 <button
-                  key={`${pt.label}-${i}`}
+                  key={key}
+                  ref={(el) => { stockTabBtnRefs.current[key] = el; }}
                   type="button"
-                  className={cx("cd-spline-month", (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i && "is-lit")}
-                  onMouseEnter={() => setHoveredBridalIdx(i)}
-                  onFocus={() => setHoveredBridalIdx(i)}
+                  role="tab"
+                  aria-selected={stockTab === key}
+                  className={cx("cd-stock-toggle-btn", stockTab === key && "is-active")}
+                  onClick={() => setStockTab(key)}
                 >
-                  {pt.label}
+                  {label}
                 </button>
               ))}
             </div>
+
+            <div className="cd-money cd-money-lg" data-stock-anim>
+              {stockTab === "creations" && (
+                <>
+                  <em>€</em>{" "}
+                  <span className="cd-money-val" data-money>{money(catalogValue)}</span>
+                </>
+              )}
+              {stockTab === "orders" && (
+                <>
+                  <em>€</em>{" "}
+                  <span className="cd-money-val" data-money>{money(revenue)}</span>
+                </>
+              )}
+              {stockTab === "fittings" && (
+                <>
+                  <span>{fittingsStats.total}</span>
+                  <small className="cd-stock-unit">RDV</small>
+                </>
+              )}
+              {stockTab === "vip" && (
+                <>
+                  <span>{vipStats.avgRate > 0 ? `${vipStats.avgRate}/5` : `${vipStats.totalMsg}`}</span>
+                  <small className="cd-stock-unit">{vipStats.avgRate > 0 ? "NOTE" : "MSG"}</small>
+                </>
+              )}
+            </div>
           </div>
 
-          <div className="cd-row-between cd-align-end">
-            <div>
-              <h3 className="cd-h3">Catalogue Créations</h3>
-              <small className="cd-muted">
-                {data.creations.length} pièce{data.creations.length > 1 ? "s" : ""} · {availableCreations} en vitrine · {featuredCreations} coup{featuredCreations > 1 ? "s" : ""} de cœur
-              </small>
+          {/* GRAPHIQUE 1 : Courbe Bézier Créations (points parfaitement circulaires 1:1) */}
+          {stockTab === "creations" && (
+            <div className="cd-spline-wrap" onMouseLeave={() => setHoveredBridalIdx(null)} data-stock-anim>
+              <div className="cd-spline-canvas">
+                <svg
+                  className="cd-spline"
+                  viewBox={`0 0 ${bridalChart.W} ${bridalChart.H}`}
+                  preserveAspectRatio="none"
+                  role="img"
+                  aria-label="Valeur des créations en catalogue"
+                >
+                  <defs>
+                    <linearGradient id="cdBridalAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--cd-accent)" stopOpacity="0.28" />
+                      <stop offset="100%" stopColor="var(--cd-accent)" stopOpacity="0.01" />
+                    </linearGradient>
+                  </defs>
+                  <line x1="0" y1="24" x2={bridalChart.W} y2="24" className="cd-spline-grid" vectorEffect="non-scaling-stroke" />
+                  <line x1="0" y1="58" x2={bridalChart.W} y2="58" className="cd-spline-grid" vectorEffect="non-scaling-stroke" />
+                  <path d={bridalChart.areaD} className="cd-spline-area" fill="url(#cdBridalAreaGrad)" />
+                  <path d={bridalChart.lineD} className="cd-spline-line" vectorEffect="non-scaling-stroke" />
+                </svg>
+
+                {/* Repère vertical + points HTML parfaitement ronds (jamais étirés) */}
+                {activeBridalPt && (
+                  <span
+                    className="cd-spline-vguide"
+                    style={{ left: `${activeBridalPt.xPct}%`, top: `${activeBridalPt.yPct}%` }}
+                    aria-hidden="true"
+                  />
+                )}
+                {bridalChart.pts.map((pt, i) => {
+                  const isLit = (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i;
+                  return (
+                    <button
+                      key={`${pt.label}-${i}`}
+                      type="button"
+                      className={cx("cd-spline-pin", isLit && "is-lit")}
+                      style={{ left: `${pt.xPct}%`, top: `${pt.yPct}%` }}
+                      onMouseEnter={() => setHoveredBridalIdx(i)}
+                      onFocus={() => setHoveredBridalIdx(i)}
+                      aria-label={`${pt.label} — € ${money(pt.val)}`}
+                      title={`${pt.label} : € ${money(pt.val)}`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="cd-spline-months">
+                {bridalChart.pts.map((pt, i) => (
+                  <button
+                    key={`${pt.label}-${i}`}
+                    type="button"
+                    className={cx("cd-spline-month", (hoveredBridalIdx ?? bridalChart.pts.length - 1) === i && "is-lit")}
+                    onMouseEnter={() => setHoveredBridalIdx(i)}
+                    onFocus={() => setHoveredBridalIdx(i)}
+                  >
+                    {pt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-            <button type="button" className="cd-trend" onClick={() => goTo("creations")} style={{ border: "none", cursor: "pointer" }}>
-              {avgCreationHours > 0 ? `~${avgCreationHours}h / pièce` : "Ajouter +"}
-            </button>
+          )}
+
+          {/* GRAPHIQUE 2 : Histogramme Capsulaire Commandes par Étape */}
+          {stockTab === "orders" && (
+            <div className="cd-stock-vbars" onMouseLeave={() => setHoveredOrderCol(null)} data-stock-anim>
+              {ordersByStep.rows.map((row, idx) => {
+                const pct = row.count > 0 ? Math.max(22, Math.round((row.count / ordersByStep.maxCount) * 100)) : 8;
+                const isLit = hoveredOrderCol === idx;
+                return (
+                  <button
+                    key={row.step}
+                    type="button"
+                    className={cx("cd-stock-vbar-col", isLit && "is-lit")}
+                    onMouseEnter={() => setHoveredOrderCol(idx)}
+                    onFocus={() => setHoveredOrderCol(idx)}
+                    onClick={() => goTo("orders")}
+                    title={`${row.label} : ${row.count} dossier(s) · € ${money(row.total)}`}
+                  >
+                    <span className="cd-stock-vbar-num">{row.count}</span>
+                    <div className="cd-stock-vbar-track">
+                      <i className={cx("cd-stock-vbar-fill", row.count > 0 && "has-val")} style={{ height: `${pct}%` }} />
+                    </div>
+                    <em className="cd-stock-vbar-lbl">{row.short}</em>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* GRAPHIQUE 3 : Barres Horizontales Essayages par Statut */}
+          {stockTab === "fittings" && (
+            <div className="cd-stock-hbars" data-stock-anim>
+              {fittingsStats.rows.map((row) => (
+                <div key={row.key} className="cd-stock-hbar-row" onClick={() => goTo("fittings")}>
+                  <div className="cd-stock-hbar-meta">
+                    <span>{row.label}</span>
+                    <strong>{row.count} <em>({row.pct}%)</em></strong>
+                  </div>
+                  <div className="cd-stock-hbar-track">
+                    <i className={cx("cd-stock-hbar-fill", `is-${row.tone}`)} style={{ width: `${Math.max(row.count > 0 ? 10 : 0, row.pct)}%` }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* GRAPHIQUE 4 : Colonnes Activité VIP & Avis Clientes */}
+          {stockTab === "vip" && (
+            <div className="cd-stock-vip-grid" data-stock-anim>
+              {vipStats.cols.map((col) => {
+                const pct = col.val > 0 ? Math.max(22, Math.round((col.val / vipStats.maxVal) * 100)) : 10;
+                return (
+                  <button
+                    key={col.label}
+                    type="button"
+                    className="cd-stock-vip-col"
+                    onClick={() => goTo(col.label.includes("Avis") ? "reviews" : "concierge")}
+                  >
+                    <strong>{col.val}</strong>
+                    <div className="cd-stock-vip-track">
+                      <i className={cx("cd-stock-vip-fill", `is-${col.tone}`)} style={{ height: `${pct}%` }} />
+                    </div>
+                    <span>{col.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="cd-row-between cd-align-end" data-stock-anim>
+            {stockTab === "creations" && (
+              <>
+                <div>
+                  <h3 className="cd-h3">Catalogue Créations</h3>
+                  <small className="cd-muted">
+                    {data.creations.length} pièce{data.creations.length > 1 ? "s" : ""} · {availableCreations} en vitrine · {featuredCreations} coup{featuredCreations > 1 ? "s" : ""} de cœur
+                  </small>
+                </div>
+                <button type="button" className="cd-trend" onClick={() => goTo("creations")} style={{ border: "none", cursor: "pointer" }}>
+                  {activeBridalPt ? `${activeBridalPt.label} · € ${money(activeBridalPt.val)}` : avgCreationHours > 0 ? `~${avgCreationHours}h` : "Ajouter +"}
+                </button>
+              </>
+            )}
+            {stockTab === "orders" && (
+              <>
+                <div>
+                  <h3 className="cd-h3">Pipeline Commandes</h3>
+                  <small className="cd-muted">
+                    {activeOrders.length} en cours · {collectionRate}% encaissé
+                  </small>
+                </div>
+                <button type="button" className="cd-trend" onClick={() => goTo("orders")} style={{ border: "none", cursor: "pointer" }}>
+                  {hoveredOrderCol !== null ? `${ordersByStep.rows[hoveredOrderCol].label} · ${ordersByStep.rows[hoveredOrderCol].count}` : "Voir commandes"}
+                </button>
+              </>
+            )}
+            {stockTab === "fittings" && (
+              <>
+                <div>
+                  <h3 className="cd-h3">Agenda Essayages</h3>
+                  <small className="cd-muted">
+                    {todayFittings} aujourd&apos;hui · {fittingsStats.total} au total
+                  </small>
+                </div>
+                <button type="button" className="cd-trend" onClick={() => goTo("fittings")} style={{ border: "none", cursor: "pointer" }}>
+                  Ouvrir agenda
+                </button>
+              </>
+            )}
+            {stockTab === "vip" && (
+              <>
+                <div>
+                  <h3 className="cd-h3">Conciergerie &amp; Avis</h3>
+                  <small className="cd-muted">
+                    {vipStats.replyRate}% répondus · {vipStats.publishedRev} avis publiés
+                  </small>
+                </div>
+                <button type="button" className="cd-trend" onClick={() => goTo("concierge")} style={{ border: "none", cursor: "pointer" }}>
+                  {unreadMessages > 0 ? `${unreadMessages} non lu${unreadMessages > 1 ? "s" : ""}` : "Tout lu"}
+                </button>
+              </>
+            )}
           </div>
         </article>
 
