@@ -134,6 +134,7 @@ export type DashData = {
   profile: Profile;
   satisfaction: number[]; // votes 0..4
   showEventsSection: boolean;
+  showSilhouetteSection: boolean;
 };
 
 /* ------------------------------------------------------------------ */
@@ -219,6 +220,7 @@ export const EMPTY_DATA: DashData = {
   },
   satisfaction: [0, 0, 0, 0, 0],
   showEventsSection: false,
+  showSilhouetteSection: false,
 };
 
 /** Alias conservé pour compatibilité des imports — strictement vierge */
@@ -227,9 +229,14 @@ export const SEED: DashData = EMPTY_DATA;
 const LEGACY_MOCK_KEY = "soie-couture-dashboard-v2";
 const STORAGE_KEY = "site-dashboard-live-v3";
 export const EVENTS_VISIBILITY_EVENT = "soie-couture-events-visibility-updated";
+export const SILHOUETTE_VISIBILITY_EVENT = "soie-couture-silhouette-visibility-updated";
 
 export function getEventsSectionVisible(): boolean {
   return Boolean(loadData().showEventsSection);
+}
+
+export function getSilhouetteSectionVisible(): boolean {
+  return Boolean(loadData().showSilhouetteSection);
 }
 
 export function loadData(): DashData {
@@ -246,6 +253,7 @@ export function loadData(): DashData {
         ...parsed,
         profile: { ...EMPTY_DATA.profile, ...(parsed.profile ?? {}) },
         showEventsSection: Boolean(parsed.showEventsSection),
+        showSilhouetteSection: Boolean(parsed.showSilhouetteSection),
       };
     }
   } catch {
@@ -259,6 +267,7 @@ export function saveData(d: DashData) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(d));
     if (typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent(EVENTS_VISIBILITY_EVENT, { detail: Boolean(d.showEventsSection) }));
+      window.dispatchEvent(new CustomEvent(SILHOUETTE_VISIBILITY_EVENT, { detail: Boolean(d.showSilhouetteSection) }));
     }
   } catch {
     /* ignore */

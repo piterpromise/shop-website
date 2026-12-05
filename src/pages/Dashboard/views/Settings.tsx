@@ -41,8 +41,19 @@ export default function Settings() {
     update("showEventsSection", () => next);
     notify(
       next
-        ? "Section « Salons privés & défilés » désormais visible sur le site"
-        : "Section « Salons privés & défilés » masquée aux visiteurs"
+        ? "Section « Essayages & défilés » désormais visible sur le site"
+        : "Section « Essayages & défilés » masquée aux visiteurs"
+    );
+  };
+
+  const showSilhouetteSection = Boolean(data.showSilhouetteSection);
+  const toggleSilhouetteSection = (nextValue?: boolean) => {
+    const next = typeof nextValue === "boolean" ? nextValue : !showSilhouetteSection;
+    update("showSilhouetteSection", () => next);
+    notify(
+      next
+        ? "Section « Façonné pour votre Silhouette » désormais visible sur le site"
+        : "Section « Façonné pour votre Silhouette » masquée aux visiteurs"
     );
   };
 
@@ -104,18 +115,23 @@ export default function Settings() {
           <article className="cd-card cd-settings-card" data-anim>
             <div className="cd-row-between">
               <h2 className="cd-h3">Visibilité des sections de la vitrine</h2>
-              <span className={cx("cd-badge", showEventsSection ? "is-ok" : "is-warn")}>
-                {showEventsSection ? "Visible" : "Masquée"}
+              <span className={cx("cd-badge", showEventsSection || showSilhouetteSection ? "is-ok" : "is-warn")}>
+                {(showEventsSection ? 1 : 0) + (showSilhouetteSection ? 1 : 0)} / 2 actives
               </span>
             </div>
             <div className="cd-visibility-box">
               <div className="cd-visibility-info">
-                <div className="cd-inline">
-                  <Sparkles size={15} />
-                  <strong>Section « Salons privés &amp; défilés »</strong>
+                <div className="cd-row-between">
+                  <div className="cd-inline">
+                    <Sparkles size={15} />
+                    <strong>Section « Essayages &amp; défilés »</strong>
+                  </div>
+                  <span className={cx("cd-badge", showEventsSection ? "is-ok" : "is-warn")}>
+                    {showEventsSection ? "Visible" : "Masquée"}
+                  </span>
                 </div>
                 <p className="cd-muted">
-                  Présente les salons privés, défilés et inscriptions aux événements de la Maison. Actuellement masquée tant qu&apos;aucun défilé n&apos;est prévu ; pensez à mettre à jour les textes et les dates lors de son activation.
+                  Présente les essayages, défilés et inscriptions aux événements de la Maison. Actuellement masquée tant qu&apos;aucun défilé n&apos;est prévu ; pensez à mettre à jour les textes et les dates lors de son activation.
                 </p>
               </div>
               <div className="cd-row-between" style={{ marginTop: 6 }}>
@@ -123,7 +139,7 @@ export default function Settings() {
                   <Switch
                     checked={showEventsSection}
                     onChange={(v) => toggleEventsSection(v)}
-                    label="Afficher ou masquer la section Salons privés & défilés"
+                    label="Afficher ou masquer la section Essayages & défilés"
                   />
                   <span>{showEventsSection ? "Affichée aux visiteurs" : "Masquée sur la vitrine"}</span>
                 </label>
@@ -133,6 +149,48 @@ export default function Settings() {
                   onClick={() => toggleEventsSection()}
                 >
                   {showEventsSection ? (
+                    <>
+                      <EyeOff size={14} /> Masquer cette section
+                    </>
+                  ) : (
+                    <>
+                      <Eye size={14} /> Afficher cette section
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+
+            <div className="cd-visibility-box" style={{ marginTop: 12 }}>
+              <div className="cd-visibility-info">
+                <div className="cd-row-between">
+                  <div className="cd-inline">
+                    <Sparkles size={15} />
+                    <strong>Section « Façonné pour votre Silhouette »</strong>
+                  </div>
+                  <span className={cx("cd-badge", showSilhouetteSection ? "is-ok" : "is-warn")}>
+                    {showSilhouetteSection ? "Visible" : "Masquée"}
+                  </span>
+                </div>
+                <p className="cd-muted">
+                  Galerie horizontale dédiée au patronage individuel et au sur-mesure atelier. Masquée par défaut pour alléger le défilement de la page d&apos;accueil.
+                </p>
+              </div>
+              <div className="cd-row-between" style={{ marginTop: 6 }}>
+                <label className="cd-switch-label">
+                  <Switch
+                    checked={showSilhouetteSection}
+                    onChange={(v) => toggleSilhouetteSection(v)}
+                    label="Afficher ou masquer la section Façonné pour votre Silhouette"
+                  />
+                  <span>{showSilhouetteSection ? "Affichée aux visiteurs" : "Masquée sur la vitrine"}</span>
+                </label>
+                <button
+                  type="button"
+                  className={cx("cd-btn cd-btn-sm", showSilhouetteSection ? "cd-btn-ghost" : "cd-btn-dark")}
+                  onClick={() => toggleSilhouetteSection()}
+                >
+                  {showSilhouetteSection ? (
                     <>
                       <EyeOff size={14} /> Masquer cette section
                     </>

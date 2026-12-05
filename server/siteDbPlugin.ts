@@ -92,7 +92,7 @@ async function fetchFullDashboard(pool: Pool) {
       ),
       pool.query(
         `SELECT profile_name, profile_role, profile_email, profile_phone, profile_avatar,
-                atelier_name, show_events_section, satisfaction
+                atelier_name, show_events_section, show_silhouette_section, satisfaction
          FROM atelier_settings WHERE id = 'default' LIMIT 1`
       ),
     ]);
@@ -115,6 +115,7 @@ async function fetchFullDashboard(pool: Pool) {
     },
     satisfaction: Array.isArray(s?.satisfaction) ? s.satisfaction : [0, 0, 0, 0, 0],
     showEventsSection: Boolean(s?.show_events_section),
+    showSilhouetteSection: Boolean(s?.show_silhouette_section),
   };
 }
 
@@ -265,6 +266,13 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
         `INSERT INTO atelier_settings (id, show_events_section, updated_at)
          VALUES ('default', $1, NOW())
          ON CONFLICT (id) DO UPDATE SET show_events_section = EXCLUDED.show_events_section, updated_at = NOW()`,
+        [Boolean(value)]
+      );
+    } else if (key === "showSilhouetteSection") {
+      await client.query(
+        `INSERT INTO atelier_settings (id, show_silhouette_section, updated_at)
+         VALUES ('default', $1, NOW())
+         ON CONFLICT (id) DO UPDATE SET show_silhouette_section = EXCLUDED.show_silhouette_section, updated_at = NOW()`,
         [Boolean(value)]
       );
     } else if (key === "satisfaction" && Array.isArray(value)) {

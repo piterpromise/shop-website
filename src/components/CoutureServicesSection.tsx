@@ -64,7 +64,7 @@ const SERVICES_LIST: ServiceItem[] = [
     num: "04",
     title: "Location Nuptiale",
     description:
-      "Silhouettes de créateur préparées et ajustées à vos mesures en salon privé.",
+      "Silhouettes de créateur préparées et ajustées à vos mesures en essayage.",
     code: "LOC",
     metric: "Salon",
     metaLabel: "LOCATION",

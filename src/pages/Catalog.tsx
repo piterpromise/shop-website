@@ -32,6 +32,7 @@ import GsapCoutureCard from "@/components/GsapCoutureCard"
 import CoutureProductModal, { type ModalOrigin } from "@/components/CoutureProductModal"
 import CoutureCartOrderModal from "@/components/CoutureCartOrderModal"
 import CoutureTransitionVeil from "@/components/CoutureTransitionVeil"
+import FittingMorphButton from "@/components/FittingMorphButton"
 import { Input } from "@/components/Input"
 import { CoutureToast } from "@/components/CoutureToast"
 import "./Home.css"
@@ -638,7 +639,7 @@ export default function Catalog() {
       <CoutureTransitionVeil
         id="couture-curtain-transition"
         initiallyVisible={hasVeilHandoff}
-        statusText="Ouverture du Salon Privé..."
+        statusText="Ouverture de l'Essayage..."
         counterValue={32}
         totalCount={32}
       />
@@ -921,22 +922,11 @@ export default function Catalog() {
               <span className="calligraphy-title-accent">Totalement Unique</span> ?
             </h2>
             <p className="catalog-bespoke-desc">
-              Nos maîtres modélistes et couturiers vous accueillent au sein de nos salons
-              privés pour concevoir votre silhouette rêvée, de la première esquisse sur
-              papier jusqu'au dernier point de broderie fait main.
+              Nos maîtres modélistes et couturiers vous accueillent pour vos séances
+              d&apos;essayage afin de concevoir votre silhouette rêvée, de la première esquisse sur
+              papier jusqu&apos;au dernier point de broderie fait main.
             </p>
-            <button
-              type="button"
-              className="catalog-bespoke-btn"
-              onClick={() => {
-                if (allCatalogProducts[0]) {
-                  openProductModal(allCatalogProducts[0])
-                }
-              }}
-            >
-              <CalendarHeart size={18} />
-              <span>Prendre Rendez-vous en Salon Privé</span>
-            </button>
+            <FittingMorphButton buttonLabel="Prendre Rendez-vous d'Essayage" />
           </div>
         </section>
       </div>

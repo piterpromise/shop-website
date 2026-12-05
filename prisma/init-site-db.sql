@@ -151,9 +151,10 @@ CREATE TABLE IF NOT EXISTS atelier_settings (
   profile_email       TEXT NOT NULL DEFAULT '',
   profile_phone       TEXT NOT NULL DEFAULT '',
   profile_avatar      TEXT NOT NULL DEFAULT '',
-  atelier_name        TEXT NOT NULL DEFAULT 'Maison Incandescence',
-  show_events_section BOOLEAN NOT NULL DEFAULT FALSE,
-  satisfaction        JSONB NOT NULL DEFAULT '[0,0,0,0,0]'::jsonb,
+  atelier_name            TEXT NOT NULL DEFAULT 'Maison Incandescence',
+  show_events_section     BOOLEAN NOT NULL DEFAULT FALSE,
+  show_silhouette_section BOOLEAN NOT NULL DEFAULT FALSE,
+  satisfaction            JSONB NOT NULL DEFAULT '[0,0,0,0,0]'::jsonb,
   updated_at          TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

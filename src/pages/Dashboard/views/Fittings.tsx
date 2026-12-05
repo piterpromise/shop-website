@@ -196,7 +196,7 @@ export default function Fittings() {
 
   return (
     <>
-      <PageHead kicker="Salons privés" title="Séances d'essayage" sub="Planning des boudoirs, des modélistes et des rendez-vous de nos clientes.">
+      <PageHead kicker="Essayage" title="Séances d'essayage" sub="Planning des cabines, des modélistes et des rendez-vous de nos clientes.">
         <button type="button" className="cd-btn cd-btn-dark" onClick={openCreate}>
           <Plus size={16} /> Réserver un créneau
         </button>

@@ -25,7 +25,9 @@ import {
 } from "@/data/catalog"
 import {
   EVENTS_VISIBILITY_EVENT,
+  SILHOUETTE_VISIBILITY_EVENT,
   getEventsSectionVisible,
+  getSilhouetteSectionVisible,
 } from "@/pages/Dashboard/store"
 import {
   Search,
@@ -1361,7 +1363,7 @@ const HEADER_NAV_SECTIONS = [
   { id: "hero-accueil", label: "Accueil", num: "01", icon: Sparkles },
   { id: "services-maison", label: "Services", num: "02", icon: Scissors },
   { id: "parcours-atelier", label: "Parcours", num: "03", icon: Compass },
-  { id: "catalogue-creations", label: "Créations", num: "04", icon: Gem },
+  { id: "catalogue-creations", label: "Catalogue", num: "04", icon: Gem },
   { id: "temoignages-clientes", label: "Avis", num: "05", icon: Star },
   { id: "contact-atelier", label: "Contact", num: "06", icon: Mail },
 ] as const
@@ -1474,7 +1476,7 @@ interface EventItem {
 const eventsData: EventItem[] = [
   {
     id: 1,
-    title: "Salon Privé des futures Mariées",
+    title: "Essayage des futures Mariées",
     subtitle: "Essayage privilégié de la nouvelle collection nuptiale, conseils morphologiques et sélection des dentelles de Calais.",
     category: "Mariage & Sur-Mesure",
     date: "18 Novembre 2026 • 14:00 - 19:00",
@@ -2555,14 +2557,22 @@ export default function Home() {
   const [showEventsSection, setShowEventsSection] = useState<boolean>(() =>
     getEventsSectionVisible()
   )
+  const [showSilhouetteSection, setShowSilhouetteSection] = useState<boolean>(() =>
+    getSilhouetteSectionVisible()
+  )
 
   useEffect(() => {
-    const syncVisibility = () => setShowEventsSection(getEventsSectionVisible())
+    const syncVisibility = () => {
+      setShowEventsSection(getEventsSectionVisible())
+      setShowSilhouetteSection(getSilhouetteSectionVisible())
+    }
     window.addEventListener("storage", syncVisibility)
     window.addEventListener(EVENTS_VISIBILITY_EVENT, syncVisibility)
+    window.addEventListener(SILHOUETTE_VISIBILITY_EVENT, syncVisibility)
     return () => {
       window.removeEventListener("storage", syncVisibility)
       window.removeEventListener(EVENTS_VISIBILITY_EVENT, syncVisibility)
+      window.removeEventListener(SILHOUETTE_VISIBILITY_EVENT, syncVisibility)
     }
   }, [])
 
@@ -2634,38 +2644,63 @@ export default function Home() {
   const mobileNavHoverRef = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
-    const onScroll = () => {
+    let sectionOffsets: { id: HeaderNavSectionId; top: number }[] = []
+    let rafId: number | null = null
+
+    const computeOffsets = () => {
       const y = window.scrollY
+      sectionOffsets = HEADER_NAV_SECTIONS.map((sec) => {
+        const el = document.getElementById(sec.id)
+        return el ? { id: sec.id, top: el.getBoundingClientRect().top + y } : null
+      }).filter((item): item is { id: HeaderNavSectionId; top: number } => item !== null)
+    }
+
+    const evaluateScroll = () => {
+      rafId = null
+      const y = window.scrollY
+      const vh = window.innerHeight
       const scrolled = y > 24
-      const pastHero = y > Math.max(window.innerHeight - 92, 420)
+      const pastHero = y > Math.max(vh - 92, 420)
       setIsNavScrolled((prev) => (prev === scrolled ? prev : scrolled))
       setIsPastHero((prev) => (prev === pastHero ? prev : pastHero))
 
       if (performance.now() < navScrollLockUntilRef.current) return
-      if (y < window.innerHeight * 0.45) {
+      if (y < vh * 0.45) {
         setActiveNavSection((prev) => (prev === "hero-accueil" ? prev : "hero-accueil"))
         return
       }
-      const probeY = y + Math.min(window.innerHeight * 0.34, 280)
+      const probeY = y + Math.min(vh * 0.34, 280)
       let current: HeaderNavSectionId = "hero-accueil"
-      for (const sec of HEADER_NAV_SECTIONS) {
-        const el = document.getElementById(sec.id)
-        if (!el) continue
-        const top = el.getBoundingClientRect().top + y
-        if (probeY >= top - 40) {
+      for (const sec of sectionOffsets) {
+        if (probeY >= sec.top - 40) {
           current = sec.id
         }
       }
       setActiveNavSection((prev) => (prev === current ? prev : current))
     }
-    onScroll()
-    window.addEventListener("scroll", onScroll, { passive: true })
-    window.addEventListener("resize", onScroll, { passive: true })
-    return () => {
-      window.removeEventListener("scroll", onScroll)
-      window.removeEventListener("resize", onScroll)
+
+    const onScroll = () => {
+      if (rafId !== null) return
+      rafId = requestAnimationFrame(evaluateScroll)
     }
-  }, [])
+
+    const onResize = () => {
+      computeOffsets()
+      onScroll()
+    }
+
+    computeOffsets()
+    evaluateScroll()
+    const recalcTimer = window.setTimeout(computeOffsets, 600)
+    window.addEventListener("scroll", onScroll, { passive: true })
+    window.addEventListener("resize", onResize, { passive: true })
+    return () => {
+      window.clearTimeout(recalcTimer)
+      if (rafId !== null) cancelAnimationFrame(rafId)
+      window.removeEventListener("scroll", onScroll)
+      window.removeEventListener("resize", onResize)
+    }
+  }, [showEventsSection, showSilhouetteSection])
 
   const handleHeaderSectionClick = (sectionId: HeaderNavSectionId) => {
     setActiveNavSection(sectionId)
@@ -2872,7 +2907,7 @@ export default function Home() {
             veilCounterNum.textContent = val
           }
           if (btnLoadingText && progressState.count >= 6) {
-            btnLoadingText.textContent = "Salon Privé Prêt"
+            btnLoadingText.textContent = "Essayage Prêt"
           }
           if (veilStatusLabel) {
             if (progressState.count < 14) {
@@ -2883,7 +2918,7 @@ export default function Home() {
                 "Assemblage des 32 silhouettes..."
             } else {
               veilStatusLabel.textContent =
-                "Ouverture du Salon Privé..."
+                "Ouverture de l'Essayage..."
             }
           }
         },
@@ -4825,6 +4860,11 @@ export default function Home() {
         const whyRightPanel = document.querySelector(".why-choose-right-panel") as HTMLElement | null
         const whyCards = document.querySelectorAll(".why-choose-card-item")
 
+        // Zéro listener de scroll si aucune des deux sections horizontales n'est montée
+        if (!pinnedSection && !whyChooseSec) {
+          return () => {}
+        }
+
         let updateEventCardsVisibility = () => {}
         let updateWhyCardsVisibility = () => {}
 
@@ -5587,7 +5627,7 @@ export default function Home() {
         mm.revert()
       }
     },
-    { scope: container, dependencies: [showEventsSection], revertOnUpdate: true },
+    { scope: container, dependencies: [showEventsSection, showSilhouetteSection], revertOnUpdate: true },
   )
 
   return (
@@ -5824,7 +5864,7 @@ export default function Home() {
                   <div className="header-bubble-inner">
                     <div className="header-bubble-stagger header-bubble-top-row">
                       <span className="header-bubble-kicker">
-                        {showEventsSection ? "Alertes & Salons Privés" : "Alertes de l'Atelier"}
+                        {showEventsSection ? "Alertes & Essayages" : "Alertes de l'Atelier"}
                       </span>
                       <span className="header-bubble-pill-status">À jour</span>
                     </div>
@@ -5856,7 +5896,7 @@ export default function Home() {
                         >
                           <span className="header-notif-dot" />
                           <div className="header-notif-body">
-                            <strong>Salon Privé des Futures Mariées</strong>
+                            <strong>Essayage des Futures Mariées</strong>
                             <span>18 Novembre 2026 • Dernières places sur rendez-vous.</span>
                           </div>
                         </button>
@@ -6399,7 +6439,7 @@ export default function Home() {
                     <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
                     <tspan className="wave-tspan-serif">Façonnées à la Main</tspan>
                     <tspan className="wave-tspan-star"> &#160;✦&#160; </tspan>
-                    <tspan className="wave-tspan-sans">SALON PRIVÉ</tspan>
+                    <tspan className="wave-tspan-sans">ESSAYAGE</tspan>
                     <tspan className="wave-tspan-star"> &#160;✦ </tspan>
                   </textPath>
                 ))}
@@ -6576,7 +6616,7 @@ export default function Home() {
               <div className="events-left-panel">
                 <span className="testimonials-pill-badge">Événements de la Maison</span>
                 <h2 className="events-left-title">
-                  Salons privés &amp; <br />
+                  Essayages &amp; <br />
                   <span className="home-hero-title-light">défilés.</span>
                 </h2>
                 <p className="events-left-subtitle">
@@ -6643,7 +6683,8 @@ export default function Home() {
           </section>
         )}
 
-        {/* Why Choose Atelier Section (Reverse Pinned Horizontal Scroll: Left to Right, Text on Right) */}
+        {/* Why Choose Atelier Section — masquée par défaut, activable depuis Paramètres du Dashboard */}
+        {showSilhouetteSection && (
         <section id="excellence-sur-mesure" className="why-choose-section">
           <div className="why-choose-pinned-container">
             {/* Right Info Panel (Fades out when cards glide over it from left to right) */}
@@ -6787,6 +6828,7 @@ export default function Home() {
             </div>
           </div>
         </section>
+        )}
 
         {/* Customer Testimonials Section (Déplacée juste après L'Excellence du Sur-Mesure) */}
         <section id="temoignages-clientes" className="testimonials-section">
@@ -7085,7 +7127,7 @@ export default function Home() {
                       <FontAwesomeIcon icon={faLocationDot} />
                     </div>
                     <div className="contact-coord-text">
-                      <span className="contact-coord-label">SALON PRIVÉ</span>
+                      <span className="contact-coord-label">ESSAYAGE</span>
                       <strong className="contact-coord-val">Mar – Sam · 10:00 – 19:30</strong>
                       <span className="contact-coord-sub">Sur rendez-vous · 1h30</span>
                     </div>
@@ -7649,15 +7691,17 @@ export default function Home() {
               {showEventsSection && (
                 <li>
                   <button type="button" onClick={() => scrollToSection("salons-prives")}>
-                    Salons Privés
+                    Essayages
                   </button>
                 </li>
               )}
-              <li>
-                <button type="button" onClick={() => scrollToSection("excellence-sur-mesure")}>
-                  Sur-Mesure
-                </button>
-              </li>
+              {showSilhouetteSection && (
+                <li>
+                  <button type="button" onClick={() => scrollToSection("excellence-sur-mesure")}>
+                    Sur-Mesure
+                  </button>
+                </li>
+              )}
               <li>
                 <button type="button" onClick={() => scrollToSection("parcours-atelier")}>
                   À quoi s&apos;attendre ? Consultation &amp; suivi
@@ -7698,7 +7742,7 @@ export default function Home() {
                 </div>
                 <div className="footer-contact-line">
                   <FontAwesomeIcon icon={faLocationDot} className="footer-contact-ic" />
-                  <span>Salon Privé · Sur Rendez-Vous Uniquement</span>
+                  <span>Essayage · Sur Rendez-Vous Uniquement</span>
                 </div>
               </div>
           </div>

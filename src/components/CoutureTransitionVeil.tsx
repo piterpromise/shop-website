@@ -15,7 +15,7 @@ interface CoutureTransitionVeilProps {
 export default function CoutureTransitionVeil({
   id,
   initiallyVisible = false,
-  statusText = "Ouverture du Salon Privé...",
+  statusText = "Ouverture de l'Essayage...",
   counterValue = 32,
   totalCount = 32,
 }: CoutureTransitionVeilProps) {
