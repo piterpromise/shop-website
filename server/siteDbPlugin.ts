@@ -4,6 +4,7 @@ import path from "node:path";
 import type { Plugin } from "vite";
 import { Pool } from "pg";
 import nodemailer from "nodemailer";
+import { ImapFlow } from "imapflow";
 
 function loadEnvMap(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -123,7 +124,7 @@ async function fetchFullDashboard(pool: Pool) {
          FROM fittings ORDER BY date ASC, time ASC`
       ),
       pool.query(
-        `SELECT id, name, email, subject, body, date, read, replied
+        `SELECT id, name, email, subject, body, date, read, replied, COALESCE(thread, '[]'::jsonb) AS thread
          FROM messages ORDER BY created_at DESC`
       ),
       pool.query(
@@ -250,8 +251,8 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
       await client.query("DELETE FROM messages");
       for (const m of value) {
         await client.query(
-          `INSERT INTO messages (id, name, email, subject, body, date, read, replied, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,NOW())`,
+          `INSERT INTO messages (id, name, email, subject, body, date, read, replied, thread, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,NOW())`,
           [
             m.id,
             m.name ?? "",
@@ -261,6 +262,7 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
             m.date ?? "",
             Boolean(m.read),
             Boolean(m.replied),
+            JSON.stringify(Array.isArray(m.thread) ? m.thread : []),
           ]
         );
       }
@@ -553,9 +555,10 @@ export function siteDbApiPlugin(): Plugin {
           const smtp = createSmtpTransporter();
           let dispatched = false;
           let smtpError = "";
+          let sentMessageId = "";
           if (smtp && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
             try {
-              await smtp.transporter.sendMail({
+              const info = await smtp.transporter.sendMail({
                 from: `"Maison Incandescence" <${smtp.from}>`,
                 to,
                 subject: `Re : ${subject}`,
@@ -569,6 +572,7 @@ export function siteDbApiPlugin(): Plugin {
                 `,
               });
               dispatched = true;
+              sentMessageId = info.messageId || "";
             } catch (mailErr) {
               smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
               console.error("[site-db] SMTP reply error:", smtpError);
@@ -580,7 +584,171 @@ export function siteDbApiPlugin(): Plugin {
               `${dispatched ? "Réponse envoyée" : smtpError ? `Erreur SMTP (${smtpError})` : "Non envoyé"} -> ${to} (${subject})`,
             ]
           );
-          return sendJson(res, 200, { ok: true, dispatched, smtpError: smtpError || undefined });
+          return sendJson(res, 200, {
+            ok: true,
+            dispatched,
+            messageId: sentMessageId || undefined,
+            smtpError: smtpError || undefined,
+          });
+        }
+
+        // 5c. Synchronisation des réponses clientes par e-mail (Gmail IMAP)
+        if (pathname === "/api/site/sync-replies" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            recordId?: string;
+            clientEmail?: string;
+            clientName?: string;
+          };
+          const recordId = String(body.recordId ?? "").trim();
+          const clientEmail = String(body.clientEmail ?? "").trim().toLowerCase();
+          const clientName = String(body.clientName ?? "Cliente").trim();
+
+          const smtpUser = getEnvValue("SMTP_USER");
+          const smtpPass = getEnvValue("SMTP_PASS");
+          if (!smtpUser || !smtpPass || !clientEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clientEmail)) {
+            return sendJson(res, 200, { ok: true, synced: 0, thread: [] });
+          }
+
+          const decodeQP = (input: string) => {
+            const unfolded = input.replace(/=\r?\n/g, "");
+            const bytes: number[] = [];
+            for (let i = 0; i < unfolded.length; i++) {
+              if (unfolded[i] === "=" && /^[0-9A-Fa-f]{2}$/.test(unfolded.slice(i + 1, i + 3))) {
+                bytes.push(parseInt(unfolded.slice(i + 1, i + 3), 16));
+                i += 2;
+              } else {
+                bytes.push(unfolded.charCodeAt(i));
+              }
+            }
+            return Buffer.from(bytes).toString("utf-8");
+          };
+
+          const extractReplyText = (rawSource: string): string => {
+            const splitIdx = rawSource.search(/\r?\n\r?\n/);
+            if (splitIdx === -1) return "";
+            const headerBlock = rawSource.slice(0, splitIdx);
+            const rawBody = rawSource.slice(splitIdx).trim();
+
+            const boundaryMatch = headerBlock.match(/boundary="?([^";\r\n]+)"?/i);
+            let plainPart = rawBody;
+            let transferEnc = (headerBlock.match(/Content-Transfer-Encoding:\s*([^\r\n]+)/i)?.[1] || "").toLowerCase();
+
+            if (boundaryMatch?.[1]) {
+              const parts = rawBody.split(`--${boundaryMatch[1]}`);
+              for (const p of parts) {
+                if (/Content-Type:\s*text\/plain/i.test(p)) {
+                  const pSplit = p.search(/\r?\n\r?\n/);
+                  if (pSplit !== -1) {
+                    const pHead = p.slice(0, pSplit);
+                    transferEnc = (pHead.match(/Content-Transfer-Encoding:\s*([^\r\n]+)/i)?.[1] || "").toLowerCase();
+                    plainPart = p.slice(pSplit).trim();
+                    break;
+                  }
+                }
+              }
+            }
+
+            let decoded = plainPart;
+            if (transferEnc.includes("base64")) {
+              decoded = Buffer.from(plainPart.replace(/\s+/g, ""), "base64").toString("utf-8");
+            } else if (transferEnc.includes("quoted-printable")) {
+              decoded = decodeQP(plainPart);
+            }
+
+            // Retire les citations Gmail ("Le ... a écrit :", "On ... wrote:", "> ...")
+            const lines = decoded.split(/\r?\n/);
+            const cleanLines: string[] = [];
+            for (const line of lines) {
+              const t = line.trim();
+              if (
+                /^Le\s.+a\s+écrit\s*:/i.test(t) ||
+                /^On\s.+wrote\s*:/i.test(t) ||
+                /^-{2,}\s*Original Message/i.test(t) ||
+                t.startsWith(">")
+              ) {
+                break;
+              }
+              cleanLines.push(line);
+            }
+            return cleanLines.join("\n").replace(/<[^>]+>/g, "").trim();
+          };
+
+          const existingRes = recordId
+            ? await pool.query(`SELECT COALESCE(thread, '[]'::jsonb) AS thread FROM messages WHERE id = $1`, [recordId])
+            : { rows: [] };
+          const currentThread: Array<{
+            id: string;
+            sender: "atelier" | "client";
+            senderName: string;
+            text: string;
+            sentAt: string;
+            messageId?: string;
+          }> = Array.isArray(existingRes.rows[0]?.thread) ? existingRes.rows[0].thread : [];
+
+          const seenIds = new Set(currentThread.map((t) => t.messageId).filter(Boolean));
+          let added = 0;
+
+          const imapHost = getEnvValue("IMAP_HOST") || "imap.gmail.com";
+          const imapClient = new ImapFlow({
+            host: imapHost,
+            port: 993,
+            secure: true,
+            connectionTimeout: 7000,
+            greetingTimeout: 7000,
+            auth: { user: smtpUser, pass: smtpPass },
+            logger: false,
+          });
+
+          try {
+            await imapClient.connect();
+            const lock = await imapClient.getMailboxLock("INBOX");
+            try {
+              const sinceDate = new Date(Date.now() - 30 * 86400000);
+              const uids = await imapClient.search({ from: clientEmail, since: sinceDate }, { uid: true });
+              const recentUids = Array.isArray(uids) ? uids.slice(-15) : [];
+
+              for await (const msg of imapClient.fetch(recentUids, { envelope: true, source: true }, { uid: true })) {
+                const mid = msg.envelope?.messageId || `imap_${msg.uid}`;
+                if (seenIds.has(mid)) continue;
+                const rawStr = msg.source ? msg.source.toString("utf-8") : "";
+                const cleanText = extractReplyText(rawStr);
+                if (!cleanText) continue;
+
+                seenIds.add(mid);
+                currentThread.push({
+                  id: `imap_${msg.uid}_${Date.now().toString(36)}`,
+                  sender: "client",
+                  senderName: clientName,
+                  text: cleanText,
+                  sentAt: new Date(msg.envelope?.date ?? Date.now()).toISOString(),
+                  messageId: mid,
+                });
+                added += 1;
+              }
+            } finally {
+              lock.release();
+            }
+            await imapClient.logout();
+          } catch (imapErr) {
+            console.error("[site-db] IMAP sync error:", imapErr instanceof Error ? imapErr.message : imapErr);
+            return sendJson(res, 200, {
+              ok: false,
+              synced: 0,
+              thread: currentThread,
+              error: imapErr instanceof Error ? imapErr.message : String(imapErr),
+            });
+          }
+
+          currentThread.sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+
+          if (added > 0 && recordId) {
+            await pool.query(
+              `UPDATE messages SET thread = $2::jsonb, read = FALSE, updated_at = NOW() WHERE id = $1`,
+              [recordId, JSON.stringify(currentThread)]
+            );
+          }
+
+          return sendJson(res, 200, { ok: true, synced: added, thread: currentThread });
         }
 
         // 6. Clean reset (empties all tables, zero fake data)

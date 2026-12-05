@@ -86,6 +86,15 @@ export type Fitting = {
   status: FittingStatus;
 };
 
+export type MessageReply = {
+  id: string;
+  sender: "atelier" | "client";
+  senderName: string;
+  text: string;
+  sentAt: string; // ISO timestamp
+  messageId?: string;
+};
+
 export type Message = {
   id: string;
   name: string;
@@ -95,6 +104,7 @@ export type Message = {
   date: string;
   read: boolean;
   replied: boolean;
+  thread?: MessageReply[];
 };
 
 export type Review = {

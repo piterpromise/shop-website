@@ -7311,3 +7311,159 @@
     gap: 2px;
   }
 }
+
+
+/* ==========================================================================
+   CONCIERGERIE — Fil de messagerie e-mail (Maison Incandescence <-> Cliente)
+   ========================================================================== */
+.cd-chat-box {
+  border-radius: 16px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-surface-2, rgba(184, 159, 134, 0.06));
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+
+.cd-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--cd-line);
+  font-size: 12px;
+  color: var(--cd-ink);
+}
+
+.cd-chat-head svg {
+  color: var(--cd-accent, #9b522c);
+}
+
+.cd-chat-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(155, 82, 44, 0.14);
+  color: var(--cd-accent, #9b522c);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.cd-chat-sync-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-surface);
+  color: var(--cd-ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.cd-chat-sync-btn:hover:not(:disabled) {
+  border-color: var(--cd-accent, #9b522c);
+}
+
+.cd-chat-sync-btn.is-spinning svg {
+  animation: cdChatSpin 0.9s linear infinite;
+}
+
+@keyframes cdChatSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cd-chat-stream {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  max-height: 230px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.cd-chat-empty {
+  margin: 4px 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--cd-muted);
+}
+
+.cd-chat-bubble {
+  max-width: 84%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cd-chat-bubble.is-atelier {
+  align-self: flex-end;
+  background: #1f1b17;
+  color: #f6efe6;
+  border-bottom-right-radius: 4px;
+}
+
+[data-theme="dark"] .cd-chat-bubble.is-atelier {
+  background: linear-gradient(135deg, #3c2f24 0%, #2a2119 100%);
+  border: 1px solid rgba(216, 200, 184, 0.2);
+}
+
+.cd-chat-bubble.is-client {
+  align-self: flex-start;
+  background: var(--cd-surface);
+  border: 1px solid var(--cd-line);
+  color: var(--cd-ink);
+  border-bottom-left-radius: 4px;
+}
+
+.cd-chat-bubble-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 10.5px;
+}
+
+.cd-chat-bubble.is-atelier .cd-chat-bubble-meta strong {
+  color: #e4c7a4;
+  letter-spacing: 0.02em;
+}
+
+.cd-chat-bubble.is-atelier .cd-chat-bubble-meta span {
+  color: rgba(246, 239, 230, 0.65);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-chat-bubble.is-client .cd-chat-bubble-meta strong {
+  color: var(--cd-accent, #9b522c);
+}
+
+.cd-chat-bubble.is-client .cd-chat-bubble-meta span {
+  color: var(--cd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-chat-bubble-text {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+  word-break: break-word;
+}

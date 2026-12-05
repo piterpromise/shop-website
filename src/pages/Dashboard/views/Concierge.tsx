@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   CheckCheck,
@@ -8,6 +8,7 @@ import {
   MailOpen,
   MessageSquareHeart,
   Phone,
+  RefreshCw,
   Reply,
   Scissors,
   Search,
@@ -17,7 +18,7 @@ import {
   User,
 } from "lucide-react";
 import { Chips, Confirm, Empty, Field20, Field21, Modal, PageHead, cx } from "../ui";
-import { fmtDay, isoDay, uid, useDash, type Message } from "../store";
+import { fmtDay, isoDay, uid, useDash, type Message, type MessageReply } from "../store";
 
 type Filter = "ALL" | "UNREAD" | "READ";
 
@@ -35,7 +36,6 @@ function parseConciergeBody(body: string): ParsedConcierge {
     return { intro: "", entries: [], notes: "", plain: raw };
   }
 
-  // Supporte à la fois les sauts de ligne et les puces inline
   const chunks = raw
     .split(/\n|(?=\s*•\s*)/)
     .map((s) => s.trim())
@@ -81,24 +81,114 @@ function getEntryIcon(label: string) {
   return Sparkles;
 }
 
+function formatChatTime(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  const timeStr = d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return timeStr;
+  const dateStr = d.toLocaleDateString("fr-FR", { day: "numeric", month: "short" });
+  return `${dateStr} · ${timeStr}`;
+}
+
 export default function Concierge() {
   const { data, update, intent, clearIntent, notify } = useDash();
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState<Message | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [reply, setReply] = useState("");
   const [sendingReply, setSendingReply] = useState(false);
+  const [syncingImap, setSyncingImap] = useState(false);
   const [toDelete, setToDelete] = useState<Message | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
   const [newMsg, setNewMsg] = useState({ name: "", email: "", subject: "", body: "" });
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  const active = useMemo(
+    () => (activeId ? data.messages.find((x) => x.id === activeId) ?? null : null),
+    [activeId, data.messages]
+  );
+
+  const syncRepliesFromEmail = useCallback(
+    async (msg: Message, silent = false) => {
+      if (!msg.email || syncingImap) return;
+      setSyncingImap(true);
+      try {
+        const res = await fetch("/api/site/sync-replies", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            recordId: msg.id,
+            clientEmail: msg.email,
+            clientName: msg.name,
+          }),
+        });
+        const json = (await res.json()) as {
+          ok?: boolean;
+          synced?: number;
+          thread?: MessageReply[];
+        };
+        if (Array.isArray(json.thread) && json.thread.length > 0) {
+          const syncedThread = json.thread;
+          update("messages", (l) =>
+            l.map((x) => {
+              if (x.id !== msg.id) return x;
+              // Fusionne sans doublon les messages locaux et ceux récupérés par IMAP
+              const byKey = new Map<string, MessageReply>();
+              for (const item of x.thread ?? []) {
+                byKey.set(item.messageId || item.id, item);
+              }
+              for (const item of syncedThread) {
+                byKey.set(item.messageId || item.id, item);
+              }
+              const merged = Array.from(byKey.values()).sort((a, b) =>
+                a.sentAt.localeCompare(b.sentAt)
+              );
+              return { ...x, thread: merged };
+            })
+          );
+          if (!silent && (json.synced ?? 0) > 0) {
+            notify(`${json.synced} nouvelle(s) réponse(s) e-mail de ${msg.name} récupérée(s)`);
+          }
+        } else if (!silent) {
+          notify("Boîte de réception synchronisée — aucune nouvelle réponse pour le moment");
+        }
+      } catch {
+        if (!silent) notify("Impossible de synchroniser les réponses e-mail", "warn");
+      } finally {
+        setSyncingImap(false);
+      }
+    },
+    [notify, syncingImap, update]
+  );
 
   const openMsg = (m: Message) => {
-    setActive(m);
+    setActiveId(m.id);
     setReply("");
     if (!m.read) {
       update("messages", (l) => l.map((x) => (x.id === m.id ? { ...x, read: true } : x)));
     }
+    void syncRepliesFromEmail(m, true);
   };
+
+  // Polling doux toutes les 25s tant que la fenêtre de messagerie est ouverte
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => {
+      void syncRepliesFromEmail(active, true);
+    }, 25000);
+    return () => window.clearInterval(timer);
+  }, [active, syncRepliesFromEmail]);
+
+  // Scroll fluide vers le dernier message du fil
+  useEffect(() => {
+    if (!active) return;
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [active?.id, active?.thread?.length]);
 
   useEffect(() => {
     if (!intent) return;
@@ -130,9 +220,10 @@ export default function Concierge() {
     if (sendingReply) return;
     setSendingReply(true);
 
-    update("messages", (l) => l.map((x) => (x.id === active.id ? { ...x, read: true, replied: true } : x)));
-
+    const textToSend = reply.trim();
     let emailSent = false;
+    let sentMessageId: string | undefined;
+
     try {
       const res = await fetch("/api/site/send-reply-email", {
         method: "POST",
@@ -141,23 +232,40 @@ export default function Concierge() {
           to: active.email,
           clientName: active.name,
           subject: active.subject,
-          replyText: reply.trim(),
+          replyText: textToSend,
         }),
       });
-      const json = (await res.json()) as { dispatched?: boolean };
+      const json = (await res.json()) as { dispatched?: boolean; messageId?: string };
       emailSent = Boolean(json.dispatched);
+      sentMessageId = json.messageId;
     } catch {
       /* handled cleanly */
     }
 
+    const newEntry: MessageReply = {
+      id: uid("rep"),
+      sender: "atelier",
+      senderName: "Maison Incandescence",
+      text: textToSend,
+      sentAt: new Date().toISOString(),
+      messageId: sentMessageId,
+    };
+
+    update("messages", (l) =>
+      l.map((x) =>
+        x.id === active.id
+          ? { ...x, read: true, replied: true, thread: [...(x.thread ?? []), newEntry] }
+          : x
+      )
+    );
+
     setSendingReply(false);
+    setReply("");
     notify(
       emailSent
-        ? `Réponse envoyée par e-mail à ${active.name} (${active.email})`
-        : `Réponse enregistrée pour ${active.name} (configurez SMTP dans .env pour l'envoi e-mail)`
+        ? `E-mail envoyé à ${active.name} (${active.email})`
+        : `Message ajouté au fil (vérifiez le serveur SMTP pour l'envoi mail)`
     );
-    setActive(null);
-    setReply("");
   };
 
   const addMessage = () => {
@@ -171,6 +279,7 @@ export default function Concierge() {
       date: isoDay(new Date()),
       read: true,
       replied: true,
+      thread: [],
     };
     update("messages", (l) => [created, ...l]);
     notify(`Demande de ${created.name} enregistrée`);
@@ -179,10 +288,11 @@ export default function Concierge() {
   };
 
   const activeParsed = useMemo(() => (active ? parseConciergeBody(active.body) : null), [active]);
+  const activeThread = active?.thread ?? [];
 
   return (
     <>
-      <PageHead kicker="Relation client" title="Conciergerie privée" sub="Demandes d'essayage, confidences sur-mesure et suivi personnalisé.">
+      <PageHead kicker="Relation client" title="Conciergerie privée" sub="Demandes d'essayage, messagerie e-mail directe et suivi personnalisé.">
         <button type="button" className="cd-btn cd-btn-dark" onClick={() => setComposeOpen(true)}>
           <MessageSquareHeart size={16} /> Consigner une demande
         </button>
@@ -214,10 +324,11 @@ export default function Concierge() {
               .join("")
               .toUpperCase();
 
-            // Sélectionne les 3 points clés les plus utiles pour la carte compacte
             const previewEntries = parsed.entries
               .filter((e) => !/^client/i.test(e.label) && !/^e-?mail/i.test(e.label))
               .slice(0, 3);
+
+            const threadCount = m.thread?.length ?? 0;
 
             return (
               <article
@@ -276,7 +387,7 @@ export default function Concierge() {
 
                 <footer className="cd-cg-foot" onClick={(e) => e.stopPropagation()}>
                   <button type="button" className="cd-cg-reply-btn" onClick={() => openMsg(m)}>
-                    <Reply size={12} /> Répondre
+                    <Reply size={12} /> {threadCount > 0 ? `Fil (${threadCount})` : "Répondre"}
                   </button>
                   <div className="cd-inline">
                     <button
@@ -299,16 +410,16 @@ export default function Concierge() {
         </div>
       )}
 
-      {/* Lecture & Réponse structurée */}
+      {/* Messagerie & Réponse structurée */}
       <Modal
         open={!!active}
         title={active?.subject ?? ""}
         sub={active ? `${active.name} · ${active.email} · ${fmtDay(active.date)}` : undefined}
-        onClose={() => setActive(null)}
+        onClose={() => setActiveId(null)}
         onSubmit={sendReply}
         footer={
           <>
-            <button type="button" className="cd-btn cd-btn-ghost" onClick={() => setActive(null)}>
+            <button type="button" className="cd-btn cd-btn-ghost" onClick={() => setActiveId(null)}>
               Fermer
             </button>
             <button type="submit" className="cd-btn cd-btn-dark" disabled={sendingReply}>
@@ -319,6 +430,7 @@ export default function Concierge() {
       >
         {active && activeParsed && (
           <div className="cd-msg-detail">
+            {/* 1. Fiche structurée de la demande en haut */}
             {activeParsed.entries.length > 0 ? (
               <div className="cd-msg-sheet">
                 {activeParsed.intro && <p className="cd-msg-sheet-intro">{activeParsed.intro}</p>}
@@ -347,10 +459,60 @@ export default function Concierge() {
               <blockquote className="cd-quote">{active.body}</blockquote>
             )}
 
-            <div className="cd-inline" style={{ marginBottom: 12 }}>
-              <Reply size={14} /> <small className="cd-muted">Réponse personnalisée à {active.name}</small>
+            {/* 2. Fil de messagerie e-mail (entre la fiche et le champ réponse) */}
+            <div className="cd-chat-box">
+              <div className="cd-chat-head">
+                <div className="cd-inline">
+                  <Mail size={13} />
+                  <strong>Messagerie e-mail</strong>
+                  {activeThread.length > 0 && (
+                    <span className="cd-chat-count">{activeThread.length}</span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className={cx("cd-chat-sync-btn", syncingImap && "is-spinning")}
+                  onClick={() => void syncRepliesFromEmail(active, false)}
+                  disabled={syncingImap}
+                  title="Vérifier les nouvelles réponses par e-mail"
+                >
+                  <RefreshCw size={12} />
+                  <span>{syncingImap ? "Synchro…" : "Actualiser"}</span>
+                </button>
+              </div>
+
+              <div className="cd-chat-stream" data-lenis-prevent>
+                {activeThread.length === 0 ? (
+                  <p className="cd-chat-empty">
+                    Aucun échange pour le moment. Votre réponse envoyée par e-mail ainsi que les
+                    réponses de {active.name} apparaîtront ici.
+                  </p>
+                ) : (
+                  activeThread.map((item) => {
+                    const isAtelier = item.sender === "atelier";
+                    return (
+                      <div
+                        key={item.id}
+                        className={cx("cd-chat-bubble", isAtelier ? "is-atelier" : "is-client")}
+                      >
+                        <div className="cd-chat-bubble-meta">
+                          <strong>{isAtelier ? "Maison Incandescence" : item.senderName}</strong>
+                          <span>{formatChatTime(item.sentAt)}</span>
+                        </div>
+                        <p className="cd-chat-bubble-text">{item.text}</p>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={chatEndRef} />
+              </div>
             </div>
-            <Field20 label="Votre réponse…" value={reply} onChange={setReply} multiline rows={4} />
+
+            {/* 3. Zone de saisie de réponse */}
+            <div className="cd-inline" style={{ marginBottom: 10 }}>
+              <Reply size={14} /> <small className="cd-muted">Réponse e-mail à {active.name}</small>
+            </div>
+            <Field20 label="Votre réponse…" value={reply} onChange={setReply} multiline rows={3} />
           </div>
         )}
       </Modal>
