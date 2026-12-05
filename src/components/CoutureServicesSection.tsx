@@ -25,7 +25,7 @@ const SERVICES_LIST: ServiceItem[] = [
     num: "01",
     title: "Robes de Mariée",
     description:
-      "Création nuptiale complète : esquisse, soie naturelle, dentelle de Calais et broderies main.",
+      "Création nuptiale complète : esquisse, soie naturelle, dentelle fine et broderies main.",
     code: "RM",
     metric: "Sur-Mesure",
     metaLabel: "NUPTIAL",

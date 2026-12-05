@@ -154,16 +154,6 @@ const DIAL_CODE_RULES: {
     },
   },
   {
-    code: "33",
-    tag: "🇫🇷 +33",
-    group: (r) => {
-      const clean = r.startsWith("0") ? r.slice(1) : r
-      const p1 = clean.slice(0, 1)
-      const pairs = clean.slice(1, 9).match(/.{1,2}/g) || []
-      return [p1, ...pairs].filter(Boolean).join(" ")
-    },
-  },
-  {
     code: "32",
     tag: "🇧🇪 +32",
     group: (r) => {
@@ -407,7 +397,7 @@ const products: Product[] = [
     color: "bg-gradient-product-1",
     image: "/couture/wedding7.webp",
     badge: "Nouvelle Collection",
-    description: "Bustier cœur en dentelle de Calais rebrodée à la main et jupe vaporeuse à traîne cathédrale.",
+    description: "Bustier cœur en dentelle fine rebrodée à la main et jupe vaporeuse à traîne cathédrale.",
     longDescription: "Façonnée dans notre atelier pour sublimer le port de tête et la taille, la robe Céleste associe un corset baleiné invisible à des appliqués floraux cousus point par point sur un tulle illusion d'une légèreté absolue.",
     model: "MARIÉE-CEL-01",
     sizes: ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44", "46+"],
@@ -981,7 +971,7 @@ const products: Product[] = [
     image: "/couture/party-dress17.webp",
     badge: "Savoir-Faire",
     description: "Corset à 14 baleines spirales souples, entoilage soie et laçage dos au ruban de satin.",
-    longDescription: "Façonné selon les règles de la haute corseterie parisienne, ce bustier galbe la taille sans jamais comprimer et soutient le port de tête.",
+    longDescription: "Façonné selon les règles de la haute corseterie d'atelier, ce bustier galbe la taille sans jamais comprimer et soutient le port de tête.",
     model: "CORS-MAI-29",
     sizes: ["100% Sur-Mesure", "34 / 36", "38 / 40", "42 / 44"],
     colors: [
@@ -1477,7 +1467,7 @@ const eventsData: EventItem[] = [
   {
     id: 1,
     title: "Essayage des futures Mariées",
-    subtitle: "Essayage privilégié de la nouvelle collection nuptiale, conseils morphologiques et sélection des dentelles de Calais.",
+    subtitle: "Essayage privilégié de la nouvelle collection nuptiale, conseils morphologiques et sélection des dentelles fines.",
     category: "Mariage & Sur-Mesure",
     date: "18 Novembre 2026 • 14:00 - 19:00",
     location: "Salon d'Essayage Privé, Atelier Couture",
@@ -1878,7 +1868,7 @@ const FLAGSHIP_STUDIOS: FlagshipStudio[] = [
     localTime: "ÉTAPE 1 / 5",
     hours: "Coupe & décolleté",
     image: "/couture/wedding15.webp",
-    materials: "Satin duchesse, crêpe de soie, dentelle de Calais & organza",
+    materials: "Satin duchesse, crêpe de soie, dentelle fine & organza",
     spaces: ["Croquis", "Morphologie", "Étoffes"],
   },
   {
@@ -4301,7 +4291,7 @@ export default function Home() {
       switch (product.categoryKey) {
         case "wedding":
           return {
-            fabric: "Dentelle de Calais & Soie",
+            fabric: "Dentelle Fine & Soie",
             craftHours: "75 à 95h Façon Main",
             fittings: "3 Séances Privées",
             structureNote: "Corset interne baleiné invisible, doublure en pongé de soie pure et traîne rebrodée au point d'esprit.",
@@ -6092,7 +6082,7 @@ export default function Home() {
         <div className="marquee-inner">
           <span><FontAwesomeIcon icon={faFireFlameSimple} /> Prise de Mesures Privée Offerte sur Rendez-Vous en Salon</span>
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
-          <span>Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
+          <span>Soies Naturelles, Dentelle Fine &amp; Broderies Façonnées Main</span>
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
           <span><FontAwesomeIcon icon={faFireFlameSimple} /> Création Sur-Mesure : Robes de Mariée, Gala &amp; Cérémonie</span>
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
@@ -6100,7 +6090,7 @@ export default function Home() {
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
           <span><FontAwesomeIcon icon={faFireFlameSimple} style={{ color: '#d8c8b8' }} /> Prise de Mesures Privée Offerte sur Rendez-Vous en Salon</span>
           <span><FontAwesomeIcon icon={faCircle} className="marquee-dot-sep" /></span>
-          <span>Soies Naturelles, Dentelle de Calais &amp; Broderies Façonnées Main</span>
+          <span>Soies Naturelles, Dentelle Fine &amp; Broderies Façonnées Main</span>
         </div>
       </div>
 
@@ -6396,7 +6386,7 @@ export default function Home() {
                     textLength="1415"
                     lengthAdjust="spacing"
                   >
-                    SOIE NATURELLE DE CÔME &#160;◇&#160; DENTELLE DE CALAIS-CAUDRY &#160;◇&#160; LIN NORMAND PEIGNÉ &#160;◇&#160; BRODERIES DE LUNÉVILLE &#160;◇
+                    SOIE NATURELLE &#160;◇&#160; DENTELLE FINE REBRODÉE &#160;◇&#160; LIN PEIGNÉ &#160;◇&#160; BRODERIES FAIT MAIN &#160;◇
                   </textPath>
                 ))}
               </text>
@@ -6701,7 +6691,7 @@ export default function Home() {
                 </li>
                 <li className="why-choose-list-item">
                   <span className="check-icon">✓</span>
-                  <span>Soie, dentelle de Calais &amp; organza</span>
+                  <span>Soie, dentelle fine &amp; organza</span>
                 </li>
                 <li className="why-choose-list-item">
                   <span className="check-icon">✓</span>
@@ -7645,7 +7635,7 @@ export default function Home() {
               <span className="footer-brand-name">Maison Incandescence</span>
             </div>
             <p className="footer-brand-desc">
-              Robes de mariée, gala et cérémonie façonnées main en soie et dentelle de Calais.
+              Robes de mariée, gala et cérémonie façonnées main en soie et dentelle fine.
             </p>
             <div className="footer-atelier-badge">
               NUANCE : {CAROUSEL_SHOES[k].name.toUpperCase()}

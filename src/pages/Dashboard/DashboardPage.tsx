@@ -912,7 +912,7 @@ export default function DashboardPage() {
                         onChange={(e) => setSearch(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && runSearch()}
                       />
-                      <label>Rechercher une création, commande, cliente ou essayage…</label>
+                      <label>Rechercher dans l'atelier…</label>
                       <span className="focus-border">
                         <i />
                       </span>

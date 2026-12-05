@@ -292,7 +292,7 @@ export default function Categories() {
         <div className="cd-form-grid">
           <Field21
             className="cd-span-2"
-            label="Nom de la catégorie (affiché dans la barre du catalogue et le carrousel)"
+            label="Nom de la catégorie"
             icon={Tag}
             value={label}
             onChange={setLabel}
@@ -301,14 +301,14 @@ export default function Categories() {
           />
           <Field21
             className="cd-span-2"
-            label="Types de tenues réalisées dans cette catégorie"
+            label="Types de tenues"
             icon={Layers}
             value={subtitle}
             onChange={setSubtitle}
           />
           <div className="cd-span-2">
             <Field21
-              label="Image de la catégorie (affichée dans le carrousel 3D d'accueil)"
+              label="Image de la catégorie"
               icon={ImageIcon}
               value={image.startsWith("data:") ? "[Image importée depuis l'appareil]" : image}
               onChange={setImage}

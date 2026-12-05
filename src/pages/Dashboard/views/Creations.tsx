@@ -616,7 +616,7 @@ export default function Creations() {
               {form.title.trim() || "Nouvelle pièce sur-mesure"}
             </strong>
             <p className="cd-cr-preview-fabric">
-              {form.fabric.trim() || "Soie, dentelle de Calais & broderies main"}
+              {form.fabric.trim() || "Soie, dentelle fine & broderies main"}
             </p>
             <div className="cd-cr-preview-stats">
               <span>

@@ -1,18 +1,68 @@
-import React, { useLayoutEffect, useRef, useState } from "react"
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { createPortal } from "react-dom"
 import gsap from "gsap"
-import { CalendarHeart, Check, Clock, Phone, Sparkles, User, X } from "lucide-react"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
+import {
+  faCalendarDays,
+  faCheck,
+  faChevronDown,
+  faChevronLeft,
+  faChevronRight,
+  faClock,
+  faCrown,
+  faGem,
+  faPenFancy,
+  faPhone,
+  faRulerCombined,
+  faScissors,
+  faUser,
+  faWandMagicSparkles,
+  faXmark,
+} from "@fortawesome/free-solid-svg-icons"
 import { isoDay, loadData, saveData, uid, type Fitting } from "@/pages/Dashboard/store"
 import { syncCollectionToDb } from "@/pages/Dashboard/data/repository"
 import "./FittingMorphButton.css"
 
-const FITTING_TYPES = [
-  "Essayage Mariée & Nuptial",
-  "Essayage Gala & Prestige",
-  "Essayage Sur-Mesure Atelier",
-  "Retouche & Ajustement",
+const FITTING_OPTIONS = [
+  { id: "mariee", label: "Mariée & Nuptial", sub: "Robe nuptiale & voile", icon: faCrown },
+  { id: "gala", label: "Gala & Prestige", sub: "Soirée & cérémonie", icon: faGem },
+  { id: "surmesure", label: "Sur-Mesure Atelier", sub: "Création originale", icon: faScissors },
+  { id: "retouche", label: "Retouche & Coupe", sub: "Ajustement précis", icon: faRulerCombined },
+] as const
+
+const TIME_SLOTS = ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"] as const
+const WEEKDAYS = ["Lu", "Ma", "Me", "Je", "Ve", "Sa", "Di"]
+const MONTHS_FR = [
+  "Janvier",
+  "Février",
+  "Mars",
+  "Avril",
+  "Mai",
+  "Juin",
+  "Juillet",
+  "Août",
+  "Septembre",
+  "Octobre",
+  "Novembre",
+  "Décembre",
 ]
 
-const TIME_SLOTS = ["10:00", "11:30", "14:00", "15:30", "17:00", "18:30"]
+function parseIsoDate(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number)
+  return new Date(y || 2026, (m || 1) - 1, d || 1)
+}
+
+function formatReadableDate(iso: string): string {
+  const d = parseIsoDate(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  const formatted = d.toLocaleDateString("fr-FR", {
+    weekday: "short",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  })
+  return formatted.charAt(0).toUpperCase() + formatted.slice(1)
+}
 
 interface FittingMorphButtonProps {
   buttonLabel?: string
@@ -24,20 +74,113 @@ export default function FittingMorphButton({
   const [phase, setPhase] = useState<"button" | "form" | "success">("button")
   const [client, setClient] = useState("")
   const [phone, setPhone] = useState("")
-  const [fittingType, setFittingType] = useState(FITTING_TYPES[0])
+  const [fittingType, setFittingType] = useState<string>(FITTING_OPTIONS[0].label)
   const [date, setDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + 3)
     return isoDay(d)
   })
-  const [time, setTime] = useState("14:00")
+  const [time, setTime] = useState<string>("14:00")
   const [notes, setNotes] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
+  // Custom calendar popover state
+  const [calOpen, setCalOpen] = useState(false)
+  const [viewMonth, setViewMonth] = useState(() => {
+    const d = parseIsoDate(date)
+    return { year: d.getFullYear(), month: d.getMonth() }
+  })
+  const [calCoords, setCalCoords] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 0,
+    width: 300,
+  })
+
   const buttonRef = useRef<HTMLButtonElement>(null)
   const shellRef = useRef<HTMLDivElement>(null)
+  const dateTriggerRef = useRef<HTMLButtonElement>(null)
+  const calPopoverRef = useRef<HTMLDivElement>(null)
   const pillMetricsRef = useRef<{ width: number; height: number } | null>(null)
   const isAnimatingRef = useRef(false)
+
+  const todayIso = useMemo(() => isoDay(new Date()), [])
+
+  const calendarDays = useMemo(() => {
+    const { year, month } = viewMonth
+    const firstOfMonth = new Date(year, month, 1)
+    const startOffset = (firstOfMonth.getDay() + 6) % 7 // Monday = 0
+    const daysInMonth = new Date(year, month + 1, 0).getDate()
+    const cells: { iso: string; day: number; inMonth: boolean; disabled: boolean }[] = []
+
+    for (let i = 0; i < startOffset; i++) {
+      const prevDate = new Date(year, month, -startOffset + i + 1)
+      const iso = isoDay(prevDate)
+      cells.push({ iso, day: prevDate.getDate(), inMonth: false, disabled: true })
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+      const curr = new Date(year, month, d)
+      const iso = isoDay(curr)
+      cells.push({ iso, day: d, inMonth: true, disabled: iso < todayIso })
+    }
+    const trailing = (7 - (cells.length % 7)) % 7
+    for (let i = 1; i <= trailing; i++) {
+      const nextDate = new Date(year, month + 1, i)
+      const iso = isoDay(nextDate)
+      cells.push({ iso, day: nextDate.getDate(), inMonth: false, disabled: true })
+    }
+    return cells
+  }, [viewMonth, todayIso])
+
+  const updateCalendarPosition = () => {
+    if (!dateTriggerRef.current) return
+    const rect = dateTriggerRef.current.getBoundingClientRect()
+    const popWidth = Math.min(Math.max(rect.width, 304), window.innerWidth - 24)
+    const spaceBelow = window.innerHeight - rect.bottom
+    const popHeight = 326
+    const top =
+      spaceBelow < popHeight && rect.top > popHeight
+        ? Math.max(12, rect.top - popHeight - 8)
+        : Math.min(window.innerHeight - popHeight - 12, rect.bottom + 8)
+    const left = Math.min(Math.max(12, rect.left), window.innerWidth - popWidth - 12)
+    setCalCoords({ top, left, width: popWidth })
+  }
+
+  useEffect(() => {
+    if (!calOpen) return
+    updateCalendarPosition()
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node
+      if (
+        calPopoverRef.current?.contains(target) ||
+        dateTriggerRef.current?.contains(target)
+      ) {
+        return
+      }
+      setCalOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCalOpen(false)
+    }
+    window.addEventListener("mousedown", onOutside)
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("resize", updateCalendarPosition, { passive: true })
+    window.addEventListener("scroll", updateCalendarPosition, { passive: true, capture: true })
+    return () => {
+      window.removeEventListener("mousedown", onOutside)
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("resize", updateCalendarPosition)
+      window.removeEventListener("scroll", updateCalendarPosition, true)
+    }
+  }, [calOpen])
+
+  useLayoutEffect(() => {
+    if (!calOpen || !calPopoverRef.current) return
+    gsap.fromTo(
+      calPopoverRef.current,
+      { opacity: 0, y: -8, scale: 0.97 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform" }
+    )
+  }, [calOpen])
 
   const handleOpen = () => {
     if (isAnimatingRef.current || phase !== "button") return
@@ -56,7 +199,6 @@ export default function FittingMorphButton({
     isAnimatingRef.current = true
     gsap.killTweensOf(shell)
 
-    // Measure natural expanded form dimensions
     gsap.set(shell, { clearProps: "width,height,borderRadius,overflow" })
     const targetRect = shell.getBoundingClientRect()
     const revealItems = shell.querySelectorAll("[data-morph-item]")
@@ -79,7 +221,7 @@ export default function FittingMorphButton({
     tl.to(shell, {
       width: targetRect.width,
       height: targetRect.height,
-      borderRadius: 24,
+      borderRadius: 26,
       duration: 0.56,
       ease: "power3.inOut",
     }).to(
@@ -101,6 +243,7 @@ export default function FittingMorphButton({
   }, [phase])
 
   const handleClose = () => {
+    setCalOpen(false)
     if (isAnimatingRef.current) return
     const shell = shellRef.current
     if (!shell) {
@@ -149,6 +292,7 @@ export default function FittingMorphButton({
     e.preventDefault()
     if (submitting || !client.trim() || !phone.trim()) return
     setSubmitting(true)
+    setCalOpen(false)
 
     const current = loadData()
     const newFitting: Fitting = {
@@ -171,6 +315,10 @@ export default function FittingMorphButton({
     setPhase("success")
   }
 
+  const isLightTheme =
+    typeof document !== "undefined" &&
+    document.querySelector(".catalog-page")?.getAttribute("data-theme") === "light"
+
   if (phase === "button") {
     return (
       <div className="fmb-root">
@@ -180,7 +328,7 @@ export default function FittingMorphButton({
           className="catalog-bespoke-btn fmb-trigger-btn"
           onClick={handleOpen}
         >
-          <CalendarHeart size={18} />
+          <FontAwesomeIcon icon={faCalendarDays} />
           <span>{buttonLabel}</span>
         </button>
       </div>
@@ -195,7 +343,7 @@ export default function FittingMorphButton({
             <header className="fmb-head" data-morph-item>
               <div className="fmb-head-copy">
                 <span className="fmb-eyebrow">
-                  <Sparkles size={13} /> Réservation d&apos;Essayage · Sur-Mesure
+                  <FontAwesomeIcon icon={faWandMagicSparkles} /> Réservation d&apos;Essayage · Yaoundé
                 </span>
                 <h3>Planifier votre séance d&apos;essayage</h3>
               </div>
@@ -205,40 +353,42 @@ export default function FittingMorphButton({
                 onClick={handleClose}
                 aria-label="Fermer le formulaire d'essayage"
               >
-                <X size={17} />
+                <FontAwesomeIcon icon={faXmark} />
               </button>
             </header>
 
             <div className="fmb-grid">
+              {/* Nom complet — FontAwesome à l'intérieur du champ */}
               <div className="fmb-field" data-morph-item>
-                <span className="fmb-field-ico" aria-hidden="true">
-                  <User size={15} />
-                </span>
-                <div className="input-effect">
+                <div className="input-effect fmb-input-wrap">
+                  <span className="fmb-inside-ico" aria-hidden="true">
+                    <FontAwesomeIcon icon={faUser} />
+                  </span>
                   <input
                     type="text"
                     required
-                    className={`effect-21 ${client ? "has-content" : ""}`}
+                    className={`effect-21 fmb-has-ico ${client ? "has-content" : ""}`}
                     value={client}
                     placeholder=""
                     onChange={(e) => setClient(e.target.value)}
                   />
-                  <label>Votre nom complet *</label>
+                  <label>Nom complet *</label>
                   <span className="focus-border">
                     <i />
                   </span>
                 </div>
               </div>
 
+              {/* Téléphone / WhatsApp — FontAwesome à l'intérieur du champ */}
               <div className="fmb-field" data-morph-item>
-                <span className="fmb-field-ico" aria-hidden="true">
-                  <Phone size={15} />
-                </span>
-                <div className="input-effect">
+                <div className="input-effect fmb-input-wrap">
+                  <span className="fmb-inside-ico" aria-hidden="true">
+                    <FontAwesomeIcon icon={faPhone} />
+                  </span>
                   <input
                     type="tel"
                     required
-                    className={`effect-21 ${phone ? "has-content" : ""}`}
+                    className={`effect-21 fmb-has-ico ${phone ? "has-content" : ""}`}
                     value={phone}
                     placeholder=""
                     onChange={(e) => setPhone(e.target.value)}
@@ -250,37 +400,66 @@ export default function FittingMorphButton({
                 </div>
               </div>
 
+              {/* Type d'essayage — Cartes couture personnalisées avec FontAwesome & Poppins */}
               <div className="fmb-field fmb-field-select" data-morph-item>
-                <span className="fmb-select-label">Type d&apos;essayage</span>
-                <div className="fmb-pills">
-                  {FITTING_TYPES.map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      className={`fmb-pill ${fittingType === t ? "is-active" : ""}`}
-                      onClick={() => setFittingType(t)}
-                    >
-                      {t}
-                    </button>
-                  ))}
+                <span className="fmb-select-label">
+                  <FontAwesomeIcon icon={faScissors} /> Type d&apos;essayage
+                </span>
+                <div className="fmb-service-grid">
+                  {FITTING_OPTIONS.map((opt) => {
+                    const active = fittingType === opt.label
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        className={`fmb-service-card ${active ? "is-active" : ""}`}
+                        onClick={() => setFittingType(opt.label)}
+                      >
+                        <span className="fmb-service-ico" aria-hidden="true">
+                          <FontAwesomeIcon icon={opt.icon} />
+                        </span>
+                        <span className="fmb-service-text">
+                          <strong>{opt.label}</strong>
+                          <small>{opt.sub}</small>
+                        </span>
+                        <span className="fmb-service-check" aria-hidden="true">
+                          <FontAwesomeIcon icon={faCheck} />
+                        </span>
+                      </button>
+                    )
+                  })}
                 </div>
               </div>
 
+              {/* Date souhaitée — Calendrier Couture personnalisé */}
               <div className="fmb-field fmb-field-date" data-morph-item>
-                <span className="fmb-select-label">Date souhaitée</span>
-                <input
-                  type="date"
-                  required
-                  className="fmb-native-date"
-                  value={date}
-                  min={isoDay(new Date())}
-                  onChange={(e) => setDate(e.target.value)}
-                />
+                <span className="fmb-select-label">
+                  <FontAwesomeIcon icon={faCalendarDays} /> Date souhaitée
+                </span>
+                <button
+                  ref={dateTriggerRef}
+                  type="button"
+                  className={`fmb-date-trigger ${calOpen ? "is-open" : ""}`}
+                  onClick={() => {
+                    const d = parseIsoDate(date)
+                    setViewMonth({ year: d.getFullYear(), month: d.getMonth() })
+                    setCalOpen((o) => !o)
+                  }}
+                >
+                  <span className="fmb-date-trigger-ico" aria-hidden="true">
+                    <FontAwesomeIcon icon={faCalendarDays} />
+                  </span>
+                  <span className="fmb-date-trigger-val">{formatReadableDate(date)}</span>
+                  <span className="fmb-date-trigger-caret" aria-hidden="true">
+                    <FontAwesomeIcon icon={faChevronDown} />
+                  </span>
+                </button>
               </div>
 
+              {/* Créneau horaire — Grille couture Poppins */}
               <div className="fmb-field fmb-field-time" data-morph-item>
                 <span className="fmb-select-label">
-                  <Clock size={12} /> Créneau horaire
+                  <FontAwesomeIcon icon={faClock} /> Créneau horaire
                 </span>
                 <div className="fmb-time-grid">
                   {TIME_SLOTS.map((slot) => (
@@ -296,16 +475,20 @@ export default function FittingMorphButton({
                 </div>
               </div>
 
+              {/* Notes — FontAwesome à l'intérieur & label court */}
               <div className="fmb-field fmb-span-2 fmb-field-textarea" data-morph-item>
-                <div className="input-effect">
+                <div className="input-effect fmb-input-wrap fmb-textarea-wrap">
+                  <span className="fmb-inside-ico fmb-inside-ico-top" aria-hidden="true">
+                    <FontAwesomeIcon icon={faPenFancy} />
+                  </span>
                   <textarea
                     rows={2}
-                    className={`effect-21 ${notes ? "has-content" : ""}`}
+                    className={`effect-21 fmb-has-ico ${notes ? "has-content" : ""}`}
                     value={notes}
                     placeholder=""
                     onChange={(e) => setNotes(e.target.value)}
                   />
-                  <label>Silhouette, étoffe ou souhait particulier (optionnel)</label>
+                  <label>Notes ou souhaits</label>
                   <span className="focus-border">
                     <i />
                   </span>
@@ -318,7 +501,7 @@ export default function FittingMorphButton({
                 Annuler
               </button>
               <button type="submit" className="fmb-btn-submit" disabled={submitting}>
-                <Check size={16} />
+                <FontAwesomeIcon icon={faCheck} />
                 <span>{submitting ? "Enregistrement…" : "Confirmer l'Essayage"}</span>
               </button>
             </footer>
@@ -326,13 +509,14 @@ export default function FittingMorphButton({
         ) : (
           <div className="fmb-success" data-morph-item>
             <div className="fmb-success-badge">
-              <Check size={22} />
+              <FontAwesomeIcon icon={faCheck} />
             </div>
             <h3>Demande d&apos;essayage enregistrée</h3>
             <p>
-              Merci <strong>{client}</strong>. Votre séance du <strong>{date}</strong> à{" "}
-              <strong>{time}</strong> a été transmise à l&apos;atelier. Notre équipe vous
-              confirme le rendez-vous très rapidement.
+              Merci <strong>{client}</strong>. Votre séance du{" "}
+              <strong>{formatReadableDate(date)}</strong> à <strong>{time}</strong> a été
+              transmise à l&apos;atelier de Yaoundé. Notre équipe vous confirme le rendez-vous
+              très rapidement.
             </p>
             <button
               type="button"
@@ -349,6 +533,79 @@ export default function FittingMorphButton({
           </div>
         )}
       </div>
+
+      {/* Calendrier Couture personnalisé en portail */}
+      {calOpen &&
+        createPortal(
+          <div
+            ref={calPopoverRef}
+            className={`fmb-cal-popover ${isLightTheme ? "is-light" : "is-dark"}`}
+            style={{ top: calCoords.top, left: calCoords.left, width: calCoords.width }}
+            data-lenis-prevent
+            role="dialog"
+            aria-label="Choisir une date d'essayage"
+          >
+            <div className="fmb-cal-head">
+              <button
+                type="button"
+                className="fmb-cal-nav"
+                aria-label="Mois précédent"
+                onClick={() =>
+                  setViewMonth(({ year, month }) =>
+                    month === 0 ? { year: year - 1, month: 11 } : { year, month: month - 1 }
+                  )
+                }
+              >
+                <FontAwesomeIcon icon={faChevronLeft} />
+              </button>
+              <strong className="fmb-cal-month">
+                {MONTHS_FR[viewMonth.month]} {viewMonth.year}
+              </strong>
+              <button
+                type="button"
+                className="fmb-cal-nav"
+                aria-label="Mois suivant"
+                onClick={() =>
+                  setViewMonth(({ year, month }) =>
+                    month === 11 ? { year: year + 1, month: 0 } : { year, month: month + 1 }
+                  )
+                }
+              >
+                <FontAwesomeIcon icon={faChevronRight} />
+              </button>
+            </div>
+
+            <div className="fmb-cal-weekdays">
+              {WEEKDAYS.map((w) => (
+                <span key={w}>{w}</span>
+              ))}
+            </div>
+
+            <div className="fmb-cal-days">
+              {calendarDays.map((cell) => {
+                const isSelected = cell.iso === date
+                const isToday = cell.iso === todayIso
+                return (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    disabled={cell.disabled}
+                    className={`fmb-cal-day ${!cell.inMonth ? "is-outside" : ""} ${
+                      isToday ? "is-today" : ""
+                    } ${isSelected ? "is-selected" : ""}`}
+                    onClick={() => {
+                      setDate(cell.iso)
+                      setCalOpen(false)
+                    }}
+                  >
+                    {cell.day}
+                  </button>
+                )
+              })}
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

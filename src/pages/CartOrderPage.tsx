@@ -161,16 +161,6 @@ const formatCameroonPhoneDisplay = (raw: string): string => {
     return groups.length > 0 ? `+237 ${groups.join(" ")}` : "+237 "
   }
 
-  if (digits.startsWith("33")) {
-    const rest = digits.slice(2, 11)
-    const groups: string[] = []
-    if (rest.length > 0) groups.push(rest.slice(0, 1))
-    for (let i = 1; i < rest.length; i += 2) {
-      groups.push(rest.slice(i, i + 2))
-    }
-    return groups.length > 0 ? `+33 ${groups.join(" ")}` : "+33 "
-  }
-
   if (/^[62]\d{0,8}$/.test(digits)) {
     const rest = digits.slice(0, 9)
     const groups: string[] = []
@@ -1799,7 +1789,7 @@ export default function CartOrderPage() {
 
                   <div className="cart-tailor-effect21-stack">
                     <Input
-                      label="Prise de mesures & morphologie"
+                      label="Prise de mesures"
                       icon={Ruler}
                       value={measurements}
                       onChange={setMeasurements}
@@ -1807,7 +1797,7 @@ export default function CartOrderPage() {
                     />
 
                     <Input
-                      label="Vos exigences particulières (encolure, pagne, dentelle, traîne...)"
+                      label="Exigences particulières"
                       icon={PenTool}
                       isTextarea
                       rows={3}
@@ -2208,7 +2198,7 @@ export default function CartOrderPage() {
                 {paymentMethod === "AUTRES" && (
                   <div className="cart-aggregator-panel cart-gsap-right-item cart-lower-stack-section">
                     <Input
-                      label="Précisez le moyen souhaité (Carte Visa, Virement, Western Union...)"
+                      label="Moyen de paiement"
                       icon={CreditCard}
                       value={otherMethodDetail}
                       onChange={setOtherMethodDetail}

@@ -70,7 +70,7 @@ export default function CoutureTransitionVeil({
         </div>
 
         <p className="veil-subtitle">
-          Soie Naturelle de Côme • Dentelle de Calais-Caudry • Broderies Main
+          Soie Naturelle • Dentelle Fine • Broderies Main
         </p>
 
         {/* Jauge de fil d'or synchronisée avec le bouton */}

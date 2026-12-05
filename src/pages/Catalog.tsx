@@ -714,7 +714,7 @@ export default function Catalog() {
         <header ref={heroRef} className="catalog-hero-section">
           <div className="catalog-hero-pretitle">
             <Sparkles size={14} />
-            <span>Collection Officielle · Atelier Parisien</span>
+            <span>Collection Officielle · Atelier de Yaoundé</span>
           </div>
 
           <h1 className="catalog-hero-title">
@@ -723,8 +723,8 @@ export default function Catalog() {
 
           <p className="catalog-hero-subtitle">
             Découvrez l'intégralité de nos 32 créations d'exception. De la soie sauvage de Côme
-            à la dentelle de Calais-Caudry, chaque pièce est façonnée à la main selon
-            les règles les plus strictes du sur-mesure et de l'artisanat français.
+            à la dentelle fine rebrodée main, chaque pièce est façonnée selon
+            les règles les plus strictes du sur-mesure et du savoir-faire camerounais.
           </p>
 
           <div className="catalog-stats-row">

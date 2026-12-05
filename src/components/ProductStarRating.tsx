@@ -235,7 +235,7 @@ export default function ProductStarRating({
                       aria-label="Votre nom (optionnel)"
                       onChange={(e) => setClientName(e.target.value)}
                     />
-                    <label>Votre nom (optionnel)</label>
+                    <label>Votre nom</label>
                     <span className="focus-border">
                       <i />
                     </span>
@@ -253,7 +253,7 @@ export default function ProductStarRating({
                       aria-label="Expliquez votre note"
                       onChange={(e) => setComment(e.target.value)}
                     />
-                    <label>Pourquoi cette note ? Partagez votre ressenti…</label>
+                    <label>Votre commentaire</label>
                     <span className="focus-border">
                       <i />
                     </span>

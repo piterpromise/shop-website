@@ -113,7 +113,7 @@ export const products: Product[] = [
     color: "bg-gradient-product-1",
     image: "/couture/wedding7.webp",
     badge: "Nouvelle Collection",
-    description: "Bustier cœur en dentelle de Calais rebrodée à la main et jupe vaporeuse à traîne cathédrale.",
+    description: "Bustier cœur en dentelle fine rebrodée à la main et jupe vaporeuse à traîne cathédrale.",
     longDescription: "Façonnée dans notre atelier pour sublimer le port de tête et la taille, la robe Céleste associe un corset baleiné invisible à des appliqués floraux cousus point par point sur un tulle illusion d'une légèreté absolue.",
     model: "MARIÉE-CEL-01",
     sizes: ["Sur-Mesure", "34 / 36", "38 / 40", "42 / 44", "46+"],
@@ -687,7 +687,7 @@ export const products: Product[] = [
     image: "/couture/party-dress17.webp",
     badge: "Savoir-Faire",
     description: "Corset à 14 baleines spirales souples, entoilage soie et laçage dos au ruban de satin.",
-    longDescription: "Façonné selon les règles de la haute corseterie parisienne, ce bustier galbe la taille sans jamais comprimer et soutient le port de tête.",
+    longDescription: "Façonné selon les règles de la haute corseterie d'atelier, ce bustier galbe la taille sans jamais comprimer et soutient le port de tête.",
     model: "CORS-MAI-29",
     sizes: ["100% Sur-Mesure", "34 / 36", "38 / 40", "42 / 44"],
     colors: [
@@ -771,7 +771,7 @@ export const getProductCoutureSpecs = (product: Product): CoutureSpecs => {
   switch (product.categoryKey) {
     case "wedding":
       return {
-        fabric: "Dentelle de Calais & Soie",
+        fabric: "Dentelle Fine & Soie",
         craftHours: "75 à 95h Façon Main",
         fittings: "3 Séances Privées",
         structureNote: "Corset interne baleiné invisible, doublure en pongé de soie pure et traîne rebrodée au point d'esprit.",

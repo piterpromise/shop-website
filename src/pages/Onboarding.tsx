@@ -21,7 +21,7 @@ const ONBOARDING_IMAGES: OnboardingSlide[] = [
     src: "/couture/wedding1.webp",
     title: "Robe de Mariée « Céleste »",
     category: "Haute Couture Nuptiale",
-    subtitle: "Dentelle de Calais rebrodée main & traîne cathédrale vaporeuse",
+    subtitle: "Dentelle fine rebrodée main & traîne cathédrale vaporeuse",
     orientation: "landscape",
   },
   {

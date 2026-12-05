@@ -5,7 +5,7 @@ import { Chips, Confirm, Empty, Field21, Modal, PageHead, Segment, Select21, cx 
 import { FITTING_STATUS_LABEL, fmtDay, isoDay, uid, useDash, type Fitting, type FittingStatus } from "../store";
 
 type Mode = "day" | "upcoming" | "all";
-const SALONS = ["Boudoir Vendôme", "Salon Lumière", "Atelier Faubourg"];
+const SALONS = ["Atelier Principal", "Cabine Lumière", "Cabine Prestige"];
 
 export default function Fittings() {
   const { data, update, intent, clearIntent, notify } = useDash();
@@ -248,7 +248,7 @@ export default function Fittings() {
             { id: "all", label: "Tout l'historique", count: data.fittings.length },
           ]}
         />
-        <Field21 className="cd-toolbar-search" label="Rechercher une cliente, un salon" icon={Search} value={query} onChange={setQuery} />
+        <Field21 className="cd-toolbar-search" label="Rechercher…" icon={Search} value={query} onChange={setQuery} />
       </div>
 
       <div ref={listWrapRef}>

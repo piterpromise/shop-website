@@ -235,7 +235,7 @@ export default function Orders() {
           <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
           <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
           <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
-          <Field20 className="cd-span-2" label="Notes d'atelier & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
+          <Field20 className="cd-span-2" label="Notes & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
         </div>
       </Modal>
 

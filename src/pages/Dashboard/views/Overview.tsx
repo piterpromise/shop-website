@@ -1505,7 +1505,7 @@ export default function Overview() {
                   aria-label="Rechercher dans l'activité de l'atelier"
                   onChange={(e) => setQ(e.target.value)}
                 />
-                <label>Rechercher une commande, cliente, essayage ou création…</label>
+                <label>Rechercher…</label>
                 <span className="focus-border">
                   <i />
                 </span>
