@@ -279,9 +279,9 @@ export default function Fittings() {
                     </li>
                   )}
                 </ul>
-                <div className="cd-row-between cd-card-foot">
+                <div className="cd-card-foot cd-fitting-foot">
                   <Segment
-                    className="cd-segment-sm"
+                    className="cd-segment-sm cd-segment-full"
                     value={f.status}
                     onChange={(s) => setStatus(f, s)}
                     options={(["CONFIRME", "EN_ATTENTE", "ANNULE"] as FittingStatus[]).map((s) => ({
@@ -289,14 +289,6 @@ export default function Fittings() {
                       label: FITTING_STATUS_LABEL[s],
                     }))}
                   />
-                  <div className="cd-inline">
-                    <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => openEdit(f)} aria-label="Modifier">
-                      <Pencil size={14} />
-                    </button>
-                    <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => setToDelete(f)} aria-label="Supprimer">
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
                 </div>
               </article>
             ))}

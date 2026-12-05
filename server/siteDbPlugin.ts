@@ -5,21 +5,64 @@ import type { Plugin } from "vite";
 import { Pool } from "pg";
 import nodemailer from "nodemailer";
 
-function loadDatabaseUrl(): string {
-  if (process.env.DATABASE_URL) {
-    return process.env.DATABASE_URL.split("?")[0];
-  }
+function loadEnvMap(): Record<string, string> {
+  const out: Record<string, string> = {};
   try {
     const envPath = path.resolve(process.cwd(), ".env");
     if (fs.existsSync(envPath)) {
       const content = fs.readFileSync(envPath, "utf-8");
-      const m = content.match(/^DATABASE_URL=["']?([^"'\r\n]+)["']?/m);
-      if (m?.[1]) return m[1].split("?")[0];
+      for (const line of content.split(/\r?\n/)) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eq = trimmed.indexOf("=");
+        if (eq === -1) continue;
+        const key = trimmed.slice(0, eq).trim();
+        const val = trimmed.slice(eq + 1).trim().replace(/^["']|["']$/g, "");
+        out[key] = val;
+      }
     }
   } catch {
     /* ignore */
   }
+  return out;
+}
+
+function getEnvValue(key: string): string {
+  const fromFile = loadEnvMap()[key];
+  return (fromFile || process.env[key] || "").trim();
+}
+
+function loadDatabaseUrl(): string {
+  const raw = getEnvValue("DATABASE_URL");
+  if (raw) return raw.split("?")[0];
   return "postgresql://site_admin:site_couture_2026@127.0.0.1:5433/site";
+}
+
+function createSmtpTransporter() {
+  const smtpUser = getEnvValue("SMTP_USER");
+  const smtpPass = getEnvValue("SMTP_PASS");
+  let smtpHost = getEnvValue("SMTP_HOST");
+  let smtpPort = Number(getEnvValue("SMTP_PORT") || 0);
+
+  if (!smtpUser || !smtpPass) return null;
+
+  // Raccourci automatique Gmail si l'utilisateur met un compte @gmail.com sans SMTP_HOST
+  if (!smtpHost && smtpUser.toLowerCase().endsWith("@gmail.com")) {
+    smtpHost = "smtp.gmail.com";
+    smtpPort = smtpPort || 465;
+  }
+  if (!smtpHost) return null;
+  if (!smtpPort) smtpPort = 587;
+
+  return {
+    from: getEnvValue("SMTP_FROM") || smtpUser,
+    transporter: nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+    }),
+  };
 }
 
 let poolInstance: Pool | null = null;
@@ -404,7 +447,7 @@ export function siteDbApiPlugin(): Plugin {
           const timeSlot = String(body.time ?? "").trim();
           const notes = String(body.notes ?? "").trim();
           const adminTo =
-            process.env.ADMIN_EMAIL ||
+            getEnvValue("ADMIN_EMAIL") ||
             String(body.adminEmail ?? "").trim() ||
             "maisonincandescence@gmail.com";
 
@@ -438,57 +481,98 @@ export function siteDbApiPlugin(): Plugin {
             </div>
           `;
 
-          const smtpHost = process.env.SMTP_HOST;
-          const smtpPort = Number(process.env.SMTP_PORT || 587);
-          const smtpUser = process.env.SMTP_USER;
-          const smtpPass = process.env.SMTP_PASS;
-          const smtpFrom = process.env.SMTP_FROM || smtpUser || "maisonincandescence@gmail.com";
-
+          const smtp = createSmtpTransporter();
           let dispatched = false;
-          if (smtpHost && smtpUser && smtpPass) {
-            const transporter = nodemailer.createTransport({
-              host: smtpHost,
-              port: smtpPort,
-              secure: smtpPort === 465,
-              auth: { user: smtpUser, pass: smtpPass },
-            });
-
-            await Promise.all([
-              transporter.sendMail({
-                from: `"Maison Incandescence" <${smtpFrom}>`,
-                to: clientEmail,
-                subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
-                html: wrapMail(
-                  "Votre demande d'essayage est bien enregistrée",
-                  `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
-                ),
-              }),
-              transporter.sendMail({
-                from: `"Maison Incandescence" <${smtpFrom}>`,
-                to: adminTo,
-                replyTo: clientEmail,
-                subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
-                html: wrapMail(
-                  "Nouvelle réservation d'essayage",
-                  `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
-                ),
-              }),
-            ]);
-            dispatched = true;
+          let smtpError = "";
+          if (smtp) {
+            try {
+              await Promise.all([
+                smtp.transporter.sendMail({
+                  from: `"Maison Incandescence" <${smtp.from}>`,
+                  to: clientEmail,
+                  subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
+                  html: wrapMail(
+                    "Votre demande d'essayage est bien enregistrée",
+                    `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
+                  ),
+                }),
+                smtp.transporter.sendMail({
+                  from: `"Maison Incandescence" <${smtp.from}>`,
+                  to: adminTo,
+                  replyTo: clientEmail,
+                  subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
+                  html: wrapMail(
+                    "Nouvelle réservation d'essayage",
+                    `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
+                  ),
+                }),
+              ]);
+              dispatched = true;
+            } catch (mailErr) {
+              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
+              console.error("[site-db] SMTP sendMail error:", smtpError);
+            }
           }
 
           await pool.query(
             `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'fittings', $1)`,
             [
-              `${dispatched ? "Envoyé" : "Enregistré (SMTP à configurer)"} -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
+              `${
+                dispatched
+                  ? "Envoyé"
+                  : smtpError
+                    ? `Erreur SMTP (${smtpError})`
+                    : "Enregistré (SMTP à configurer dans .env)"
+              } -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
             ]
           );
 
           return sendJson(res, 200, {
             ok: true,
             dispatched,
+            smtpError: smtpError || undefined,
             recipients: [clientEmail, adminTo],
           });
+        }
+
+        // 5b. Envoi de réponse conciergerie par e-mail à la cliente
+        if (pathname === "/api/site/send-reply-email" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            to?: string;
+            clientName?: string;
+            subject?: string;
+            replyText?: string;
+          };
+          const to = String(body.to ?? "").trim();
+          const clientName = String(body.clientName ?? "").trim();
+          const subject = String(body.subject ?? "Votre demande").trim();
+          const replyText = String(body.replyText ?? "").trim();
+          const esc = (s: string) =>
+            s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+          const smtp = createSmtpTransporter();
+          let dispatched = false;
+          if (smtp && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
+            try {
+              await smtp.transporter.sendMail({
+                from: `"Maison Incandescence" <${smtp.from}>`,
+                to,
+                subject: `Re : ${subject}`,
+                html: `
+                  <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+                    <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Conciergerie Yaoundé</p>
+                    <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
+                    <div style="font-size:14px;line-height:1.7;color:#2b241d;white-space:pre-line;">${esc(replyText)}</div>
+                    <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.</p>
+                  </div>
+                `,
+              });
+              dispatched = true;
+            } catch (mailErr) {
+              console.error("[site-db] SMTP reply error:", mailErr);
+            }
+          }
+          return sendJson(res, 200, { ok: true, dispatched });
         }
 
         // 6. Clean reset (empties all tables, zero fake data)
