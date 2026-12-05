@@ -269,9 +269,9 @@ export default function Concierge() {
                 )}
 
                 {parsed.notes && (
-                  <p className="cd-cg-note" title={parsed.notes}>
-                    « {parsed.notes} »
-                  </p>
+                  <div className="cd-cg-note" title={parsed.notes}>
+                    <span>« {parsed.notes} »</span>
+                  </div>
                 )}
 
                 <footer className="cd-cg-foot" onClick={(e) => e.stopPropagation()}>

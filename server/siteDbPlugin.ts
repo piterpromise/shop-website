@@ -552,6 +552,7 @@ export function siteDbApiPlugin(): Plugin {
 
           const smtp = createSmtpTransporter();
           let dispatched = false;
+          let smtpError = "";
           if (smtp && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
             try {
               await smtp.transporter.sendMail({
@@ -569,10 +570,17 @@ export function siteDbApiPlugin(): Plugin {
               });
               dispatched = true;
             } catch (mailErr) {
-              console.error("[site-db] SMTP reply error:", mailErr);
+              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
+              console.error("[site-db] SMTP reply error:", smtpError);
             }
           }
-          return sendJson(res, 200, { ok: true, dispatched });
+          await pool.query(
+            `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'messages', $1)`,
+            [
+              `${dispatched ? "Réponse envoyée" : smtpError ? `Erreur SMTP (${smtpError})` : "Non envoyé"} -> ${to} (${subject})`,
+            ]
+          );
+          return sendJson(res, 200, { ok: true, dispatched, smtpError: smtpError || undefined });
         }
 
         // 6. Clean reset (empties all tables, zero fake data)
