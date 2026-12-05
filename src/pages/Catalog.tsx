@@ -311,9 +311,8 @@ export default function Catalog() {
             scrollTrigger: {
               trigger: heroEl,
               start: "top 95%",
-              end: "bottom 12%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
+              toggleActions: "play none none none",
+              once: true,
             },
           }
         )
@@ -333,9 +332,8 @@ export default function Catalog() {
             scrollTrigger: {
               trigger: filterEl,
               start: "top 92%",
-              end: "bottom 10%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
+              toggleActions: "play none none none",
+              once: true,
             },
           }
         )
@@ -355,9 +353,8 @@ export default function Catalog() {
             scrollTrigger: {
               trigger: toolbarEl,
               start: "top 92%",
-              end: "bottom 10%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
+              toggleActions: "play none none none",
+              once: true,
             },
           }
         )
@@ -375,10 +372,9 @@ export default function Catalog() {
             force3D: true,
             scrollTrigger: {
               trigger: bespokeEl,
-              start: "top 88%",
-              end: "bottom 10%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
+              start: "top 92%",
+              toggleActions: "play none none none",
+              once: true,
             },
           }
         )
@@ -396,10 +392,9 @@ export default function Catalog() {
             force3D: true,
             scrollTrigger: {
               trigger: footerEl,
-              start: "top 94%",
-              end: "bottom 5%",
-              toggleActions: "play reverse play reverse",
-              fastScrollEnd: true,
+              start: "top 96%",
+              toggleActions: "play none none none",
+              once: true,
             },
           }
         )

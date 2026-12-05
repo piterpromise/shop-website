@@ -1356,7 +1356,7 @@ export default function CartOrderPage() {
 
                       <div className="api-config-grid">
                         <div>
-                          <label>Nom Marchand (Enseigne)</label>
+                          <label>Nom Marchand</label>
                           <input
                             type="text"
                             value={merchantConfig.merchantDisplayName}
@@ -1906,7 +1906,7 @@ export default function CartOrderPage() {
                           value={deliveryDateLabel}
                           placeholder=""
                         />
-                        <label>Date souhaitée de livraison</label>
+                        <label>Date de livraison</label>
                         <span className="focus-border">
                           <i />
                         </span>

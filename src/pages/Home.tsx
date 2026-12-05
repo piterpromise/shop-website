@@ -1317,10 +1317,10 @@ const CONTACT_SUBJECT_OPTIONS = [
 ] as const
 
 const CONTACT_MESSAGE_LABELS: Record<(typeof CONTACT_SUBJECT_OPTIONS)[number], string> = {
-  "Robe Mariée": "Votre robe de mariée de rêve & vos inspirations *",
-  "Sur-Mesure": "Votre projet sur-mesure, étoffes & occasion *",
-  "Retouches": "Pièce à retoucher ou transformer & ajustements souhaités *",
-  "Location": "Style de robe recherché & détails de votre cérémonie *",
+  "Robe Mariée": "Votre robe & inspirations *",
+  "Sur-Mesure": "Votre projet sur-mesure *",
+  "Retouches": "Pièce & retouches *",
+  "Location": "Robe souhaitée & date *",
 }
 
 const getMonthCalendarDays = (year: number, month: number): CalendarDayCell[] => {
@@ -7387,7 +7387,7 @@ export default function Home() {
                             aria-expanded={isContactDatePickerOpen}
                             aria-haspopup="dialog"
                           />
-                          <label>Date de votre événement</label>
+                          <label>Date de l&apos;événement</label>
                           <span className="focus-border">
                             <i />
                           </span>
@@ -7508,7 +7508,7 @@ export default function Home() {
                       <label>
                         {CONTACT_MESSAGE_LABELS[
                           contactSubject as (typeof CONTACT_SUBJECT_OPTIONS)[number]
-                        ] || "Votre message & inspirations *"}
+                        ] || "Votre message *"}
                       </label>
                       <span className="focus-border">
                         <i />

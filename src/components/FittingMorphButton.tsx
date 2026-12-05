@@ -8,8 +8,11 @@ import {
   faChevronDown,
   faChevronLeft,
   faChevronRight,
+  faCircleCheck,
+  faCircleExclamation,
   faClock,
   faCrown,
+  faEnvelope,
   faGem,
   faPenFancy,
   faPhone,
@@ -19,7 +22,7 @@ import {
   faWandMagicSparkles,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons"
-import { isoDay, loadData, saveData, uid, type Fitting } from "@/pages/Dashboard/store"
+import { isoDay, loadData, saveData, uid, type Fitting, type Message } from "@/pages/Dashboard/store"
 import { syncCollectionToDb } from "@/pages/Dashboard/data/repository"
 import "./FittingMorphButton.css"
 
@@ -47,6 +50,24 @@ const MONTHS_FR = [
   "Décembre",
 ]
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
+
+/** Formate strictement en chiffres camerounais : 6XX XX XX XX (sans aucune lettre) */
+function formatCameroonLocalPhone(raw: string): string {
+  let digits = raw.replace(/\D/g, "")
+  if (digits.startsWith("237") && digits.length > 9) {
+    digits = digits.slice(3)
+  }
+  digits = digits.slice(0, 9)
+  const parts: string[] = []
+  if (digits.length > 0) parts.push(digits.slice(0, 1))
+  if (digits.length > 1) parts.push(digits.slice(1, 3))
+  if (digits.length > 3) parts.push(digits.slice(3, 5))
+  if (digits.length > 5) parts.push(digits.slice(5, 7))
+  if (digits.length > 7) parts.push(digits.slice(7, 9))
+  return parts.join(" ")
+}
+
 function parseIsoDate(iso: string): Date {
   const [y, m, d] = iso.split("-").map(Number)
   return new Date(y || 2026, (m || 1) - 1, d || 1)
@@ -73,7 +94,10 @@ export default function FittingMorphButton({
 }: FittingMorphButtonProps) {
   const [phase, setPhase] = useState<"button" | "form" | "success">("button")
   const [client, setClient] = useState("")
-  const [phone, setPhone] = useState("")
+  const [email, setEmail] = useState("")
+  const [emailTouched, setEmailTouched] = useState(false)
+  const [phoneLocal, setPhoneLocal] = useState("")
+  const [phoneTouched, setPhoneTouched] = useState(false)
   const [fittingType, setFittingType] = useState<string>(FITTING_OPTIONS[0].label)
   const [date, setDate] = useState(() => {
     const d = new Date()
@@ -82,6 +106,7 @@ export default function FittingMorphButton({
   })
   const [time, setTime] = useState<string>("14:00")
   const [notes, setNotes] = useState("")
+  const [formError, setFormError] = useState("")
   const [submitting, setSubmitting] = useState(false)
 
   // Custom calendar popover state
@@ -104,11 +129,14 @@ export default function FittingMorphButton({
   const isAnimatingRef = useRef(false)
 
   const todayIso = useMemo(() => isoDay(new Date()), [])
+  const phoneDigits = phoneLocal.replace(/\D/g, "")
+  const isPhoneValid = phoneDigits.length === 9
+  const isEmailValid = EMAIL_REGEX.test(email.trim())
 
   const calendarDays = useMemo(() => {
     const { year, month } = viewMonth
     const firstOfMonth = new Date(year, month, 1)
-    const startOffset = (firstOfMonth.getDay() + 6) % 7 // Monday = 0
+    const startOffset = (firstOfMonth.getDay() + 6) % 7
     const daysInMonth = new Date(year, month + 1, 0).getDate()
     const cells: { iso: string; day: number; inMonth: boolean; disabled: boolean }[] = []
 
@@ -188,6 +216,7 @@ export default function FittingMorphButton({
       const rect = buttonRef.current.getBoundingClientRect()
       pillMetricsRef.current = { width: rect.width, height: rect.height }
     }
+    setFormError("")
     setPhase("form")
   }
 
@@ -290,15 +319,37 @@ export default function FittingMorphButton({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (submitting || !client.trim() || !phone.trim()) return
+    if (submitting) return
+
+    setEmailTouched(true)
+    setPhoneTouched(true)
+
+    if (!client.trim()) {
+      setFormError("Veuillez renseigner votre nom complet.")
+      return
+    }
+    if (!isEmailValid) {
+      setFormError("Veuillez saisir une adresse e-mail valide (ex. nom@domaine.com).")
+      return
+    }
+    if (!isPhoneValid) {
+      setFormError("Veuillez saisir un numéro camerounais à 9 chiffres (ex. 6 90 12 34 56).")
+      return
+    }
+
+    setFormError("")
     setSubmitting(true)
     setCalOpen(false)
 
+    const fullPhone = `+237 ${phoneLocal}`
+    const readableDate = formatReadableDate(date)
     const current = loadData()
+
+    // 1. Enregistrement dans PostgreSQL -> fittings (Dashboard Essayages)
     const newFitting: Fitting = {
       id: uid("rdv"),
       client: client.trim(),
-      phone: phone.trim(),
+      phone: fullPhone,
       type: notes.trim() ? `${fittingType} — ${notes.trim()}` : fittingType,
       date,
       time,
@@ -307,9 +358,50 @@ export default function FittingMorphButton({
       status: "EN_ATTENTE",
     }
 
+    // 2. Envoi dans le Dashboard -> Messages / Conciergerie avec toutes les infos
+    const newMessage: Message = {
+      id: uid("msg"),
+      name: client.trim(),
+      email: email.trim(),
+      subject: `Demande d'essayage · ${fittingType}`,
+      body: [
+        `Nouvelle réservation d'essayage enregistrée depuis le Catalogue :`,
+        `• Cliente : ${client.trim()}`,
+        `• E-mail : ${email.trim()}`,
+        `• Téléphone / WhatsApp : ${fullPhone}`,
+        `• Type d'essayage : ${fittingType}`,
+        `• Date souhaitée : ${readableDate}`,
+        `• Créneau horaire : ${time}`,
+        `• Notes : ${notes.trim() || "Aucune note particulière"}`,
+      ].join("\n"),
+      date: isoDay(new Date()),
+      read: false,
+      replied: false,
+    }
+
     const nextFittings = [newFitting, ...current.fittings]
-    saveData({ ...current, fittings: nextFittings })
-    await syncCollectionToDb("fittings", nextFittings)
+    const nextMessages = [newMessage, ...current.messages]
+    saveData({ ...current, fittings: nextFittings, messages: nextMessages })
+
+    await Promise.all([
+      syncCollectionToDb("fittings", nextFittings),
+      syncCollectionToDb("messages", nextMessages),
+      fetch("/api/site/send-fitting-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          client: client.trim(),
+          email: email.trim(),
+          phone: fullPhone,
+          fittingType,
+          date,
+          readableDate,
+          time,
+          notes: notes.trim(),
+          adminEmail: current.profile.email || "maisonincandescence@gmail.com",
+        }),
+      }).catch(() => undefined),
+    ])
 
     setSubmitting(false)
     setPhase("success")
@@ -339,7 +431,7 @@ export default function FittingMorphButton({
     <div className="fmb-root">
       <div ref={shellRef} className="fmb-shell">
         {phase === "form" ? (
-          <form className="fmb-form" onSubmit={handleSubmit}>
+          <form className="fmb-form" onSubmit={handleSubmit} noValidate>
             <header className="fmb-head" data-morph-item>
               <div className="fmb-head-copy">
                 <span className="fmb-eyebrow">
@@ -358,7 +450,7 @@ export default function FittingMorphButton({
             </header>
 
             <div className="fmb-grid">
-              {/* Nom complet — FontAwesome à l'intérieur du champ */}
+              {/* Nom complet */}
               <div className="fmb-field" data-morph-item>
                 <div className="input-effect fmb-input-wrap">
                   <span className="fmb-inside-ico" aria-hidden="true">
@@ -379,28 +471,89 @@ export default function FittingMorphButton({
                 </div>
               </div>
 
-              {/* Téléphone / WhatsApp — FontAwesome à l'intérieur du champ */}
+              {/* Téléphone Cameroun +237 — chiffres uniquement */}
               <div className="fmb-field" data-morph-item>
-                <div className="input-effect fmb-input-wrap">
-                  <span className="fmb-inside-ico" aria-hidden="true">
-                    <FontAwesomeIcon icon={faPhone} />
+                <div className="input-effect fmb-input-wrap fmb-phone-wrap">
+                  <span className="fmb-phone-prefix" aria-hidden="true">
+                    <FontAwesomeIcon icon={faPhone} className="fmb-phone-prefix-ico" />
+                    <span>+237</span>
                   </span>
                   <input
                     type="tel"
+                    inputMode="numeric"
                     required
-                    className={`effect-21 fmb-has-ico ${phone ? "has-content" : ""}`}
-                    value={phone}
+                    className={`effect-21 fmb-phone-input ${phoneLocal ? "has-content" : ""} ${
+                      phoneTouched && !isPhoneValid ? "is-invalid" : ""
+                    }`}
+                    value={phoneLocal}
                     placeholder=""
-                    onChange={(e) => setPhone(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.ctrlKey || e.metaKey || e.altKey) return
+                      const allowed = [
+                        "Backspace",
+                        "Delete",
+                        "Tab",
+                        "ArrowLeft",
+                        "ArrowRight",
+                        "Home",
+                        "End",
+                        "Enter",
+                      ]
+                      if (!allowed.includes(e.key) && !/^\d$/.test(e.key)) {
+                        e.preventDefault()
+                      }
+                    }}
+                    onChange={(e) => setPhoneLocal(formatCameroonLocalPhone(e.target.value))}
+                    onBlur={() => setPhoneTouched(true)}
                   />
                   <label>Téléphone / WhatsApp *</label>
+                  {phoneLocal && (
+                    <span
+                      className={`fmb-status-ico ${isPhoneValid ? "is-valid" : "is-error"}`}
+                      aria-hidden="true"
+                    >
+                      <FontAwesomeIcon icon={isPhoneValid ? faCircleCheck : faCircleExclamation} />
+                    </span>
+                  )}
                   <span className="focus-border">
                     <i />
                   </span>
                 </div>
               </div>
 
-              {/* Type d'essayage — Cartes couture personnalisées avec FontAwesome & Poppins */}
+              {/* Adresse e-mail avec vérificateur en direct */}
+              <div className="fmb-field fmb-span-2" data-morph-item>
+                <div className="input-effect fmb-input-wrap">
+                  <span className="fmb-inside-ico" aria-hidden="true">
+                    <FontAwesomeIcon icon={faEnvelope} />
+                  </span>
+                  <input
+                    type="email"
+                    required
+                    className={`effect-21 fmb-has-ico fmb-has-status ${email ? "has-content" : ""} ${
+                      emailTouched && !isEmailValid ? "is-invalid" : ""
+                    }`}
+                    value={email}
+                    placeholder=""
+                    onChange={(e) => setEmail(e.target.value)}
+                    onBlur={() => setEmailTouched(true)}
+                  />
+                  <label>Adresse e-mail *</label>
+                  {email.trim().length > 0 && (
+                    <span
+                      className={`fmb-status-ico ${isEmailValid ? "is-valid" : "is-error"}`}
+                      aria-hidden="true"
+                    >
+                      <FontAwesomeIcon icon={isEmailValid ? faCircleCheck : faCircleExclamation} />
+                    </span>
+                  )}
+                  <span className="focus-border">
+                    <i />
+                  </span>
+                </div>
+              </div>
+
+              {/* Type d'essayage */}
               <div className="fmb-field fmb-field-select" data-morph-item>
                 <span className="fmb-select-label">
                   <FontAwesomeIcon icon={faScissors} /> Type d&apos;essayage
@@ -456,7 +609,7 @@ export default function FittingMorphButton({
                 </button>
               </div>
 
-              {/* Créneau horaire — Grille couture Poppins */}
+              {/* Créneau horaire */}
               <div className="fmb-field fmb-field-time" data-morph-item>
                 <span className="fmb-select-label">
                   <FontAwesomeIcon icon={faClock} /> Créneau horaire
@@ -475,15 +628,15 @@ export default function FittingMorphButton({
                 </div>
               </div>
 
-              {/* Notes — FontAwesome à l'intérieur & label court */}
+              {/* Notes — Textarea agrandi avec label & icône centrés */}
               <div className="fmb-field fmb-span-2 fmb-field-textarea" data-morph-item>
                 <div className="input-effect fmb-input-wrap fmb-textarea-wrap">
-                  <span className="fmb-inside-ico fmb-inside-ico-top" aria-hidden="true">
+                  <span className="fmb-inside-ico fmb-textarea-ico" aria-hidden="true">
                     <FontAwesomeIcon icon={faPenFancy} />
                   </span>
                   <textarea
-                    rows={2}
-                    className={`effect-21 fmb-has-ico ${notes ? "has-content" : ""}`}
+                    rows={4}
+                    className={`effect-21 fmb-has-ico fmb-textarea ${notes ? "has-content" : ""}`}
                     value={notes}
                     placeholder=""
                     onChange={(e) => setNotes(e.target.value)}
@@ -495,6 +648,13 @@ export default function FittingMorphButton({
                 </div>
               </div>
             </div>
+
+            {formError && (
+              <div className="fmb-error-banner" role="alert" data-morph-item>
+                <FontAwesomeIcon icon={faCircleExclamation} />
+                <span>{formError}</span>
+              </div>
+            )}
 
             <footer className="fmb-foot" data-morph-item>
               <button type="button" className="fmb-btn-cancel" onClick={handleClose}>
@@ -511,20 +671,24 @@ export default function FittingMorphButton({
             <div className="fmb-success-badge">
               <FontAwesomeIcon icon={faCheck} />
             </div>
-            <h3>Demande d&apos;essayage enregistrée</h3>
+            <h3>Demande d&apos;essayage confirmée</h3>
             <p>
               Merci <strong>{client}</strong>. Votre séance du{" "}
-              <strong>{formatReadableDate(date)}</strong> à <strong>{time}</strong> a été
-              transmise à l&apos;atelier de Yaoundé. Notre équipe vous confirme le rendez-vous
-              très rapidement.
+              <strong>{formatReadableDate(date)}</strong> à <strong>{time}</strong> est enregistrée
+              en base et transmise à l&apos;atelier. Un récapitulatif complet a été envoyé à{" "}
+              <strong>{email}</strong> ainsi qu&apos;à notre direction.
             </p>
             <button
               type="button"
               className="fmb-btn-cancel"
               onClick={() => {
                 setClient("")
-                setPhone("")
+                setEmail("")
+                setEmailTouched(false)
+                setPhoneLocal("")
+                setPhoneTouched(false)
                 setNotes("")
+                setFormError("")
                 handleClose()
               }}
             >

@@ -1150,7 +1150,7 @@ export default function CoutureCartOrderModal({
                         value={deliveryDateLabel}
                         placeholder=""
                       />
-                      <label>Date souhaitée de livraison</label>
+                      <label>Date de livraison</label>
                       <span className="focus-border">
                         <i />
                       </span>

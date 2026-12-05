@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { Pool } from "pg";
+import nodemailer from "nodemailer";
 
 function loadDatabaseUrl(): string {
   if (process.env.DATABASE_URL) {
@@ -381,7 +382,116 @@ export function siteDbApiPlugin(): Plugin {
           });
         }
 
-        // 5. Clean reset (empties all tables, zero fake data)
+        // 5. Envoi d'e-mail d'essayage (client + admin) avec toutes les informations
+        if (pathname === "/api/site/send-fitting-email" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            client?: string;
+            email?: string;
+            phone?: string;
+            fittingType?: string;
+            date?: string;
+            readableDate?: string;
+            time?: string;
+            notes?: string;
+            adminEmail?: string;
+          };
+
+          const clientName = String(body.client ?? "").trim();
+          const clientEmail = String(body.email ?? "").trim();
+          const clientPhone = String(body.phone ?? "").trim();
+          const fittingType = String(body.fittingType ?? "Essayage Sur-Mesure").trim();
+          const dateLabel = String(body.readableDate ?? body.date ?? "").trim();
+          const timeSlot = String(body.time ?? "").trim();
+          const notes = String(body.notes ?? "").trim();
+          const adminTo =
+            process.env.ADMIN_EMAIL ||
+            String(body.adminEmail ?? "").trim() ||
+            "maisonincandescence@gmail.com";
+
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+          if (!emailRegex.test(clientEmail)) {
+            return sendJson(res, 400, { ok: false, error: "Adresse e-mail invalide" });
+          }
+
+          const esc = (s: string) =>
+            s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+          const detailsHtml = `
+            <table style="width:100%;border-collapse:collapse;margin:18px 0;font-size:14px;">
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Cliente</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(clientName)}</td></tr>
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">E-mail</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(clientEmail)}</td></tr>
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Téléphone / WhatsApp</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(clientPhone)}</td></tr>
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Type d'essayage</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(fittingType)}</td></tr>
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Date souhaitée</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(dateLabel)}</td></tr>
+              <tr><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Créneau horaire</td><td style="padding:9px 12px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(timeSlot)}</td></tr>
+              <tr><td style="padding:9px 12px;color:#74634f;font-weight:600;">Notes &amp; souhaits</td><td style="padding:9px 12px;color:#1a1714;">${esc(notes || "Aucune note particulière")}</td></tr>
+            </table>
+          `;
+
+          const wrapMail = (heading: string, intro: string) => `
+            <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+              <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Yaoundé, Cameroun</p>
+              <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:24px;color:#1a1714;">${heading}</h2>
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#4a4035;">${intro}</p>
+              ${detailsHtml}
+              <p style="margin:18px 0 0;font-size:12px;color:#74634f;">Atelier Maison Incandescence — Yaoundé, Cameroun · Sur rendez-vous.</p>
+            </div>
+          `;
+
+          const smtpHost = process.env.SMTP_HOST;
+          const smtpPort = Number(process.env.SMTP_PORT || 587);
+          const smtpUser = process.env.SMTP_USER;
+          const smtpPass = process.env.SMTP_PASS;
+          const smtpFrom = process.env.SMTP_FROM || smtpUser || "maisonincandescence@gmail.com";
+
+          let dispatched = false;
+          if (smtpHost && smtpUser && smtpPass) {
+            const transporter = nodemailer.createTransport({
+              host: smtpHost,
+              port: smtpPort,
+              secure: smtpPort === 465,
+              auth: { user: smtpUser, pass: smtpPass },
+            });
+
+            await Promise.all([
+              transporter.sendMail({
+                from: `"Maison Incandescence" <${smtpFrom}>`,
+                to: clientEmail,
+                subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
+                html: wrapMail(
+                  "Votre demande d'essayage est bien enregistrée",
+                  `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
+                ),
+              }),
+              transporter.sendMail({
+                from: `"Maison Incandescence" <${smtpFrom}>`,
+                to: adminTo,
+                replyTo: clientEmail,
+                subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
+                html: wrapMail(
+                  "Nouvelle réservation d'essayage",
+                  `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
+                ),
+              }),
+            ]);
+            dispatched = true;
+          }
+
+          await pool.query(
+            `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'fittings', $1)`,
+            [
+              `${dispatched ? "Envoyé" : "Enregistré (SMTP à configurer)"} -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
+            ]
+          );
+
+          return sendJson(res, 200, {
+            ok: true,
+            dispatched,
+            recipients: [clientEmail, adminTo],
+          });
+        }
+
+        // 6. Clean reset (empties all tables, zero fake data)
         if (pathname === "/api/site/reset" && method === "POST") {
           await pool.query(`
             TRUNCATE TABLE creations, orders, fittings, messages, reviews, team_members, audit_logs RESTART IDENTITY CASCADE;
