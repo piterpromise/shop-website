@@ -89,9 +89,10 @@ export default function GsapCoutureCard({
       },
       scrollTrigger: {
         trigger: cardEl,
-        start: isCompact ? "top 92%" : "top 92%",
-        toggleActions: "play none none none",
-        once: true,
+        start: "top 95%",
+        end: "bottom -5%",
+        toggleActions: "play reverse play reverse",
+        fastScrollEnd: true,
         invalidateOnRefresh: true,
       },
     })
