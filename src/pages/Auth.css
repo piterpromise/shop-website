@@ -1551,3 +1551,43 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+
+/* Portail Dropdown Rôle aligné sur les menus déroulants du Dashboard (GSAP hover ribbon) */
+.auth-role-menu.auth-role-menu-portal {
+  position: fixed;
+  top: auto;
+  left: auto;
+  right: auto;
+  z-index: 9995;
+  padding: 6px;
+  border-radius: 18px;
+  background: #fdfbf7;
+  border: 1px solid rgba(140, 90, 60, 0.22);
+  box-shadow: 0 22px 54px -14px rgba(24, 20, 16, 0.28);
+  overflow: hidden;
+  font-family: "Poppins", sans-serif;
+}
+
+.auth-role-hover-ribbon {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: 0;
+  border-radius: 12px;
+  background: rgba(155, 82, 44, 0.1);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.auth-role-menu-portal .auth-role-option {
+  position: relative;
+  z-index: 1;
+  border-radius: 12px;
+  padding: 0.62rem 0.78rem;
+}
+
+.auth-role-menu-portal .auth-role-option:hover:not(.is-active) {
+  background: transparent;
+}

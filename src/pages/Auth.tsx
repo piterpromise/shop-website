@@ -1,4 +1,6 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useLayoutEffect, useRef } from "react"
+import { createPortal } from "react-dom"
+import gsap from "gsap"
 import { motion, AnimatePresence } from "framer-motion"
 import { Eye, EyeOff, ArrowLeft, Sun, Moon } from "lucide-react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
@@ -168,12 +170,17 @@ export default function Auth() {
   })
   const initialIsLogin = searchParams.get("mode") !== "register"
   const [isLogin, setIsLogin] = useState(initialIsLogin)
-  const [email, setEmail] = useState(() => (initialIsLogin ? "" : "dpwebdsign@gmail.com"))
+  const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [name, setName] = useState(() => (initialIsLogin ? "" : "Irene Hasperd"))
-  const [phone, setPhone] = useState(() => (initialIsLogin ? "" : "+237 6 75 54 98 47"))
+  const [name, setName] = useState("")
+  const [phone, setPhone] = useState("")
   const [role, setRole] = useState<UserRole>("cliente")
   const [roleOpen, setRoleOpen] = useState(false)
+  const [roleMenuCoords, setRoleMenuCoords] = useState<{ top: number; left: number; width: number }>({
+    top: 0,
+    left: 0,
+    width: 320,
+  })
   const [accessCode, setAccessCode] = useState("")
   const [avatar, setAvatar] = useState("")
   const [cropOpen, setCropOpen] = useState(false)
@@ -182,21 +189,82 @@ export default function Auth() {
   const [rememberSession, setRememberSession] = useState(false)
   const [submitPhase, setSubmitPhase] = useState<"idle" | "loading" | "success">("idle")
   const roleRef = useRef<HTMLDivElement>(null)
+  const roleTriggerRef = useRef<HTMLButtonElement>(null)
+  const roleMenuRef = useRef<HTMLDivElement>(null)
+  const roleHoverRef = useRef<HTMLSpanElement>(null)
   const navigate = useNavigate()
 
   const authReason = searchParams.get("reason")
   const nextPath = searchParams.get("next") || "/home"
 
+  const updateRoleMenuPos = () => {
+    if (!roleTriggerRef.current) return
+    const rect = roleTriggerRef.current.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const estHeight = 200
+    const top = spaceBelow < estHeight && rect.top > estHeight ? rect.top - estHeight - 8 : rect.bottom + 8
+    setRoleMenuCoords({ top, left: rect.left, width: rect.width })
+  }
+
   useEffect(() => {
     if (!roleOpen) return
+    updateRoleMenuPos()
     const onOutside = (e: MouseEvent) => {
-      if (roleRef.current && !roleRef.current.contains(e.target as Node)) {
-        setRoleOpen(false)
-      }
+      const target = e.target as Node
+      if (roleRef.current?.contains(target) || roleMenuRef.current?.contains(target)) return
+      setRoleOpen(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setRoleOpen(false)
     }
     window.addEventListener("mousedown", onOutside)
-    return () => window.removeEventListener("mousedown", onOutside)
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("resize", updateRoleMenuPos, { passive: true })
+    window.addEventListener("scroll", updateRoleMenuPos, { passive: true, capture: true })
+    return () => {
+      window.removeEventListener("mousedown", onOutside)
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("resize", updateRoleMenuPos)
+      window.removeEventListener("scroll", updateRoleMenuPos, true)
+    }
   }, [roleOpen])
+
+  useLayoutEffect(() => {
+    if (!roleOpen || !roleMenuRef.current) return
+    const menu = roleMenuRef.current
+    const rows = menu.querySelectorAll(".auth-role-option")
+    const tl = gsap.timeline({ defaults: { force3D: true } })
+    tl.fromTo(
+      menu,
+      { opacity: 0, y: -8, scale: 0.96, transformOrigin: "top center" },
+      { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: "power3.out", clearProps: "transform" }
+    ).fromTo(
+      rows,
+      { opacity: 0, y: 6 },
+      { opacity: 1, y: 0, duration: 0.18, stagger: 0.03, ease: "power3.out", clearProps: "transform,opacity" },
+      0.04
+    )
+    return () => {
+      tl.kill()
+    }
+  }, [roleOpen])
+
+  const moveRoleHoverRibbon = (target: HTMLElement | null) => {
+    const ribbon = roleHoverRef.current
+    if (!ribbon) return
+    if (!target) {
+      gsap.to(ribbon, { opacity: 0, duration: 0.16, ease: "power2.out" })
+      return
+    }
+    gsap.to(ribbon, {
+      y: target.offsetTop,
+      height: target.offsetHeight,
+      opacity: 1,
+      duration: 0.2,
+      ease: "power3.out",
+      force3D: true,
+    })
+  }
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -380,11 +448,6 @@ export default function Auth() {
                     setIsLogin(false)
                     setSubmitPhase("idle")
                     setAuthError("")
-                    if (!name && !email && !phone) {
-                      setName("Irene Hasperd")
-                      setEmail("dpwebdsign@gmail.com")
-                      setPhone("+237 6 75 54 98 47")
-                    }
                   }}
                 >
                   {!isLogin && (
@@ -523,6 +586,7 @@ export default function Auth() {
                 >
                   <span className="auth-role-kicker">Rôle sur la plateforme</span>
                   <button
+                    ref={roleTriggerRef}
                     type="button"
                     className={`auth-role-trigger ${roleOpen ? "is-open" : ""}`}
                     onClick={() => setRoleOpen((o) => !o)}
@@ -540,36 +604,51 @@ export default function Auth() {
                     <FontAwesomeIcon icon={faChevronDown} className="auth-role-caret" />
                   </button>
 
-                  {roleOpen && (
-                    <div className="auth-role-menu" role="listbox">
-                      {ROLE_OPTIONS.map((opt) => {
-                        const active = role === opt.value
-                        return (
-                          <button
-                            key={opt.value}
-                            type="button"
-                            role="option"
-                            aria-selected={active}
-                            className={`auth-role-option ${active ? "is-active" : ""}`}
-                            onClick={() => {
-                              setRole(opt.value)
-                              setRoleOpen(false)
-                              if (opt.value === "cliente") setAccessCode("")
-                            }}
-                          >
-                            <span className="auth-role-opt-ico">
-                              <FontAwesomeIcon icon={opt.icon} />
-                            </span>
-                            <span className="auth-role-opt-copy">
-                              <strong>{opt.label}</strong>
-                              <small>{opt.desc}</small>
-                            </span>
-                            {active && <FontAwesomeIcon icon={faCheck} className="auth-role-opt-check" />}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
+                  {roleOpen &&
+                    createPortal(
+                      <div
+                        ref={roleMenuRef}
+                        className="auth-role-menu auth-role-menu-portal"
+                        style={{
+                          top: roleMenuCoords.top,
+                          left: roleMenuCoords.left,
+                          width: roleMenuCoords.width,
+                        }}
+                        role="listbox"
+                        onMouseLeave={() => moveRoleHoverRibbon(null)}
+                      >
+                        <span ref={roleHoverRef} className="auth-role-hover-ribbon" aria-hidden="true" />
+                        {ROLE_OPTIONS.map((opt) => {
+                          const active = role === opt.value
+                          return (
+                            <button
+                              key={opt.value}
+                              type="button"
+                              role="option"
+                              aria-selected={active}
+                              className={`auth-role-option ${active ? "is-active" : ""}`}
+                              onMouseEnter={(e) => moveRoleHoverRibbon(active ? null : e.currentTarget)}
+                              onFocus={(e) => moveRoleHoverRibbon(active ? null : e.currentTarget)}
+                              onClick={() => {
+                                setRole(opt.value)
+                                setRoleOpen(false)
+                                if (opt.value === "cliente") setAccessCode("")
+                              }}
+                            >
+                              <span className="auth-role-opt-ico">
+                                <FontAwesomeIcon icon={opt.icon} />
+                              </span>
+                              <span className="auth-role-opt-copy">
+                                <strong>{opt.label}</strong>
+                                <small>{opt.desc}</small>
+                              </span>
+                              {active && <FontAwesomeIcon icon={faCheck} className="auth-role-opt-check" />}
+                            </button>
+                          )
+                        })}
+                      </div>,
+                      document.body
+                    )}
                 </motion.div>
               )}
             </AnimatePresence>
