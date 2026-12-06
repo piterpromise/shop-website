@@ -25,10 +25,15 @@ import {
 } from "@/data/catalog"
 import {
   EVENTS_VISIBILITY_EVENT,
+  FITTING_STATUS_LABEL,
   SILHOUETTE_VISIBILITY_EVENT,
+  STATUS_LABEL,
+  STEP_LABEL,
+  fmtDay,
   getEventsSectionVisible,
   getSilhouetteSectionVisible,
 } from "@/pages/Dashboard/store"
+import { fetchDashboardFromDb } from "@/pages/Dashboard/data/repository"
 import { AUTH_SESSION_EVENT, getAuthUser, type AuthUser } from "@/lib/authSession"
 import UserProfilePopup from "@/components/UserProfilePopup"
 import {
@@ -2549,6 +2554,9 @@ export default function Home() {
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser())
   const [profilePopupOpen, setProfilePopupOpen] = useState(false)
   const profileBtnRef = useRef<HTMLButtonElement>(null)
+  const [clientNotifs, setClientNotifs] = useState<
+    { id: string; title: string; subtitle: string; badge?: string; to: string }[]
+  >([])
 
   useEffect(() => {
     const syncAuth = () => setAuthUser(getAuthUser())
@@ -2559,6 +2567,95 @@ export default function Home() {
       window.removeEventListener("storage", syncAuth)
     }
   }, [])
+
+  // Synchronisation en temps réel des notifications personnelles du client (toutes les 10s)
+  useEffect(() => {
+    if (!authUser) {
+      setClientNotifs([])
+      setHasUnreadNotifications(false)
+      return
+    }
+    let active = true
+    const norm = (s?: string) => (s || "").trim().toLowerCase()
+    const normPhone = (p?: string) => (p || "").replace(/\D/g, "").slice(-9)
+
+    const pullClientNotifs = async () => {
+      try {
+        const db = await fetchDashboardFromDb()
+        if (!db || !active) return
+        const uEmail = norm(authUser.email)
+        const uPhone = normPhone(authUser.phone)
+        const uName = norm(authUser.fullName)
+        const items: { id: string; title: string; subtitle: string; badge?: string; to: string }[] = []
+
+        // 1. Commandes & avancement confection + marge imprévu
+        for (const o of db.orders) {
+          const match =
+            (uEmail && norm(o.email) === uEmail) ||
+            (uPhone && normPhone(o.phone) === uPhone) ||
+            (uName && norm(o.client) === uName)
+          if (!match) continue
+          const delaySuffix =
+            (o.delayDays ?? 0) > 0
+              ? ` · Marge +${o.delayDays === 7 ? "1 sem." : `${o.delayDays}j`}`
+              : ""
+          items.push({
+            id: `ord-${o.id}`,
+            title: `${o.creation} · ${STEP_LABEL[o.step]}`,
+            subtitle: `${STATUS_LABEL[o.status]} · Livraison ${fmtDay(o.dueDate)}${delaySuffix}`,
+            badge: "Confection",
+            to: "/dashboard",
+          })
+        }
+
+        // 2. Séances d'essayage
+        for (const f of db.fittings) {
+          const match =
+            (uPhone && normPhone(f.phone) === uPhone) ||
+            (uName && norm(f.client) === uName)
+          if (!match) continue
+          items.push({
+            id: `fit-${f.id}`,
+            title: `Essayage ${FITTING_STATUS_LABEL[f.status]} · ${fmtDay(f.date)} à ${f.time}`,
+            subtitle: f.type,
+            badge: "Essayage",
+            to: "/dashboard",
+          })
+        }
+
+        // 3. Réponses de Maison Incandescence dans le fil e-mail
+        for (const m of db.messages) {
+          const match =
+            (uEmail && norm(m.email) === uEmail) ||
+            (uName && norm(m.name) === uName)
+          if (!match) continue
+          const replies = (m.thread ?? []).filter((t) => t.sender === "atelier")
+          const latest = replies[replies.length - 1]
+          if (latest) {
+            items.push({
+              id: `msg-${m.id}-${latest.id}`,
+              title: "Réponse de Maison Incandescence",
+              subtitle: latest.text,
+              badge: "Message",
+              to: "/dashboard",
+            })
+          }
+        }
+
+        setClientNotifs(items)
+        if (items.length > 0) setHasUnreadNotifications(true)
+      } catch {
+        /* ignore transient */
+      }
+    }
+
+    void pullClientNotifs()
+    const timer = window.setInterval(() => void pullClientNotifs(), 10000)
+    return () => {
+      active = false
+      window.clearInterval(timer)
+    }
+  }, [authUser])
 
   const [showEventsSection, setShowEventsSection] = useState<boolean>(() =>
     getEventsSectionVisible()
@@ -3187,6 +3284,7 @@ export default function Home() {
 
   useEffect(() => {
     if (!activeHeaderMenu) return
+    let computedArrowX = 24
     const updateBubblePointer = () => {
       const btnMap: Record<HeaderMenuType, HTMLButtonElement | null> = {
         search: searchBtnRef.current,
@@ -3198,44 +3296,54 @@ export default function Home() {
       if (!targetBtn || !popEl) return
       const btnRect = targetBtn.getBoundingClientRect()
       const popRect = popEl.getBoundingClientRect()
-      const arrowX = Math.max(24, Math.min(popRect.width - 24, btnRect.left + btnRect.width / 2 - popRect.left))
+      const popWidth = popEl.offsetWidth || popRect.width
+      const arrowX = Math.max(24, Math.min(popWidth - 24, btnRect.left + btnRect.width / 2 - popRect.left))
+      computedArrowX = arrowX
       popEl.style.setProperty("--bubble-arrow-x", `${arrowX.toFixed(1)}px`)
     }
-
-    updateBubblePointer()
-    const rafId = requestAnimationFrame(updateBubblePointer)
-    window.addEventListener("resize", updateBubblePointer, { passive: true })
 
     const popEl = headerPopoverRef.current
     const arrowEl = headerArrowRef.current
     if (popEl) {
       gsap.killTweensOf(popEl)
+      gsap.set(popEl, { clearProps: "transform" })
+      updateBubblePointer()
       const staggerEls = popEl.querySelectorAll(".header-bubble-stagger")
       gsap.killTweensOf(staggerEls)
 
-      const tl = gsap.timeline()
+      const tl = gsap.timeline({ defaults: { force3D: true } })
       tl.fromTo(
         popEl,
-        { opacity: 0, y: -12, scale: 0.94, transformOrigin: "top right" },
-        { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power3.out", clearProps: "transform" }
+        { opacity: 0, y: -10, scale: 0.94, transformOrigin: `${computedArrowX.toFixed(1)}px top` },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.24,
+          ease: "power3.out",
+          clearProps: "transform",
+          onComplete: updateBubblePointer,
+        }
       )
       if (arrowEl) {
         tl.fromTo(
           arrowEl,
-          { opacity: 0, scale: 0.45, rotation: 45 },
-          { opacity: 1, scale: 1, rotation: 45, duration: 0.3, ease: "back.out(2)" },
-          0.04
+          { opacity: 0, scale: 0.6, rotation: 45 },
+          { opacity: 1, scale: 1, rotation: 45, duration: 0.2, ease: "power3.out" },
+          0.02
         )
       }
       if (staggerEls.length > 0) {
         tl.fromTo(
           staggerEls,
-          { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.34, stagger: 0.055, ease: "power2.out", clearProps: "transform" },
-          0.08
+          { opacity: 0, y: 7 },
+          { opacity: 1, y: 0, duration: 0.2, stagger: 0.025, ease: "power3.out", clearProps: "transform,opacity" },
+          0.05
         )
       }
     }
+
+    window.addEventListener("resize", updateBubblePointer, { passive: true })
 
     let focusTimer: number | undefined
     if (activeHeaderMenu === "search") {
@@ -3245,7 +3353,6 @@ export default function Home() {
     }
 
     return () => {
-      cancelAnimationFrame(rafId)
       window.removeEventListener("resize", updateBubblePointer)
       if (focusTimer) window.clearTimeout(focusTimer)
     }
@@ -5917,73 +6024,43 @@ export default function Home() {
                   <div className="header-bubble-inner">
                     <div className="header-bubble-stagger header-bubble-top-row">
                       <span className="header-bubble-kicker">
-                        {showEventsSection ? "Alertes & Essayages" : "Alertes de l'Atelier"}
+                        Notifications en direct
                       </span>
-                      <span className="header-bubble-pill-status">À jour</span>
+                      <span className="header-bubble-pill-status">
+                        {clientNotifs.length > 0 ? `${clientNotifs.length} alerte${clientNotifs.length > 1 ? "s" : ""}` : "À jour"}
+                      </span>
                     </div>
 
-                    <div className="header-notif-list">
-                      <button
-                        type="button"
-                        className="header-bubble-stagger header-notif-item"
-                        onClick={() => {
-                          setActiveHeaderMenu(null)
-                          scrollToSection("catalogue-creations")
-                        }}
-                      >
-                        <span className="header-notif-dot" />
-                        <div className="header-notif-body">
-                          <strong>Nouvelle Capsule Dentelle d&apos;Or</strong>
-                          <span>4 nouvelles robes nuptiales ajoutées à la vitrine couture.</span>
+                    <div className="header-notif-list header-notif-list-clean" data-lenis-prevent>
+                      {clientNotifs.length === 0 ? (
+                        <div className="header-bubble-stagger header-notif-empty">
+                          <strong>Aucune notification pour le moment</strong>
+                          <span>
+                            {authUser
+                              ? "Vos mises à jour de confection, d'essayage et les réponses de l'atelier apparaîtront ici en temps réel."
+                              : "Connectez-vous pour recevoir vos alertes de confection et d'essayage en temps réel."}
+                          </span>
                         </div>
-                      </button>
-
-                      {showEventsSection && (
-                        <button
-                          type="button"
-                          className="header-bubble-stagger header-notif-item"
-                          onClick={() => {
-                            setActiveHeaderMenu(null)
-                            scrollToSection("salons-prives")
-                          }}
-                        >
-                          <span className="header-notif-dot" />
-                          <div className="header-notif-body">
-                            <strong>Essayage des Futures Mariées</strong>
-                            <span>18 Novembre 2026 • Dernières places sur rendez-vous.</span>
-                          </div>
-                        </button>
-                      )}
-
-                      {bookedFittingIds.length > 0 && (
-                        <button
-                          type="button"
-                          className="header-bubble-stagger header-notif-item"
-                          onClick={() => {
-                            setActiveHeaderMenu(null)
-                            scrollToSection("contact-atelier")
-                          }}
-                        >
-                          <span className="header-notif-dot" />
-                          <div className="header-notif-body">
-                            <strong>{bookedFittingIds.length} Essayage(s) enregistré(s)</strong>
-                            <span>Finalisez vos disponibilités avec notre Première d&apos;Atelier.</span>
-                          </div>
-                        </button>
+                      ) : (
+                        clientNotifs.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            className="header-bubble-stagger header-notif-item"
+                            onClick={() => {
+                              setActiveHeaderMenu(null)
+                              navigate(n.to)
+                            }}
+                          >
+                            <span className="header-notif-dot" />
+                            <div className="header-notif-body">
+                              <strong>{n.title}</strong>
+                              <span>{n.subtitle}</span>
+                            </div>
+                          </button>
+                        ))
                       )}
                     </div>
-
-                    <button
-                      type="button"
-                      className="header-bubble-stagger header-bubble-footer-btn"
-                      onClick={() => {
-                        setActiveHeaderMenu(null)
-                        scrollToSection("contact-atelier")
-                      }}
-                    >
-                      <span>Planifier un essayage privé</span>
-                      <ArrowRight size={15} />
-                    </button>
                   </div>
                 )}
 

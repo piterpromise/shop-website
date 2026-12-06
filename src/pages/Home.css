@@ -13799,3 +13799,39 @@
 
 
 
+
+
+/* Notifications vitrine : 5 items max visibles, défilement sans barre visible */
+.header-notif-list.header-notif-list-clean {
+  max-height: 365px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding-right: 0;
+}
+
+.header-notif-list.header-notif-list-clean::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.header-notif-empty {
+  padding: 1rem 0.9rem;
+  border-radius: 14px;
+  background: rgba(116, 99, 79, 0.08);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.header-notif-empty strong {
+  font-size: 0.82rem;
+}
+
+.header-notif-empty span {
+  font-size: 0.74rem;
+  opacity: 0.75;
+  line-height: 1.45;
+}
