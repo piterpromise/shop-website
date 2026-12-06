@@ -5,28 +5,84 @@ import { STATUS_LABEL, STEPS, STEP_LABEL, daysUntil, euro, fmtDay, isoDay, uid, 
 
 type Filter = "ALL" | OrderStatus;
 
-function parseStructuredNotes(rawNotes: string): { entries: { label: string; value: string }[]; raw: string } {
-  const clean = (rawNotes || "").trim();
-  if (!clean) return { entries: [], raw: "" };
-  const segments = clean
-    .split(/\s*\|\s*/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (segments.length <= 1) return { entries: [], raw: clean };
+type ParsedModelSpec = {
+  title: string;
+  ref?: string;
+  nuance?: string;
+  size?: string;
+};
 
+function splitOutsideBrackets(input: string): string[] {
+  const out: string[] = [];
+  let buf = "";
+  let depth = 0;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input[i];
+    if (ch === "[") depth++;
+    else if (ch === "]" && depth > 0) depth--;
+    if (ch === "|" && depth === 0) {
+      if (buf.trim()) out.push(buf.trim());
+      buf = "";
+    } else {
+      buf += ch;
+    }
+  }
+  if (buf.trim()) out.push(buf.trim());
+  return out;
+}
+
+function parseModelsBlock(raw: string): ParsedModelSpec[] {
+  return raw
+    .split(/\s+\+\s+/)
+    .map((chunk) => chunk.trim())
+    .filter(Boolean)
+    .map((chunk) => {
+      const m = chunk.match(/^(.+?)\s*\[([^\]]+)\]\s*$/);
+      if (!m) return { title: chunk };
+      const title = m[1].trim();
+      const inside = m[2];
+      const parts = inside.split(/\s*\|\s*/);
+      let ref = "";
+      let nuance = "";
+      let size = "";
+      for (const p of parts) {
+        if (/^r[eé]f\s*:/i.test(p)) ref = p.replace(/^r[eé]f\s*:/i, "").trim();
+        else if (/^nuance\s*:/i.test(p)) nuance = p.replace(/^nuance\s*:/i, "").trim();
+        else if (/^taille/i.test(p)) size = p.replace(/^taille(?:\/patronage)?\s*:/i, "").trim();
+      }
+      return { title, ref: ref || undefined, nuance: nuance || undefined, size: size || undefined };
+    });
+}
+
+function parseStructuredNotes(rawNotes: string): {
+  models: ParsedModelSpec[];
+  entries: { label: string; value: string }[];
+  raw: string;
+} {
+  const clean = (rawNotes || "").trim();
+  if (!clean) return { models: [], entries: [], raw: "" };
+  const segments = splitOutsideBrackets(clean);
+  if (segments.length <= 1) return { models: [], entries: [], raw: clean };
+
+  let models: ParsedModelSpec[] = [];
   const entries: { label: string; value: string }[] = [];
   for (const seg of segments) {
     if (/^image du mod[eè]le/i.test(seg)) continue;
     const colonIdx = seg.indexOf(":");
-    if (colonIdx > 0 && colonIdx < 48) {
+    if (colonIdx > 0 && colonIdx < 52) {
       const label = seg.slice(0, colonIdx).trim();
       const value = seg.slice(colonIdx + 1).trim();
-      if (value) entries.push({ label, value });
+      if (!value) continue;
+      if (/^mod[eè]les?$/i.test(label)) {
+        models = parseModelsBlock(value);
+      } else {
+        entries.push({ label, value });
+      }
     } else {
       entries.push({ label: "Note", value: seg });
     }
   }
-  return { entries, raw: "" };
+  return { models, entries, raw: "" };
 }
 
 export default function Orders() {
@@ -231,6 +287,7 @@ export default function Orders() {
         open={open}
         title={editing ? `Dossier ${form.ref}` : "Nouveau dossier sur-mesure"}
         sub="Commande, mensurations & acomptes"
+        panelClassName="cd-modal-order-wide"
         onClose={() => setOpen(false)}
         onSubmit={save}
         footer={
@@ -294,22 +351,39 @@ export default function Orders() {
             {(() => {
               const parsed = parseStructuredNotes(form.notes);
               const filteredEntries = parsed.entries.filter((e) => !/t[eé]l[eé]phone/i.test(e.label));
-              if (filteredEntries.length === 0 && !parsed.raw) return null;
+              if (parsed.models.length === 0 && filteredEntries.length === 0 && !parsed.raw) return null;
               return (
                 <div className="cd-order-notes-card">
                   <div className="cd-order-section-label">Détails, modèles &amp; mensurations</div>
-                  {filteredEntries.length > 0 ? (
-                    <div className="cd-order-notes-list">
-                      {filteredEntries.map((entry, idx) => (
-                        <div key={`${entry.label}-${idx}`} className="cd-order-note-item">
-                          <span className="cd-order-note-label">{entry.label}</span>
-                          <span className="cd-order-note-val">{entry.value}</span>
+
+                  {parsed.models.length > 0 && (
+                    <div className="cd-order-models-list">
+                      {parsed.models.map((mod, idx) => (
+                        <div key={`${mod.title}-${idx}`} className="cd-order-model-row">
+                          <span className="cd-order-model-title">{mod.title}</span>
+                          <div className="cd-order-model-tags">
+                            {mod.ref && <span className="cd-order-model-tag is-ref">Réf. {mod.ref}</span>}
+                            {mod.nuance && <span className="cd-order-model-tag">Nuance : {mod.nuance}</span>}
+                            {mod.size && <span className="cd-order-model-tag">Taille : {mod.size}</span>}
+                          </div>
                         </div>
                       ))}
                     </div>
-                  ) : (
-                    <p className="cd-order-notes-raw">{parsed.raw}</p>
                   )}
+
+                  {filteredEntries.length > 0 && (
+                    <div className="cd-order-info-list cd-order-details-list">
+                      {filteredEntries.map((entry, idx) => (
+                        <div key={`${entry.label}-${idx}`} className="cd-order-info-row">
+                          <span className="cd-order-info-k">{entry.label}</span>
+                          <span className="cd-order-info-dots" aria-hidden="true" />
+                          <span className="cd-order-info-v">{entry.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {parsed.raw && <p className="cd-order-notes-raw">{parsed.raw}</p>}
                 </div>
               );
             })()}
