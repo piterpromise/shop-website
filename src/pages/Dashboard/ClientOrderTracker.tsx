@@ -77,6 +77,8 @@ export default function ClientOrderTracker({
   const toggleBarRef = useRef<HTMLDivElement>(null)
   const toggleSliderRef = useRef<HTMLSpanElement>(null)
   const toggleBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+  const curtainRef = useRef<HTMLDivElement>(null)
+  const hasEnteredRef = useRef(false)
 
   useEffect(() => {
     const onScroll = () => setHeaderScrolled(window.scrollY > 14)
@@ -329,50 +331,137 @@ export default function ClientOrderTracker({
     }
   }, [activeOrder?.id, activeStageIndex, deadlineAnalysis.workPct, deadlineAnalysis.timeElapsedPct])
 
-  // Chorégraphie GSAP d'entrée initiale (rapide, fluide, 100% GPU)
+  // Toute nouvelle chorégraphie GSAP d'entrée "Voile de Soie & Convergence" (100% GPU, rapide et fluide)
   useLayoutEffect(() => {
     const el = rootRef.current
-    if (!el) return
+    if (!el || hasEnteredRef.current) return
+    hasEnteredRef.current = true
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { force3D: true, overwrite: "auto" } })
+      const curtain = curtainRef.current
+      if (curtain) {
+        tl.fromTo(
+          curtain,
+          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 },
+          {
+            clipPath: "inset(0% 0% 100% 0%)",
+            opacity: 0.92,
+            duration: 0.44,
+            ease: "expo.inOut",
+            onComplete: () => {
+              gsap.set(curtain, { opacity: 0 })
+            },
+          },
+          0
+        )
+      }
+
       tl.fromTo(
-        ".cot-hero-card",
-        { y: 18, scale: 0.985, opacity: 0 },
-        { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "power3.out", clearProps: "transform,opacity" },
-        0
+        ".cot-header",
+        { y: -26, opacity: 0, scale: 0.985, xPercent: -50 },
+        {
+          y: 0,
+          opacity: 1,
+          scale: 1,
+          xPercent: -50,
+          duration: 0.36,
+          ease: "power3.out",
+          clearProps: "opacity,scale",
+        },
+        0.08
       )
         .fromTo(
-          ".cot-kpi",
-          { y: 14, scale: 0.96, opacity: 0 },
+          ".cot-hero-card",
+          { y: 22, opacity: 0, clipPath: "inset(0% 0% 100% 0% round 26px)" },
           {
             y: 0,
-            scale: 1,
             opacity: 1,
-            duration: 0.28,
-            stagger: 0.04,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
+            clipPath: "inset(0% 0% 0% 0% round 26px)",
+            duration: 0.44,
+            ease: "power4.out",
+            clearProps: "transform,opacity,clipPath",
           },
-          0.06
-        )
-        .fromTo(
-          ".cot-outfit-toggle-bar, .cot-spline-card",
-          { y: 16, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.32, stagger: 0.05, ease: "power3.out", clearProps: "transform,opacity" },
           0.1
         )
         .fromTo(
-          ".cot-order-card, .cot-fitting-card",
-          { y: 18, opacity: 0 },
+          ".cot-hero-copy > *",
+          { x: -16, opacity: 0 },
           {
-            y: 0,
+            x: 0,
             opacity: 1,
             duration: 0.3,
             stagger: 0.045,
             ease: "power3.out",
             clearProps: "transform,opacity",
           },
-          0.18
+          0.2
+        )
+        .fromTo(
+          ".cot-kpi",
+          { y: 18, scale: 0.92, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.32,
+            stagger: 0.05,
+            ease: "back.out(1.6)",
+            clearProps: "transform,opacity",
+          },
+          0.22
+        )
+        .fromTo(
+          ".cot-outfit-toggle-bar",
+          { y: 14, opacity: 0, scale: 0.985 },
+          {
+            y: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.28,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+          0.26
+        )
+        .fromTo(
+          ".cot-charts-grid > :first-child",
+          { x: -24, opacity: 0, scale: 0.975 },
+          {
+            x: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.38,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+          0.28
+        )
+        .fromTo(
+          ".cot-charts-grid > :last-child",
+          { x: 24, opacity: 0, scale: 0.975 },
+          {
+            x: 0,
+            opacity: 1,
+            scale: 1,
+            duration: 0.38,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+          0.28
+        )
+        .fromTo(
+          ".cot-order-card, .cot-fitting-card",
+          { y: 24, scale: 0.96, opacity: 0 },
+          {
+            y: 0,
+            scale: 1,
+            opacity: 1,
+            duration: 0.34,
+            stagger: 0.05,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          },
+          0.32
         )
 
       // Animation des jauges circulaires SVG sur chaque commande
@@ -382,15 +471,15 @@ export default function ClientOrderTracker({
         gsap.fromTo(
           circle,
           { strokeDashoffset: total },
-          { strokeDashoffset: target, duration: 0.6, delay: 0.22, ease: "power3.out" }
+          { strokeDashoffset: target, duration: 0.62, delay: 0.34, ease: "power3.out" }
         )
       })
     }, rootRef)
 
     return () => ctx.revert()
-  }, [myOrders.length, myFittings.length])
+  }, [])
 
-  // Chorégraphie GSAP de sortie avant navigation
+  // Toute nouvelle chorégraphie GSAP de sortie "Divergence & Voile de Soie"
   const leaveWithGsap = (to: string) => {
     if (exitingRef.current) return
     exitingRef.current = true
@@ -399,13 +488,41 @@ export default function ClientOrderTracker({
       navigate(to)
       return
     }
-    gsap.to(el, {
-      opacity: 0,
-      y: -14,
-      duration: 0.24,
-      ease: "power2.in",
+    const curtain = curtainRef.current
+    const tl = gsap.timeline({
+      defaults: { force3D: true },
       onComplete: () => navigate(to),
     })
+
+    tl.to(
+      ".cot-header",
+      { y: -24, opacity: 0, duration: 0.2, ease: "power2.in" },
+      0
+    )
+      .to(
+        ".cot-charts-grid > :first-child",
+        { x: -26, opacity: 0, scale: 0.97, duration: 0.22, ease: "power2.in" },
+        0.02
+      )
+      .to(
+        ".cot-charts-grid > :last-child",
+        { x: 26, opacity: 0, scale: 0.97, duration: 0.22, ease: "power2.in" },
+        0.02
+      )
+      .to(
+        ".cot-hero-card, .cot-outfit-toggle-bar, .cot-order-card, .cot-fitting-card",
+        { y: -14, scale: 0.975, opacity: 0, duration: 0.22, stagger: 0.018, ease: "power2.in" },
+        0.03
+      )
+
+    if (curtain) {
+      tl.fromTo(
+        curtain,
+        { clipPath: "inset(100% 0% 0% 0%)", opacity: 1 },
+        { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 0.28, ease: "expo.inOut" },
+        0.08
+      )
+    }
   }
 
   const initials = (user.fullName || "MI")
@@ -417,6 +534,7 @@ export default function ClientOrderTracker({
 
   return (
     <div ref={rootRef} className={`cot-root ${theme === "dark" ? "is-dark" : ""}`}>
+      <div ref={curtainRef} className="cot-curtain" aria-hidden="true" />
       <div className="cot-shell">
         {/* Barre supérieure dédiée Cliente (90vw, fixed, légèrement transparente au scroll) */}
         <header className={`cot-header ${headerScrolled ? "is-scrolled" : ""}`}>

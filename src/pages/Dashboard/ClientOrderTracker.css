@@ -26,6 +26,27 @@
   --cot-line: rgba(216, 200, 184, 0.14);
 }
 
+/* Voile de soie GSAP pour entrée / sortie cinématique */
+.cot-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  background: linear-gradient(145deg, #1b1612 0%, #2b2119 52%, #171310 100%);
+  will-change: clip-path, opacity;
+}
+
+.cot-curtain::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #d8b48a, #b85d38, #d8b48a, transparent);
+  opacity: 0.85;
+}
+
 .cot-shell {
   width: 90vw;
   max-width: 1760px;
