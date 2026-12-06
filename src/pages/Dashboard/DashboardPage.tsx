@@ -34,6 +34,7 @@ import Orders from "./views/Orders";
 import Concierge from "./views/Concierge";
 import Reviews from "./views/Reviews";
 import Settings from "./views/Settings";
+import NotificationCenter from "./NotificationCenter";
 
 type NavItem = { id: TabId; label: string; icon: LucideIcon; badge?: number };
 
@@ -775,6 +776,8 @@ export default function DashboardPage() {
               >
                 <Search size={17} />
               </button>
+
+              <NotificationCenter onNavigate={goTo} />
 
               <div className="cd-quick" ref={quickRef}>
                 <button type="button" className="cd-icon-btn" onClick={() => setQuickOpen((o) => !o)} aria-label="Création rapide" aria-expanded={quickOpen}>
