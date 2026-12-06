@@ -659,22 +659,21 @@ export function siteDbApiPlugin(): Plugin {
               decoded = decodeQP(plainPart);
             }
 
-            // Retire les citations Gmail ("Le ... a écrit :", "On ... wrote:", "> ...")
-            const lines = decoded.split(/\r?\n/);
+            // Retire les citations Gmail ("Le ... a écrit :", "On ... wrote:", même multi-lignes, "> ...")
+            const noTags = decoded.replace(/<[^>]+>/g, "");
+            const cutMulti = noTags
+              .replace(/\r?\n*\s*On\s+[A-Z][a-z]{2},[\s\S]*?wrote\s*:[\s\S]*$/i, "")
+              .replace(/\r?\n*\s*Le\s+[\s\S]*?a\s+écrit\s*:[\s\S]*$/i, "")
+              .replace(/\r?\n*\s*-{2,}\s*Original Message[\s\S]*$/i, "");
+
+            const lines = cutMulti.split(/\r?\n/);
             const cleanLines: string[] = [];
             for (const line of lines) {
               const t = line.trim();
-              if (
-                /^Le\s.+a\s+écrit\s*:/i.test(t) ||
-                /^On\s.+wrote\s*:/i.test(t) ||
-                /^-{2,}\s*Original Message/i.test(t) ||
-                t.startsWith(">")
-              ) {
-                break;
-              }
+              if (t.startsWith(">")) break;
               cleanLines.push(line);
             }
-            return cleanLines.join("\n").replace(/<[^>]+>/g, "").trim();
+            return cleanLines.join("\n").trim();
           };
 
           const existingRes = recordId

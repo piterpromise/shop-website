@@ -99,6 +99,8 @@ function cleanDisplayChatText(raw: string): string {
   return raw
     .replace(/Maison Incandescence\s*·\s*Conciergerie Yaoundé\s*/gi, "")
     .replace(/Avec toute notre attention,?\s*L'Atelier Maison Incandescence\s*[—-]\s*Yaoundé,?\s*Cameroun\.?/gi, "")
+    .replace(/\r?\n*\s*On\s+[A-Z][a-z]{2},[\s\S]*?wrote\s*:[\s\S]*$/i, "")
+    .replace(/\r?\n*\s*Le\s+[\s\S]*?a\s+écrit\s*:[\s\S]*$/i, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -159,8 +161,10 @@ export default function Concierge() {
               return { ...x, thread: merged };
             })
           );
-          if (!silent && (json.synced ?? 0) > 0) {
-            notify(`${json.synced} nouvelle(s) réponse(s) e-mail de ${msg.name} récupérée(s)`);
+          if ((json.synced ?? 0) > 0) {
+            notify(`${json.synced} nouvelle(s) réponse(s) e-mail de ${msg.name}`);
+          } else if (!silent) {
+            notify("Boîte de réception synchronisée — aucune nouvelle réponse pour le moment");
           }
         } else if (!silent) {
           notify("Boîte de réception synchronisée — aucune nouvelle réponse pour le moment");

@@ -645,19 +645,19 @@ export function Modal({
     const children = panel.querySelectorAll(
       ".cd-msg-sheet, .cd-msg-composer, .cd-chat-box, .cd-chat-bubble"
     );
-    const tl = gsap.timeline();
-    tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power2.out" }, 0).fromTo(
+    const tl = gsap.timeline({ defaults: { force3D: true } });
+    tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, 0).fromTo(
       panel,
-      { opacity: 0, y: 24, scale: 0.95 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power3.out", clearProps: "transform" },
-      0.04
+      { opacity: 0, y: 16, scale: 0.965 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform" },
+      0.02
     );
     if (children.length > 0) {
       tl.fromTo(
         children,
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, duration: 0.34, stagger: 0.045, ease: "power3.out", clearProps: "transform,opacity" },
-        0.16
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.2, stagger: 0.022, ease: "power3.out", clearProps: "transform,opacity" },
+        0.08
       );
     }
     return () => {

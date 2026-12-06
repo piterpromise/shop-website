@@ -209,7 +209,8 @@ export default function DashboardPage() {
     const el = viewRef.current;
     if (!el) return;
     const c = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { overwrite: "auto" } });
+      const tl = gsap.timeline({ defaults: { overwrite: "auto", force3D: true } });
+      tl.timeScale(1.85);
 
       switch (tab) {
         case "overview": {
@@ -479,10 +480,10 @@ export default function DashboardPage() {
               "-=0.2"
             )
             .fromTo(
-              ".cd-msg-avatar",
-              { scale: 0.65, opacity: 0 },
-              { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.7)", stagger: 0.04, clearProps: "transform,opacity" },
-              "-=0.45"
+              ".cd-cg-card, .cd-msg-avatar",
+              { y: 12, scale: 0.96, opacity: 0 },
+              { y: 0, scale: 1, opacity: 1, duration: 0.32, ease: "power3.out", stagger: 0.025, clearProps: "transform,opacity" },
+              "-=0.25"
             );
           break;
         }

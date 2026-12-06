@@ -75,6 +75,7 @@ export default function NotificationCenter({
           if ((json.synced ?? 0) > 0 && Array.isArray(json.thread)) {
             totalNew += json.synced ?? 0;
             const syncedThread = json.thread;
+            setDismissedIds((prev) => prev.filter((id) => id !== `msg:${msg.id}`));
             update("messages", (l) =>
               l.map((x) => {
                 if (x.id !== msg.id) return x;
@@ -103,12 +104,18 @@ export default function NotificationCenter({
     [data.messages, notify, update]
   );
 
-  // Vérification automatique en arrière-plan toutes les 45s pour alerter dès qu'une cliente répond
+  // Vérification initiale rapide (2s) puis toutes les 15s pour alerter quasi en temps réel
   useEffect(() => {
+    const boot = window.setTimeout(() => {
+      void syncAllClientEmails(true);
+    }, 2000);
     const id = window.setInterval(() => {
       void syncAllClientEmails(true);
-    }, 45000);
-    return () => window.clearInterval(id);
+    }, 15000);
+    return () => {
+      window.clearTimeout(boot);
+      window.clearInterval(id);
+    };
   }, [syncAllClientEmails]);
 
   const notifications = useMemo<NotifItem[]>(() => {
@@ -225,16 +232,16 @@ export default function NotificationCenter({
     if (!open || !panelRef.current) return;
     const panel = panelRef.current;
     const items = panel.querySelectorAll(".cd-notif-head, .cd-notif-tabs, .cd-notif-item");
-    const tl = gsap.timeline();
+    const tl = gsap.timeline({ defaults: { force3D: true } });
     tl.fromTo(
       panel,
-      { opacity: 0, y: -14, scale: 0.93, transformOrigin: "top right" },
-      { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power3.out", clearProps: "transform" }
+      { opacity: 0, y: -10, scale: 0.95, transformOrigin: "top right" },
+      { opacity: 1, y: 0, scale: 1, duration: 0.2, ease: "power3.out", clearProps: "transform" }
     ).fromTo(
       items,
-      { opacity: 0, y: 8 },
-      { opacity: 1, y: 0, duration: 0.26, stagger: 0.035, ease: "power3.out", clearProps: "transform,opacity" },
-      0.08
+      { opacity: 0, y: 6 },
+      { opacity: 1, y: 0, duration: 0.16, stagger: 0.018, ease: "power3.out", clearProps: "transform,opacity" },
+      0.04
     );
     return () => {
       tl.kill();
