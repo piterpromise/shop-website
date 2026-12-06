@@ -997,65 +997,67 @@ export default function Auth() {
             </motion.button>
           </form>
 
-          {/* Séparateur & Connexion Sociale : Google, Apple, Facebook */}
-          <div className="auth-social-section">
-            <div className="auth-divider">
-              <span>Or continue with</span>
+          {/* Séparateur & Connexion Sociale (uniquement en mode Sign In) */}
+          {isLogin && (
+            <div className="auth-social-section">
+              <div className="auth-divider">
+                <span>Or continue with</span>
+              </div>
+
+              <div className="auth-social-grid">
+                <button
+                  type="button"
+                  className="auth-social-btn"
+                  onClick={handleFormSubmit}
+                  aria-label="Continue with Google"
+                >
+                  <svg className="auth-social-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#EA4335"
+                      d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.72-.06-1.41-.19-2.07H12z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.27 14.29l-.74.57-2.64 2.05C3.56 20.23 7.46 22.5 12 22.5c2.97 0 5.46-.98 7.28-2.66l-3.3-2.56c-.98.66-2.23 1.06-3.98 1.06-3.06 0-5.66-2.06-6.59-4.84l-.14-.21z"
+                    />
+                    <path
+                      fill="#4285F4"
+                      d="M1.89 7.09C1.19 8.56.8 10.23.8 12c0 1.77.39 3.44 1.09 4.91l3.52-2.73c-.22-.66-.35-1.36-.35-2.18 0-.82.13-1.52.35-2.18L1.89 7.09z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 5.76c1.68 0 3.18.58 4.37 1.71l3.27-3.27C17.45 2.16 14.97 1 12 1 7.46 1 3.56 3.27 1.89 7.09l3.52 2.73C6.34 7.82 8.94 5.76 12 5.76z"
+                    />
+                  </svg>
+                  <span>Google</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-social-btn"
+                  onClick={handleFormSubmit}
+                  aria-label="Continue with Apple"
+                >
+                  <svg className="auth-social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
+                  </svg>
+                  <span>Apple</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="auth-social-btn"
+                  onClick={handleFormSubmit}
+                  aria-label="Continue with Facebook"
+                >
+                  <svg className="auth-social-icon" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
+                    <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
+                  </svg>
+                  <span>Facebook</span>
+                </button>
+              </div>
             </div>
-
-            <div className="auth-social-grid">
-              <button
-                type="button"
-                className="auth-social-btn"
-                onClick={handleFormSubmit}
-                aria-label="Continue with Google"
-              >
-                <svg className="auth-social-icon" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#EA4335"
-                    d="M12 10.2v3.9h5.5c-.24 1.26-.96 2.33-2.04 3.05l3.3 2.56c1.92-1.77 3.03-4.38 3.03-7.49 0-.72-.06-1.41-.19-2.07H12z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.27 14.29l-.74.57-2.64 2.05C3.56 20.23 7.46 22.5 12 22.5c2.97 0 5.46-.98 7.28-2.66l-3.3-2.56c-.98.66-2.23 1.06-3.98 1.06-3.06 0-5.66-2.06-6.59-4.84l-.14-.21z"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M1.89 7.09C1.19 8.56.8 10.23.8 12c0 1.77.39 3.44 1.09 4.91l3.52-2.73c-.22-.66-.35-1.36-.35-2.18 0-.82.13-1.52.35-2.18L1.89 7.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 5.76c1.68 0 3.18.58 4.37 1.71l3.27-3.27C17.45 2.16 14.97 1 12 1 7.46 1 3.56 3.27 1.89 7.09l3.52 2.73C6.34 7.82 8.94 5.76 12 5.76z"
-                  />
-                </svg>
-                <span>Google</span>
-              </button>
-
-              <button
-                type="button"
-                className="auth-social-btn"
-                onClick={handleFormSubmit}
-                aria-label="Continue with Apple"
-              >
-                <svg className="auth-social-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-                </svg>
-                <span>Apple</span>
-              </button>
-
-              <button
-                type="button"
-                className="auth-social-btn"
-                onClick={handleFormSubmit}
-                aria-label="Continue with Facebook"
-              >
-                <svg className="auth-social-icon" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true">
-                  <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
-                </svg>
-                <span>Facebook</span>
-              </button>
-            </div>
-          </div>
+          )}
 
           <div className="auth-switch">
             <span>
