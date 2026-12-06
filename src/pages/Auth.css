@@ -1591,3 +1591,36 @@
 .auth-role-menu-portal .auth-role-option:hover:not(.is-active) {
   background: transparent;
 }
+
+
+/* Espacement aéré en mode Create Account (évite toute compression lorsque le champ Code apparaît) */
+.auth-form-card.is-register-mode {
+  justify-content: flex-start;
+  gap: 1.05rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.auth-form-card.is-register-mode::-webkit-scrollbar {
+  display: none;
+}
+
+.auth-form-card.is-register-mode .auth-title.is-register-split {
+  margin-top: 0.55rem;
+  margin-bottom: 0.95rem;
+}
+
+.auth-form-card.is-register-mode .auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+}
+
+.auth-form-card.is-register-mode .auth-role-wrap {
+  margin-top: 0.15rem;
+  margin-bottom: 0.45rem;
+}
+
+.auth-form-card.is-register-mode .auth-submit-btn {
+  margin-top: 0.35rem;
+}
