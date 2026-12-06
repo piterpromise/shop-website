@@ -68,6 +68,8 @@ CREATE TABLE IF NOT EXISTS orders (
   step             TEXT NOT NULL DEFAULT 'ESQUISSE',
   status           TEXT NOT NULL DEFAULT 'EN_CONFECTION',
   due_date         TEXT NOT NULL DEFAULT '',
+  delay_days       INTEGER NOT NULL DEFAULT 0,
+  delay_reason     TEXT NOT NULL DEFAULT '',
   notes            TEXT NOT NULL DEFAULT '',
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()

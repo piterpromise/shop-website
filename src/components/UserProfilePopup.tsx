@@ -19,6 +19,7 @@ import "./UserProfilePopup.css"
 interface UserProfilePopupProps {
   open: boolean
   user: AuthUser
+  anchorRef?: React.RefObject<HTMLElement | null>
   onClose: () => void
   onUserUpdated?: (user: AuthUser) => void
 }
@@ -26,74 +27,91 @@ interface UserProfilePopupProps {
 export default function UserProfilePopup({
   open,
   user,
+  anchorRef,
   onClose,
   onUserUpdated,
 }: UserProfilePopupProps) {
   const navigate = useNavigate()
   const [cropOpen, setCropOpen] = useState(false)
   const [savingAvatar, setSavingAvatar] = useState(false)
+  const [pos, setPos] = useState<{ top: number; right: number; pointerRight: number }>({
+    top: 74,
+    right: 24,
+    pointerRight: 20,
+  })
 
-  const backdropRef = useRef<HTMLDivElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
   const closingRef = useRef(false)
+
+  const computePosition = () => {
+    const anchor = anchorRef?.current
+    if (!anchor) return
+    const rect = anchor.getBoundingClientRect()
+    const cardWidth = Math.min(370, window.innerWidth - 24)
+    const right = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, window.innerWidth - rect.right))
+    const anchorCenterX = rect.left + rect.width / 2
+    const cardRightEdge = window.innerWidth - right
+    const pointerRight = Math.max(16, Math.min(cardWidth - 28, cardRightEdge - anchorCenterX - 7))
+    setPos({
+      top: rect.bottom + 14,
+      right,
+      pointerRight,
+    })
+  }
 
   const animateClose = (afterClose?: () => void) => {
     if (closingRef.current) return
     closingRef.current = true
-    const backdrop = backdropRef.current
     const card = cardRef.current
-    if (!backdrop || !card) {
+    if (!card) {
       closingRef.current = false
       onClose()
       afterClose?.()
       return
     }
 
-    const tl = gsap.timeline({
-      defaults: { force3D: true },
+    gsap.to(card, {
+      opacity: 0,
+      y: -10,
+      scale: 0.93,
+      duration: 0.18,
+      ease: "power2.in",
+      force3D: true,
       onComplete: () => {
         closingRef.current = false
         onClose()
         afterClose?.()
       },
     })
-    tl.to(card, {
-      opacity: 0,
-      y: -14,
-      scale: 0.94,
-      duration: 0.2,
-      ease: "power2.in",
-    }).to(backdrop, { opacity: 0, duration: 0.16, ease: "power2.in" }, 0.04)
   }
 
   useLayoutEffect(() => {
-    if (!open || !backdropRef.current || !cardRef.current) return
+    if (!open) return
+    computePosition()
     closingRef.current = false
-    const backdrop = backdropRef.current
     const card = cardRef.current
+    if (!card) return
     const items = card.querySelectorAll("[data-upp-item]")
 
     const tl = gsap.timeline({ defaults: { force3D: true } })
-    tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 0)
-      .fromTo(
-        card,
-        { opacity: 0, y: 20, scale: 0.93 },
-        { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "power3.out", clearProps: "transform" },
-        0.02
-      )
-      .fromTo(
-        items,
-        { opacity: 0, y: 10 },
-        {
-          opacity: 1,
-          y: 0,
-          duration: 0.22,
-          stagger: 0.028,
-          ease: "power3.out",
-          clearProps: "transform,opacity",
-        },
-        0.1
-      )
+    tl.fromTo(
+      card,
+      { opacity: 0, y: -12, scale: 0.92, transformOrigin: "top right" },
+      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform" },
+      0
+    ).fromTo(
+      items,
+      { opacity: 0, y: 8 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.18,
+        stagger: 0.024,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      },
+      0.06
+    )
 
     return () => {
       tl.kill()
@@ -102,11 +120,27 @@ export default function UserProfilePopup({
 
   useEffect(() => {
     if (!open) return
+    const onOutside = (e: MouseEvent) => {
+      if (cropOpen) return
+      const target = e.target as Node
+      if (cardRef.current?.contains(target) || anchorRef?.current?.contains(target)) {
+        return
+      }
+      animateClose()
+    }
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !cropOpen) animateClose()
     }
+    window.addEventListener("mousedown", onOutside)
     window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    window.addEventListener("resize", computePosition, { passive: true })
+    window.addEventListener("scroll", computePosition, { passive: true })
+    return () => {
+      window.removeEventListener("mousedown", onOutside)
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("resize", computePosition)
+      window.removeEventListener("scroll", computePosition)
+    }
   }, [open, cropOpen])
 
   const handleAvatarConfirmed = async (croppedDataUrl: string) => {
@@ -148,96 +182,96 @@ export default function UserProfilePopup({
   return createPortal(
     <>
       <div
-        ref={backdropRef}
-        className="upp-backdrop"
+        ref={cardRef}
+        className="upp-popover"
+        style={{ top: pos.top, right: pos.right }}
         role="dialog"
-        aria-modal="true"
         aria-label="Profil utilisateur"
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) animateClose()
-        }}
       >
-        <div ref={cardRef} className="upp-card">
-          <div className="upp-ribbon" aria-hidden="true" />
+        <span
+          className="upp-pointer"
+          style={{ right: pos.pointerRight }}
+          aria-hidden="true"
+        />
+        <div className="upp-ribbon" aria-hidden="true" />
+        <button
+          type="button"
+          className="upp-close"
+          onClick={() => animateClose()}
+          aria-label="Fermer le profil"
+        >
+          <FontAwesomeIcon icon={faXmark} />
+        </button>
+
+        <div className="upp-hero" data-upp-item>
           <button
             type="button"
-            className="upp-close"
-            onClick={() => animateClose()}
-            aria-label="Fermer le profil"
+            className="upp-avatar-btn"
+            onClick={() => setCropOpen(true)}
+            title="Changer votre photo de profil"
           >
-            <FontAwesomeIcon icon={faXmark} />
+            {user.avatar ? (
+              <img src={user.avatar} alt={user.fullName} />
+            ) : (
+              <span className="upp-avatar-initials">{initials}</span>
+            )}
+            <span className="upp-avatar-edit" aria-hidden="true">
+              <FontAwesomeIcon icon={faCamera} />
+            </span>
           </button>
 
-          <div className="upp-hero" data-upp-item>
-            <button
-              type="button"
-              className="upp-avatar-btn"
-              onClick={() => setCropOpen(true)}
-              title="Changer votre photo de profil"
-            >
-              {user.avatar ? (
-                <img src={user.avatar} alt={user.fullName} />
-              ) : (
-                <span className="upp-avatar-initials">{initials}</span>
-              )}
-              <span className="upp-avatar-edit" aria-hidden="true">
-                <FontAwesomeIcon icon={faCamera} />
-              </span>
-            </button>
-
-            <div className="upp-identity">
-              <span className="upp-role-badge">{roleLabelFr(user.role)}</span>
-              <h3>{user.fullName}</h3>
-              {savingAvatar && <small className="upp-saving">Mise à jour photo…</small>}
-            </div>
+          <div className="upp-identity">
+            <span className="upp-role-badge">{roleLabelFr(user.role)}</span>
+            <h3>{user.fullName}</h3>
+            {savingAvatar && <small className="upp-saving">Mise à jour photo…</small>}
           </div>
+        </div>
 
-          <div className="upp-info-list" data-upp-item>
+        <div className="upp-info-list" data-upp-item>
+          <div className="upp-info-row">
+            <FontAwesomeIcon icon={faEnvelope} />
+            <span>{user.email}</span>
+          </div>
+          {user.phone && (
             <div className="upp-info-row">
-              <FontAwesomeIcon icon={faEnvelope} />
-              <span>{user.email}</span>
+              <FontAwesomeIcon icon={faPhone} />
+              <span>{user.phone}</span>
             </div>
-            {user.phone && (
-              <div className="upp-info-row">
-                <FontAwesomeIcon icon={faPhone} />
-                <span>{user.phone}</span>
-              </div>
-            )}
-          </div>
+          )}
+        </div>
 
-          <div className="upp-actions" data-upp-item>
-            <button
-              type="button"
-              className="upp-btn-primary"
-              onClick={() => animateClose(() => navigate("/dashboard"))}
-            >
-              <FontAwesomeIcon icon={isClient ? faScissors : faChartLine} />
-              <span>{isClient ? "Suivi de mes commandes" : "Ouvrir le Dashboard"}</span>
-            </button>
+        <div className="upp-actions" data-upp-item>
+          <button
+            type="button"
+            className="upp-btn-primary"
+            onClick={() => animateClose(() => navigate("/dashboard"))}
+          >
+            <FontAwesomeIcon icon={isClient ? faScissors : faChartLine} />
+            <span>{isClient ? "Suivi de mes commandes" : "Ouvrir le Dashboard"}</span>
+          </button>
 
-            <button
-              type="button"
-              className="upp-btn-secondary"
-              onClick={() => setCropOpen(true)}
-            >
-              <FontAwesomeIcon icon={faCamera} />
-              <span>Changer ma photo</span>
-            </button>
+          <button
+            type="button"
+            className="upp-btn-secondary"
+            onClick={() => setCropOpen(true)}
+          >
+            <FontAwesomeIcon icon={faCamera} />
+            <span>Changer ma photo</span>
+          </button>
 
-            <button
-              type="button"
-              className="upp-btn-logout"
-              onClick={() =>
-                animateClose(() => {
-                  clearAuthUser()
-                  navigate("/home")
-                })
-              }
-            >
-              <FontAwesomeIcon icon={faArrowRightFromBracket} />
-              <span>Se déconnecter</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="upp-btn-logout"
+            onClick={() =>
+              animateClose(() => {
+                clearAuthUser()
+                navigate("/home")
+              })
+            }
+          >
+            <FontAwesomeIcon icon={faArrowRightFromBracket} />
+            <span>Se déconnecter</span>
+          </button>
         </div>
       </div>
 

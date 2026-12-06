@@ -623,3 +623,111 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+/* Indicateur temps réel + Bloc Livraison & Marge d'imprévu */
+.cot-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.42rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-ink);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cot-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  display: inline-block;
+}
+
+.cot-live-pill.is-syncing svg {
+  animation: cotSpin 0.8s linear infinite;
+}
+
+@keyframes cotSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.cot-delivery-box {
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: var(--cot-surface);
+  border: 1px solid var(--cot-line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cot-delivery-box.has-delay {
+  border-color: rgba(184, 93, 56, 0.38);
+  background: rgba(184, 93, 56, 0.07);
+}
+
+.cot-delivery-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.cot-delivery-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  color: var(--cot-ink);
+}
+
+.cot-delivery-date svg {
+  color: var(--cot-accent);
+}
+
+.cot-delivery-date em {
+  font-style: normal;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--cot-accent);
+}
+
+.cot-delay-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  padding: 0.62rem 0.78rem;
+  border-radius: 11px;
+  background: rgba(184, 93, 56, 0.12);
+  color: var(--cot-ink);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.cot-delay-banner svg {
+  color: var(--cot-accent);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.cot-delay-banner strong {
+  display: block;
+  color: var(--cot-accent);
+}
+
+.cot-margin-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--cot-muted);
+}

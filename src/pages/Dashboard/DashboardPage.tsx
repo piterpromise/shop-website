@@ -48,6 +48,7 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashData>(loadData);
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser());
   const [profilePopupOpen, setProfilePopupOpen] = useState(false);
+  const dashProfileBtnRef = useRef<HTMLButtonElement>(null);
   const [tab, setTab] = useState<TabId>(() => {
     const seg = window.location.pathname.split("/")[2] as TabId | undefined;
     return seg && ["overview", "creations", "categories", "fittings", "orders", "concierge", "clients", "reviews", "settings"].includes(seg) ? seg : "overview";
@@ -863,7 +864,7 @@ export default function DashboardPage() {
                 {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               </button>
 
-              <button type="button" className="cd-user" onClick={() => setProfilePopupOpen(true)}>
+              <button ref={dashProfileBtnRef} type="button" className="cd-user" onClick={() => setProfilePopupOpen((o) => !o)}>
                 {(authUser?.avatar || data.profile.avatar) ? (
                   <img src={authUser?.avatar || data.profile.avatar} alt={authUser?.fullName || data.profile.name} />
                 ) : (
@@ -1052,6 +1053,7 @@ export default function DashboardPage() {
       <UserProfilePopup
         open={profilePopupOpen}
         user={authUser}
+        anchorRef={dashProfileBtnRef}
         onClose={() => setProfilePopupOpen(false)}
         onUserUpdated={setAuthUser}
       />

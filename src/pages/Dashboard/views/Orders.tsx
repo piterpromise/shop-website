@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronRight, Euro, Gem, Hash, Mail, Pencil, Plus, Scissors, Search, Trash2, User, Wallet, Workflow } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronRight, Clock3, Euro, Gem, Hash, Mail, Pencil, Plus, Scissors, Search, Trash2, User, Wallet, Workflow } from "lucide-react";
 import { Chips, Confirm, Empty, Field20, Field21, Modal, PageHead, Select21, cx } from "../ui";
 import { STATUS_LABEL, STEPS, STEP_LABEL, daysUntil, euro, fmtDay, isoDay, uid, useDash, type Order, type OrderStatus, type Step } from "../store";
 
@@ -21,7 +21,7 @@ export default function Orders() {
   const blank = (): Omit<Order, "id"> => {
     const d = new Date();
     d.setDate(d.getDate() + 60);
-    return { ref: nextRef(), client: "", email: "", creation: data.creations[0]?.title ?? "", total: data.creations[0]?.price ?? 0, deposit: 0, step: "ESQUISSE", status: "EN_CONFECTION", dueDate: isoDay(d), notes: "" };
+    return { ref: nextRef(), client: "", email: "", creation: data.creations[0]?.title ?? "", total: data.creations[0]?.price ?? 0, deposit: 0, step: "ESQUISSE", status: "EN_CONFECTION", dueDate: isoDay(d), delayDays: 0, delayReason: "", notes: "" };
   };
   const [form, setForm] = useState(blank);
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
@@ -177,6 +177,11 @@ export default function Orders() {
                   <small className="cd-muted">
                     {fmtDay(o.dueDate)} · {o.status === "LIVREE" ? "livrée" : left >= 0 ? `J-${left}` : `${-left} j de retard`}
                   </small>
+                  {(o.delayDays ?? 0) > 0 && (
+                    <span className="cd-badge is-warn" title={o.delayReason || "Marge d'erreur atelier"}>
+                      <Clock3 size={10} /> Marge +{o.delayDays === 7 ? "1 sem." : `${o.delayDays}j`}
+                    </span>
+                  )}
                 </div>
 
                 <div className="cd-inline cd-order-actions">
@@ -235,6 +240,26 @@ export default function Orders() {
           <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
           <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
           <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+          <Select21
+            label="Marge d'erreur (imprévu)"
+            icon={Clock3}
+            value={String(form.delayDays ?? 0)}
+            onChange={(v) => set("delayDays", Number(v) || 0)}
+            options={[
+              { value: "0", label: "Aucune (date respectée)" },
+              { value: "1", label: "+1 jour d'imprévu" },
+              { value: "2", label: "+2 jours d'imprévu" },
+              { value: "3", label: "+3 jours d'imprévu" },
+              { value: "5", label: "+5 jours d'imprévu" },
+              { value: "7", label: "+1 semaine (7 jours)" },
+            ]}
+          />
+          <Field21
+            label="Motif imprévu (optionnel)"
+            icon={AlertTriangle}
+            value={form.delayReason ?? ""}
+            onChange={(v) => set("delayReason", v)}
+          />
           <Field20 className="cd-span-2" label="Notes & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
         </div>
       </Modal>

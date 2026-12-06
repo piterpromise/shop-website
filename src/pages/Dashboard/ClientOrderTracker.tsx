@@ -1,14 +1,17 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
 import {
+  AlertTriangle,
   ArrowLeft,
+  CalendarDays,
   CalendarHeart,
   Check,
   Clock3,
   Gem,
   MapPin,
   Moon,
+  RefreshCw,
   Scissors,
   Sparkles,
   Sun,
@@ -21,13 +24,22 @@ import {
   daysUntil,
   euro,
   fmtDay,
+  isoDay,
   type DashData,
   type Order,
   type Step,
 } from "./store"
+import { fetchDashboardFromDb } from "./data/repository"
 import UserProfilePopup from "@/components/UserProfilePopup"
 import type { AuthUser } from "@/lib/authSession"
 import "./ClientOrderTracker.css"
+
+function addDaysIso(iso: string, days: number): string {
+  const d = new Date(`${iso}T12:00:00`)
+  if (Number.isNaN(d.getTime())) return iso
+  d.setDate(d.getDate() + days)
+  return isoDay(d)
+}
 
 interface ClientOrderTrackerProps {
   user: AuthUser
@@ -54,8 +66,41 @@ export default function ClientOrderTracker({
 }: ClientOrderTrackerProps) {
   const navigate = useNavigate()
   const rootRef = useRef<HTMLDivElement>(null)
+  const userPillRef = useRef<HTMLButtonElement>(null)
+  const [liveData, setLiveData] = useState<DashData>(data)
+  const [syncing, setSyncing] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
   const exitingRef = useRef(false)
+
+  useEffect(() => {
+    setLiveData(data)
+  }, [data])
+
+  const syncFromAtelier = useCallback(async () => {
+    setSyncing(true)
+    try {
+      const fresh = await fetchDashboardFromDb()
+      if (fresh) setLiveData(fresh)
+    } catch {
+      /* ignore transient */
+    } finally {
+      setSyncing(false)
+    }
+  }, [])
+
+  // Synchronisation temps réel toutes les 8s avec le Dashboard Couturière/Admin
+  useEffect(() => {
+    void syncFromAtelier()
+    const timer = window.setInterval(() => {
+      void syncFromAtelier()
+    }, 8000)
+    const onStorage = () => void syncFromAtelier()
+    window.addEventListener("storage", onStorage)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener("storage", onStorage)
+    }
+  }, [syncFromAtelier])
 
   const norm = (s?: string) => (s || "").trim().toLowerCase()
   const normPhone = (p?: string) => (p || "").replace(/\D/g, "").slice(-9)
@@ -64,25 +109,25 @@ export default function ClientOrderTracker({
     const uEmail = norm(user.email)
     const uPhone = normPhone(user.phone)
     const uName = norm(user.fullName)
-    return data.orders.filter(
+    return liveData.orders.filter(
       (o) =>
         (uEmail && norm(o.email) === uEmail) ||
         (uPhone && normPhone(o.phone) === uPhone) ||
         (uName && norm(o.client) === uName)
     )
-  }, [data.orders, user])
+  }, [liveData.orders, user])
 
   const myFittings = useMemo(() => {
     const uPhone = normPhone(user.phone)
     const uName = norm(user.fullName)
-    return data.fittings
+    return liveData.fittings
       .filter(
         (f) =>
           (uPhone && normPhone(f.phone) === uPhone) ||
           (uName && norm(f.client) === uName)
       )
       .sort((a, b) => a.date.localeCompare(b.date))
-  }, [data.fittings, user])
+  }, [liveData.fittings, user])
 
   const avgProgress = useMemo(() => {
     if (myOrders.length === 0) return myFittings.length > 0 ? 20 : 0
@@ -266,6 +311,17 @@ export default function ClientOrderTracker({
           <div className="cot-header-right">
             <button
               type="button"
+              className={`cot-live-pill ${syncing ? "is-syncing" : ""}`}
+              onClick={() => void syncFromAtelier()}
+              title="Synchronisé en temps réel avec l'atelier"
+            >
+              <i className="cot-live-dot" />
+              <RefreshCw size={12} />
+              <span>En direct</span>
+            </button>
+
+            <button
+              type="button"
               className="cot-icon-btn"
               onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               aria-label="Changer de thème"
@@ -274,9 +330,10 @@ export default function ClientOrderTracker({
             </button>
 
             <button
+              ref={userPillRef}
               type="button"
               className="cot-user-pill"
-              onClick={() => setProfileOpen(true)}
+              onClick={() => setProfileOpen((o) => !o)}
               title="Ouvrir mon profil"
             >
               <span className="cot-user-avatar">
@@ -522,12 +579,49 @@ export default function ClientOrderTracker({
                     </div>
 
                     <div className="cot-order-foot">
-                      <div className="cot-order-meta-item">
-                        <span className="cot-status-badge">{STATUS_LABEL[o.status]}</span>
-                        <small>
-                          <Clock3 size={12} /> Livraison {fmtDay(o.dueDate)}
-                          {remaining >= 0 ? ` (J-${remaining})` : ""}
-                        </small>
+                      {/* Bloc Date de livraison & Marge d'erreur (imprévu) */}
+                      <div className={`cot-delivery-box ${(o.delayDays ?? 0) > 0 ? "has-delay" : ""}`}>
+                        <div className="cot-delivery-main">
+                          <span className="cot-status-badge">{STATUS_LABEL[o.status]}</span>
+                          <span className="cot-delivery-date">
+                            <CalendarDays size={13} />
+                            <strong>
+                              Livraison : {fmtDay(o.dueDate, { weekday: "short", day: "numeric", month: "long", year: "numeric" })}
+                            </strong>
+                            {o.status !== "LIVREE" && remaining >= 0 && (
+                              <em>(J-{remaining})</em>
+                            )}
+                          </span>
+                        </div>
+
+                        {(o.delayDays ?? 0) > 0 ? (
+                          <div className="cot-delay-banner">
+                            <AlertTriangle size={13} />
+                            <div>
+                              <strong>
+                                Marge d&apos;imprévu atelier : +
+                                {o.delayDays === 7
+                                  ? "1 semaine"
+                                  : `${o.delayDays} jour${(o.delayDays ?? 0) > 1 ? "s" : ""}`}
+                              </strong>
+                              <span>
+                                Réception estimée jusqu&apos;au{" "}
+                                <strong>
+                                  {fmtDay(addDaysIso(o.dueDate, o.delayDays ?? 0), {
+                                    day: "numeric",
+                                    month: "long",
+                                    year: "numeric",
+                                  })}
+                                </strong>
+                                {o.delayReason ? ` · ${o.delayReason}` : ""}
+                              </span>
+                            </div>
+                          </div>
+                        ) : (
+                          <small className="cot-margin-note">
+                            <Clock3 size={11} /> Délai nominal maintenu (marge d&apos;imprévu atelier : 1j à 1 sem. max en cas d&apos;ajustement).
+                          </small>
+                        )}
                       </div>
 
                       <div className="cot-pay-bar">
@@ -584,6 +678,7 @@ export default function ClientOrderTracker({
       <UserProfilePopup
         open={profileOpen}
         user={user}
+        anchorRef={userPillRef}
         onClose={() => setProfileOpen(false)}
         onUserUpdated={onUserUpdated}
       />

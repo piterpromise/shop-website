@@ -72,6 +72,8 @@ export type Order = {
   step: Step;
   status: OrderStatus;
   dueDate: string; // yyyy-mm-dd
+  delayDays?: number; // marge d'erreur atelier en jours (0..7)
+  delayReason?: string;
   notes: string;
 };
 

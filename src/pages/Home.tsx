@@ -2548,6 +2548,7 @@ export default function Home() {
 
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser())
   const [profilePopupOpen, setProfilePopupOpen] = useState(false)
+  const profileBtnRef = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
     const syncAuth = () => setAuthUser(getAuthUser())
@@ -5804,10 +5805,11 @@ export default function Home() {
             </button>
 
             <button
+              ref={profileBtnRef}
               type="button"
               onClick={() => {
                 if (authUser) {
-                  setProfilePopupOpen(true)
+                  setProfilePopupOpen((o) => !o)
                 } else {
                   navigate("/auth")
                 }
@@ -5848,6 +5850,7 @@ export default function Home() {
               <UserProfilePopup
                 open={profilePopupOpen}
                 user={authUser}
+                anchorRef={profileBtnRef}
                 onClose={() => setProfilePopupOpen(false)}
                 onUserUpdated={setAuthUser}
               />

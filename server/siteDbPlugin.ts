@@ -120,7 +120,10 @@ async function fetchFullDashboard(pool: Pool) {
         `SELECT id, ref, client, email, phone, creation, image, model_ref AS "modelRef",
                 color_name AS "colorName", size, payment_schedule AS "paymentSchedule",
                 payment_method AS "paymentMethod", total::float AS total, deposit::float AS deposit,
-                step, status, due_date AS "dueDate", notes
+                step, status, due_date AS "dueDate",
+                COALESCE(delay_days, 0) AS "delayDays",
+                COALESCE(delay_reason, '') AS "delayReason",
+                notes
          FROM orders ORDER BY created_at DESC`
       ),
       pool.query(
@@ -208,8 +211,8 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
         await client.query(
           `INSERT INTO orders
             (id, ref, client, email, phone, creation, image, model_ref, color_name, size,
-             payment_schedule, payment_method, total, deposit, step, status, due_date, notes, updated_at)
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,NOW())`,
+             payment_schedule, payment_method, total, deposit, step, status, due_date, delay_days, delay_reason, notes, updated_at)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,NOW())`,
           [
             o.id,
             o.ref ?? o.id,
@@ -228,6 +231,8 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
             o.step ?? "ESQUISSE",
             o.status ?? "EN_CONFECTION",
             o.dueDate ?? "",
+            Math.max(0, Math.min(14, Number(o.delayDays) || 0)),
+            o.delayReason ?? "",
             o.notes ?? "",
           ]
         );
