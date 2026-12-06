@@ -3510,22 +3510,91 @@
 }
 
 .cash-commitment-checkbox {
+  width: 100%;
   display: flex;
-  align-items: flex-start;
-  gap: 0.65rem;
-  padding: 0.9rem;
-  border-radius: 12px;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.95rem 1.1rem;
+  border-radius: 14px;
   background-color: #f6f2eb;
-  border: 1px solid rgba(116, 99, 79, 0.24);
-  font-family: 'Quicksand', sans-serif;
-  font-size: 0.8rem;
+  border: 1.5px solid rgba(116, 99, 79, 0.24);
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.82rem;
   color: #2c2721;
-  line-height: 1.48;
+  line-height: 1.5;
+  text-align: left;
   cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
-.cash-commitment-checkbox input {
-  margin-top: 0.2rem;
+.cash-commitment-checkbox:hover {
+  border-color: rgba(155, 82, 44, 0.45);
+}
+
+.cash-commitment-checkbox.is-checked {
+  background-color: #fbf7f0;
+  border-color: #9b522c;
+  box-shadow: 0 8px 22px -12px rgba(155, 82, 44, 0.32);
+}
+
+.cash-commitment-toggle-track {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  min-width: 44px;
+  border-radius: 999px;
+  background-color: rgba(116, 99, 79, 0.28);
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.cash-commitment-toggle-track.is-checked {
+  background-color: #181410;
+}
+
+.cash-commitment-toggle-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+  transform: translateX(0);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.cash-commitment-toggle-track.is-checked .cash-commitment-toggle-thumb {
+  transform: translateX(20px);
+  background-color: #d8c8b8;
+}
+
+.cash-commitment-text {
+  flex: 1;
+}
+
+.catalog-page[data-theme="dark"] .cash-commitment-checkbox {
+  background-color: #1d1a16;
+  border-color: rgba(216, 200, 184, 0.22);
+  color: #f4ece1;
+}
+
+.catalog-page[data-theme="dark"] .cash-commitment-checkbox.is-checked {
+  background-color: #25201a;
+  border-color: #d8c8b8;
+}
+
+.catalog-page[data-theme="dark"] .cash-commitment-toggle-track {
+  background-color: rgba(216, 200, 184, 0.22);
+}
+
+.catalog-page[data-theme="dark"] .cash-commitment-toggle-track.is-checked {
+  background-color: #d8c8b8;
+}
+
+.catalog-page[data-theme="dark"] .cash-commitment-toggle-track.is-checked .cash-commitment-toggle-thumb {
+  background-color: #111312;
 }
 
 .payment-gate-actions {

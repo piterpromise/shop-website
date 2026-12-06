@@ -1611,15 +1611,22 @@ export default function CartOrderPage() {
                     </div>
                   ) : (
                     <div className="payment-verification-form-box">
-                      <label className="cash-commitment-checkbox">
-                        <input
-                          type="checkbox"
-                          checked={cashCommitmentChecked}
-                          onChange={(e) =>
-                            setCashCommitmentChecked(e.target.checked)
-                          }
-                        />
-                        <span>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={cashCommitmentChecked}
+                        className={`cash-commitment-checkbox ${cashCommitmentChecked ? "is-checked" : ""}`}
+                        onClick={() =>
+                          setCashCommitmentChecked((prev) => !prev)
+                        }
+                      >
+                        <span
+                          className={`cash-commitment-toggle-track ${cashCommitmentChecked ? "is-checked" : ""}`}
+                          aria-hidden="true"
+                        >
+                          <span className="cash-commitment-toggle-thumb" />
+                        </span>
+                        <span className="cash-commitment-text">
                           Je m&apos;engage à régler la somme de{" "}
                           <strong>
                             {pendingPayment.paymentResponse.amountXaf.toLocaleString(
@@ -1630,7 +1637,7 @@ export default function CartOrderPage() {
                           en espèces à la caisse de l&apos;Atelier Maison
                           Incandescence à Yaoundé lors du dépôt de mon dossier.
                         </span>
-                      </label>
+                      </button>
                     </div>
                   )}
 
