@@ -934,6 +934,24 @@ export function siteDbApiPlugin(): Plugin {
           return sendJson(res, 200, { ok: true, user: updated.rows[0] });
         }
 
+        // 5e-bis. Mise à jour photo de profil utilisateur
+        if (pathname === "/api/site/auth/update-avatar" && method === "POST") {
+          const body = (await readJsonBody(req)) as { userId?: string; avatar?: string };
+          const userId = String(body.userId ?? "").trim();
+          const avatar = String(body.avatar ?? "");
+          if (!userId) return sendJson(res, 400, { ok: false, error: "userId requis" });
+
+          const updated = await pool.query(
+            `UPDATE users SET avatar = $2 WHERE id = $1
+             RETURNING id, full_name AS "fullName", email, phone, role, access_code AS "accessCode", avatar, created_at AS "createdAt", last_login_at AS "lastLoginAt"`,
+            [userId, avatar]
+          );
+          if (!updated.rows[0]) {
+            return sendJson(res, 404, { ok: false, error: "Utilisateur introuvable" });
+          }
+          return sendJson(res, 200, { ok: true, user: updated.rows[0] });
+        }
+
         // 5f. Liste complète des utilisateurs/clientes pour le tableau Dashboard (SANS mot de passe)
         if (pathname === "/api/site/users" && method === "GET") {
           const [usersRes, fittingsRes, ordersRes, messagesRes, codesRes] = await Promise.all([

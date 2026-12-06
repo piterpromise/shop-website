@@ -1,0 +1,625 @@
+/* ==========================================================================
+   CLIENT ORDER TRACKER — Espace Suivi Confection Exclusif Cliente
+   ========================================================================== */
+.cot-root {
+  --cot-bg: #f6f2eb;
+  --cot-card: #fdfbf7;
+  --cot-surface: #f1eae0;
+  --cot-ink: #181410;
+  --cot-muted: #6b5a49;
+  --cot-line: rgba(116, 99, 79, 0.18);
+  --cot-accent: #b85d38;
+
+  min-height: 100dvh;
+  background-color: var(--cot-bg);
+  color: var(--cot-ink);
+  font-family: var(--font-sans, "Poppins", sans-serif);
+  padding: 1.5rem 0 4rem;
+}
+
+.cot-root.is-dark {
+  --cot-bg: #0f0d0b;
+  --cot-card: #181512;
+  --cot-surface: #221d18;
+  --cot-ink: #f4ece1;
+  --cot-muted: #b8a898;
+  --cot-line: rgba(216, 200, 184, 0.14);
+}
+
+.cot-shell {
+  width: min(1180px, 92%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.cot-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.cot-header-left,
+.cot-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cot-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.58rem 1rem;
+  border-radius: 999px;
+  border: 1px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-ink);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.cot-back-btn:hover {
+  transform: translateX(-2px);
+  border-color: var(--cot-accent);
+}
+
+.cot-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cot-brand img {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cot-brand strong {
+  display: block;
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 1.15rem;
+  line-height: 1.1;
+}
+
+.cot-brand small {
+  font-size: 0.72rem;
+  color: var(--cot-muted);
+}
+
+.cot-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.cot-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.28rem 0.9rem 0.28rem 0.32rem;
+  border-radius: 999px;
+  border: 1px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-ink);
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cot-user-pill:hover {
+  border-color: var(--cot-accent);
+  transform: translateY(-1px);
+}
+
+.cot-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: rgba(184, 93, 56, 0.16);
+  color: var(--cot-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cot-user-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cot-user-meta {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.2;
+}
+
+.cot-user-meta strong {
+  font-size: 0.8rem;
+}
+
+.cot-user-meta small {
+  font-size: 0.68rem;
+  color: var(--cot-muted);
+}
+
+/* Hero + KPIs */
+.cot-hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  padding: 1.8rem 2rem;
+  border-radius: 26px;
+  background: var(--cot-card);
+  border: 1px solid var(--cot-line);
+  box-shadow: 0 20px 48px -26px rgba(24, 20, 16, 0.18);
+  align-items: center;
+}
+
+.cot-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cot-accent);
+  margin-bottom: 0.35rem;
+}
+
+.cot-hero-copy h1 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: clamp(1.9rem, 3.2vw, 2.5rem);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.cot-hero-copy p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--cot-muted);
+}
+
+.cot-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.cot-kpi {
+  padding: 1rem 1.05rem;
+  border-radius: 18px;
+  background: var(--cot-surface);
+  border: 1px solid var(--cot-line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.cot-kpi.is-accent {
+  background: linear-gradient(145deg, rgba(184, 93, 56, 0.14), rgba(184, 159, 134, 0.12));
+  border-color: rgba(184, 93, 56, 0.3);
+}
+
+.cot-kpi small {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cot-muted);
+}
+
+.cot-kpi strong {
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cot-kpi span {
+  font-size: 0.72rem;
+  color: var(--cot-muted);
+}
+
+/* Courbe de progression */
+.cot-spline-card {
+  padding: 1.6rem 1.85rem;
+  border-radius: 26px;
+  background: var(--cot-card);
+  border: 1px solid var(--cot-line);
+}
+
+.cot-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.1rem;
+}
+
+.cot-section-head h2 {
+  margin: 0;
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 1.55rem;
+  font-weight: 600;
+}
+
+.cot-pct-pill {
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(184, 93, 56, 0.14);
+  color: var(--cot-accent);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cot-spline-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cot-spline-svg {
+  width: 100%;
+  min-width: 560px;
+  height: auto;
+  display: block;
+}
+
+.cot-stage-label {
+  fill: var(--cot-muted);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: "Poppins", sans-serif;
+}
+
+.cot-stage-label.is-reached {
+  fill: var(--cot-ink);
+  font-weight: 700;
+}
+
+/* Cartes de commandes */
+.cot-orders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  gap: 1.15rem;
+}
+
+.cot-order-card {
+  padding: 1.45rem 1.55rem;
+  border-radius: 22px;
+  background: var(--cot-card);
+  border: 1px solid var(--cot-line);
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+}
+
+.cot-order-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cot-order-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.cot-order-thumb {
+  width: 58px;
+  height: 70px;
+  border-radius: 14px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.cot-order-ref {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cot-accent);
+}
+
+.cot-order-identity h3 {
+  margin: 0.1rem 0;
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+.cot-order-identity small {
+  font-size: 0.78rem;
+  color: var(--cot-muted);
+}
+
+.cot-ring-wrap {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cot-ring-wrap span {
+  position: absolute;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cot-stepper {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+  padding: 0.85rem 0.6rem;
+  border-radius: 16px;
+  background: var(--cot-surface);
+}
+
+.cot-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  text-align: center;
+}
+
+.cot-step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cot-step.is-done .cot-step-dot {
+  background: #2e7d5b;
+  border-color: #2e7d5b;
+  color: #ffffff;
+}
+
+.cot-step.is-current .cot-step-dot {
+  background: var(--cot-accent);
+  border-color: var(--cot-accent);
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(184, 93, 56, 0.22);
+}
+
+.cot-step small {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--cot-muted);
+  line-height: 1.2;
+}
+
+.cot-step.is-done small,
+.cot-step.is-current small {
+  color: var(--cot-ink);
+}
+
+.cot-order-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--cot-line);
+}
+
+.cot-order-meta-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cot-status-badge {
+  padding: 0.24rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(184, 93, 56, 0.14);
+  color: var(--cot-accent);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cot-order-meta-item small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: var(--cot-muted);
+}
+
+.cot-pay-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cot-pay-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  color: var(--cot-muted);
+}
+
+.cot-pay-labels strong {
+  color: var(--cot-ink);
+}
+
+.cot-pay-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cot-surface);
+  overflow: hidden;
+}
+
+.cot-pay-track span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #b85d38, #d8b594);
+}
+
+/* Essayages */
+.cot-fittings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 1rem;
+}
+
+.cot-fitting-card {
+  padding: 1.2rem 1.3rem;
+  border-radius: 18px;
+  background: var(--cot-card);
+  border: 1px solid var(--cot-line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.cot-fitting-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cot-fitting-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--cot-accent);
+}
+
+.cot-fit-badge {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  background: var(--cot-surface);
+}
+
+.cot-fit-badge.is-confirme {
+  background: rgba(46, 125, 91, 0.14);
+  color: #2e7d5b;
+}
+
+.cot-fit-badge.is-en_attente {
+  background: rgba(184, 93, 56, 0.14);
+  color: var(--cot-accent);
+}
+
+.cot-fitting-type {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.cot-fitting-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--cot-muted);
+}
+
+.cot-empty-card {
+  padding: 2.4rem 1.6rem;
+  border-radius: 22px;
+  background: var(--cot-card);
+  border: 1px dashed var(--cot-line);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.cot-empty-card svg {
+  color: var(--cot-accent);
+}
+
+.cot-empty-card h3 {
+  margin: 0;
+  font-family: var(--font-wedding-serif, "Cormorant Garamond", Georgia, serif);
+  font-size: 1.45rem;
+}
+
+.cot-empty-card p {
+  margin: 0 0 0.5rem;
+  max-width: 480px;
+  font-size: 0.86rem;
+  color: var(--cot-muted);
+  line-height: 1.6;
+}
+
+.cot-cta-pill,
+.cot-cta-dark {
+  padding: 0.62rem 1.2rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cot-cta-pill {
+  border: 1px solid var(--cot-line);
+  background: var(--cot-card);
+  color: var(--cot-ink);
+}
+
+.cot-cta-dark {
+  border: none;
+  background: var(--cot-ink);
+  color: var(--cot-bg);
+}
+
+@media (max-width: 860px) {
+  .cot-hero-card {
+    grid-template-columns: 1fr;
+  }
+
+  .cot-kpis {
+    grid-template-columns: 1fr;
+  }
+}

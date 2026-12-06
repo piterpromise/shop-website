@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import {
   ArrowUpRight,
@@ -38,12 +38,16 @@ import Clients from "./views/Clients";
 import Reviews from "./views/Reviews";
 import Settings from "./views/Settings";
 import NotificationCenter from "./NotificationCenter";
+import ClientOrderTracker from "./ClientOrderTracker";
+import UserProfilePopup from "@/components/UserProfilePopup";
 
 type NavItem = { id: TabId; label: string; icon: LucideIcon; badge?: number };
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const [data, setData] = useState<DashData>(loadData);
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser());
+  const [profilePopupOpen, setProfilePopupOpen] = useState(false);
   const [tab, setTab] = useState<TabId>(() => {
     const seg = window.location.pathname.split("/")[2] as TabId | undefined;
     return seg && ["overview", "creations", "categories", "fittings", "orders", "concierge", "clients", "reviews", "settings"].includes(seg) ? seg : "overview";
@@ -58,6 +62,12 @@ export default function DashboardPage() {
       window.removeEventListener("storage", onAuth);
     };
   }, []);
+
+  useEffect(() => {
+    if (!authUser) {
+      navigate("/auth?mode=login&next=/dashboard", { replace: true });
+    }
+  }, [authUser, navigate]);
   const [intent, setIntent] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [privateMode, setPrivateMode] = useState(false);
@@ -731,6 +741,20 @@ export default function DashboardPage() {
 
   const View = { overview: Overview, creations: Creations, categories: Categories, fittings: Fittings, orders: Orders, concierge: Concierge, clients: Clients, reviews: Reviews, settings: Settings }[tab];
 
+  if (!authUser) return null;
+
+  if (authUser.role === "cliente") {
+    return (
+      <ClientOrderTracker
+        user={authUser}
+        data={data}
+        theme={theme}
+        setTheme={setTheme}
+        onUserUpdated={setAuthUser}
+      />
+    );
+  }
+
   return (
     <DashContext.Provider value={ctx}>
       <div ref={rootRef} className={cx("cd-root", theme === "dark" && "is-dark")}>
@@ -839,7 +863,7 @@ export default function DashboardPage() {
                 {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               </button>
 
-              <button type="button" className="cd-user" onClick={() => goTo("settings")}>
+              <button type="button" className="cd-user" onClick={() => setProfilePopupOpen(true)}>
                 {(authUser?.avatar || data.profile.avatar) ? (
                   <img src={authUser?.avatar || data.profile.avatar} alt={authUser?.fullName || data.profile.name} />
                 ) : (
@@ -1024,6 +1048,13 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      <UserProfilePopup
+        open={profilePopupOpen}
+        user={authUser}
+        onClose={() => setProfilePopupOpen(false)}
+        onUserUpdated={setAuthUser}
+      />
     </DashContext.Provider>
   );
 }

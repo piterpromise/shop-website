@@ -29,7 +29,8 @@ import {
   getEventsSectionVisible,
   getSilhouetteSectionVisible,
 } from "@/pages/Dashboard/store"
-import { getAuthUser } from "@/lib/authSession"
+import { AUTH_SESSION_EVENT, getAuthUser, type AuthUser } from "@/lib/authSession"
+import UserProfilePopup from "@/components/UserProfilePopup"
 import {
   Search,
   ShoppingBag,
@@ -2544,6 +2545,19 @@ export default function Home() {
     : showAllProducts
       ? products
       : products.filter((p) => p.categoryKey === currentCategory.key)
+
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser())
+  const [profilePopupOpen, setProfilePopupOpen] = useState(false)
+
+  useEffect(() => {
+    const syncAuth = () => setAuthUser(getAuthUser())
+    window.addEventListener(AUTH_SESSION_EVENT, syncAuth)
+    window.addEventListener("storage", syncAuth)
+    return () => {
+      window.removeEventListener(AUTH_SESSION_EVENT, syncAuth)
+      window.removeEventListener("storage", syncAuth)
+    }
+  }, [])
 
   const [showEventsSection, setShowEventsSection] = useState<boolean>(() =>
     getEventsSectionVisible()
@@ -5777,27 +5791,67 @@ export default function Home() {
               type="button"
               onClick={() => navigate("/dashboard")}
               className="home-nav-pill-btn home-dashboard-btn"
-              aria-label="Tableau de Bord Atelier"
+              aria-label={authUser?.role === "cliente" ? "Suivi de mes commandes" : "Tableau de Bord Atelier"}
             >
               <span className="circle" aria-hidden="true">
                 <span className="icon-wrap">
                   <LayoutDashboard size={14} />
                 </span>
               </span>
-              <span className="button-text hidden sm:inline">Dashboard</span>
+              <span className="button-text hidden sm:inline">
+                {authUser?.role === "cliente" ? "Mon Suivi" : "Dashboard"}
+              </span>
             </button>
 
             <button
               type="button"
-              onClick={() => navigate("/auth")}
+              onClick={() => {
+                if (authUser) {
+                  setProfilePopupOpen(true)
+                } else {
+                  navigate("/auth")
+                }
+              }}
               className="home-profile-btn"
-              aria-label="Profil Atelier"
+              aria-label={authUser ? `Profil de ${authUser.fullName}` : "Connexion / Créer un compte"}
+              title={authUser ? authUser.fullName : "Connexion / Créer un compte"}
             >
-              <img
-                src="/couture/other-robes2.webp"
-                alt="Profil Atelier"
-              />
+              {authUser?.avatar ? (
+                <img src={authUser.avatar} alt={authUser.fullName} />
+              ) : authUser ? (
+                <span
+                  style={{
+                    width: "100%",
+                    height: "100%",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "0.75rem",
+                    fontWeight: 700,
+                    background: "linear-gradient(135deg, #d8c8b8, #9e8973)",
+                    color: "#181410",
+                  }}
+                >
+                  {authUser.fullName
+                    .split(" ")
+                    .map((p) => p[0])
+                    .slice(0, 2)
+                    .join("")
+                    .toUpperCase()}
+                </span>
+              ) : (
+                <img src="/couture/other-robes2.webp" alt="Profil Atelier" />
+              )}
             </button>
+
+            {authUser && (
+              <UserProfilePopup
+                open={profilePopupOpen}
+                user={authUser}
+                onClose={() => setProfilePopupOpen(false)}
+                onUserUpdated={setAuthUser}
+              />
+            )}
 
             {activeHeaderMenu && (
               <div
