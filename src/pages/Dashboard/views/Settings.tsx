@@ -1,24 +1,119 @@
-import React, { useState } from "react";
-import { Building2, Database, Eye, EyeOff, Mail, Moon, Phone, Plus, RotateCcw, Save, Sparkles, Sun, Trash2, User, UserPlus, Zap } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import { Building2, Camera, Crown, Database, Eye, EyeOff, KeyRound, Mail, MapPin, Moon, Phone, Plus, RotateCcw, Save, Scissors, ShieldCheck, Sparkles, Sun, Trash2, User, UserPlus, Zap } from "lucide-react";
 import { cache } from "@/lib/cache/redis";
+import { AUTH_SESSION_EVENT, getAuthUser, roleLabelFr, setAuthUser, type AuthUser } from "@/lib/authSession";
+import AvatarCropModal from "@/components/AvatarCropModal";
 import { Confirm, Field21, Modal, PageHead, Switch, cx } from "../ui";
 import { uid, useDash, type Member } from "../store";
 
 export default function Settings() {
   const { data, update, notify, theme, setTheme, resetData } = useDash();
-  const [profile, setProfile] = useState(data.profile);
+  const [authUser, setLocalAuthUser] = useState<AuthUser | null>(() => getAuthUser());
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
+  const [savingAvatar, setSavingAvatar] = useState(false);
+
+  const buildHydratedProfile = (p: typeof data.profile, u: AuthUser | null) => ({
+    name: p.name?.trim() || u?.fullName || "",
+    role: p.role?.trim() || (u ? roleLabelFr(u.role) : "Direction Maison"),
+    email: p.email?.trim() || u?.email || "",
+    phone: p.phone?.trim() || u?.phone || "",
+    avatar: p.avatar?.trim() || u?.avatar || "",
+    atelier: p.atelier?.trim() || "Maison Incandescence · Yaoundé, Cameroun",
+  });
+
+  const [profile, setProfile] = useState(() => buildHydratedProfile(data.profile, getAuthUser()));
   const [memberOpen, setMemberOpen] = useState(false);
   const [memberForm, setMemberForm] = useState({ name: "", role: "", email: "", avatar: "/couture/other-robes8.webp" });
   const [toRemove, setToRemove] = useState<Member | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [flushing, setFlushing] = useState(false);
 
+  useEffect(() => {
+    setProfile((prev) => ({
+      name: data.profile.name?.trim() || prev.name || authUser?.fullName || "",
+      role: data.profile.role?.trim() || prev.role || (authUser ? roleLabelFr(authUser.role) : "Direction Maison"),
+      email: data.profile.email?.trim() || prev.email || authUser?.email || "",
+      phone: data.profile.phone?.trim() || prev.phone || authUser?.phone || "",
+      avatar: data.profile.avatar?.trim() || prev.avatar || authUser?.avatar || "",
+      atelier: data.profile.atelier?.trim() || prev.atelier || "Maison Incandescence · Yaoundé, Cameroun",
+    }));
+  }, [data.profile, authUser]);
+
+  useEffect(() => {
+    const sync = () => setLocalAuthUser(getAuthUser());
+    window.addEventListener(AUTH_SESSION_EVENT, sync);
+    return () => window.removeEventListener(AUTH_SESSION_EVENT, sync);
+  }, []);
+
+  const handleAvatarFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setCropSrc(reader.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAvatarCropped = async (croppedDataUrl: string) => {
+    setCropSrc(null);
+    const nextProfile = { ...profile, avatar: croppedDataUrl };
+    setProfile(nextProfile);
+    update("profile", () => nextProfile);
+
+    if (authUser) {
+      setSavingAvatar(true);
+      try {
+        const res = await fetch("/api/site/auth/update-avatar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: authUser.id, avatar: croppedDataUrl }),
+        });
+        const json = (await res.json()) as { ok?: boolean; user?: AuthUser };
+        if (json.ok && json.user) {
+          setAuthUser(json.user);
+          setLocalAuthUser(json.user);
+        } else {
+          const updated = { ...authUser, avatar: croppedDataUrl };
+          setAuthUser(updated);
+          setLocalAuthUser(updated);
+        }
+      } catch {
+        const updated = { ...authUser, avatar: croppedDataUrl };
+        setAuthUser(updated);
+        setLocalAuthUser(updated);
+      } finally {
+        setSavingAvatar(false);
+      }
+    }
+    notify("Photo de profil mise à jour");
+  };
+
   const saveProfile = (e: React.FormEvent) => {
     e.preventDefault();
     if (!profile.name.trim()) return notify("Le nom est requis", "warn");
     update("profile", () => profile);
+    if (authUser) {
+      const updatedUser: AuthUser = {
+        ...authUser,
+        fullName: profile.name.trim(),
+        phone: profile.phone.trim() || authUser.phone,
+        avatar: profile.avatar || authUser.avatar,
+      };
+      setAuthUser(updatedUser);
+      setLocalAuthUser(updatedUser);
+    }
     notify("Profil de la Maison enregistré");
   };
+
+  const profileInitials = (profile.name || authUser?.fullName || "MI")
+    .split(" ")
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   const addMember = () => {
     if (!memberForm.name.trim()) return notify("Le nom du membre est requis", "warn");
@@ -62,27 +157,104 @@ export default function Settings() {
       <PageHead kicker="Maison & système" title="Paramètres" sub="Identité du salon, équipe d'artisans, apparence et couche cache PostgreSQL / Redis." />
 
       <div className="cd-settings-grid">
-        {/* Profil de direction */}
-        <form className="cd-card cd-settings-card" onSubmit={saveProfile} data-anim>
-          <div className="cd-row-between">
-            <h2 className="cd-h3">Profil de direction</h2>
-            <span className="cd-badge is-ok">Actif</span>
-          </div>
-          <div className="cd-profile-top">
-            <img src={profile.avatar} alt={profile.name} />
-            <div>
-              <strong>{profile.name}</strong>
-              <small className="cd-muted">{profile.role}</small>
+        {/* Profil de direction — Studio Exécutif Haute Couture */}
+        <form className="cd-card cd-settings-card cd-profile-studio" onSubmit={saveProfile} data-anim>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            style={{ display: "none" }}
+            onChange={handleAvatarFile}
+          />
+
+          {/* Bannière éditoriale sombre avec avatar + identité live */}
+          <div className="cd-profile-banner">
+            <div className="cd-profile-banner-top">
+              <span className="cd-profile-kicker">
+                <ShieldCheck size={13} /> Profil de Direction &amp; Atelier
+              </span>
+              <span className="cd-profile-live-badge">
+                <i aria-hidden="true" /> Compte actif
+              </span>
+            </div>
+
+            <div className="cd-profile-hero-row">
+              <div className="cd-profile-avatar-wrap">
+                {profile.avatar ? (
+                  <img src={profile.avatar} alt={profile.name || "Profil"} className="cd-profile-avatar-img" />
+                ) : (
+                  <div className="cd-profile-avatar-fallback" aria-hidden="true">
+                    {profileInitials}
+                  </div>
+                )}
+                <button
+                  type="button"
+                  className="cd-profile-avatar-edit"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={savingAvatar}
+                  title="Changer la photo de profil"
+                  aria-label="Changer la photo de profil"
+                >
+                  <Camera size={14} />
+                </button>
+              </div>
+
+              <div className="cd-profile-hero-meta">
+                <h2>{profile.name || "Direction Maison"}</h2>
+                <div className="cd-profile-badges">
+                  <span className="cd-profile-role-pill">
+                    {authUser?.role === "couturiere" ? <Scissors size={12} /> : <Crown size={12} />}
+                    {profile.role || (authUser ? roleLabelFr(authUser.role) : "Administrateur")}
+                  </span>
+                  {authUser?.accessCode && (
+                    <span className="cd-profile-code-pill">
+                      <KeyRound size={11} />
+                      {authUser.accessCode}
+                    </span>
+                  )}
+                </div>
+                <p className="cd-profile-location">
+                  <MapPin size={13} />
+                  <span>{profile.atelier || "Maison Incandescence · Yaoundé, Cameroun"}</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="cd-profile-stats">
+              <div className="cd-profile-stat">
+                <strong>{data.creations.length}</strong>
+                <span>Créations</span>
+              </div>
+              <div className="cd-profile-stat">
+                <strong>{data.orders.length}</strong>
+                <span>Commandes</span>
+              </div>
+              <div className="cd-profile-stat">
+                <strong>{data.fittings.length}</strong>
+                <span>Essayages</span>
+              </div>
             </div>
           </div>
-          <div className="cd-form-grid">
-            <Field21 label="Nom complet" icon={User} value={profile.name} onChange={(v) => setProfile((p) => ({ ...p, name: v }))} required />
-            <Field21 label="Fonction" icon={User} value={profile.role} onChange={(v) => setProfile((p) => ({ ...p, role: v }))} />
-            <Field21 label="E-mail" icon={Mail} type="email" value={profile.email} onChange={(v) => setProfile((p) => ({ ...p, email: v }))} />
-            <Field21 label="Téléphone" icon={Phone} type="tel" value={profile.phone} onChange={(v) => setProfile((p) => ({ ...p, phone: v }))} />
-            <Field21 className="cd-span-2" label="Adresse du salon" icon={Building2} value={profile.atelier} onChange={(v) => setProfile((p) => ({ ...p, atelier: v }))} />
+
+          <div className="cd-profile-form-section">
+            <div className="cd-profile-section-title">Coordonnées &amp; Identité du salon</div>
+            <div className="cd-form-grid">
+              <Field21 label="Nom complet" icon={User} value={profile.name} onChange={(v) => setProfile((p) => ({ ...p, name: v }))} required />
+              <Field21 label="Fonction / Titre" icon={Crown} value={profile.role} onChange={(v) => setProfile((p) => ({ ...p, role: v }))} />
+              <Field21 label="Adresse e-mail" icon={Mail} type="email" value={profile.email} onChange={(v) => setProfile((p) => ({ ...p, email: v }))} />
+              <Field21 label="Téléphone / WhatsApp" icon={Phone} type="tel" value={profile.phone} onChange={(v) => setProfile((p) => ({ ...p, phone: v }))} />
+              <Field21 className="cd-span-2" label="Nom & Adresse du salon" icon={Building2} value={profile.atelier} onChange={(v) => setProfile((p) => ({ ...p, atelier: v }))} />
+            </div>
           </div>
-          <div className="cd-row-end">
+
+          <div className="cd-profile-footer">
+            <button
+              type="button"
+              className="cd-btn cd-btn-ghost cd-btn-sm"
+              onClick={() => fileInputRef.current?.click()}
+            >
+              <Camera size={14} /> Changer la photo
+            </button>
             <button type="submit" className="cd-btn cd-btn-dark">
               <Save size={15} /> Enregistrer le profil
             </button>
@@ -309,6 +481,13 @@ export default function Settings() {
           resetData();
           setConfirmReset(false);
         }}
+      />
+
+      <AvatarCropModal
+        open={Boolean(cropSrc)}
+        initialImage={cropSrc ?? undefined}
+        onClose={() => setCropSrc(null)}
+        onConfirm={(url) => void handleAvatarCropped(url)}
       />
     </>
   );

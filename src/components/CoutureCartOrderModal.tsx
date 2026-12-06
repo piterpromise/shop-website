@@ -698,27 +698,14 @@ export default function CoutureCartOrderModal({
       `• Instruction opérateur : ${paymentResponse.customerInstruction}`,
     ].join("\n")
 
-    const newMessage = {
-      id: uid("ms"),
-      name: clientName.trim(),
-      email: clientEmail.trim(),
-      subject: `[Commande ${orderRef}] ${primaryItem.product.name} — ${activeScheduleObj.label} (${activeMethodObj.label})`,
-      body: emailBodyLines,
-      date: isoDay(new Date()),
-      read: false,
-      replied: false,
-    }
-
-    await createOrderInDb(createdOrders, newMessage)
+    await createOrderInDb(createdOrders)
 
     const updatedDashData = {
       ...dashData,
       orders: [...createdOrders, ...dashData.orders],
-      messages: [newMessage, ...dashData.messages],
     }
     saveData(updatedDashData)
     invalidateFor("orders")
-    invalidateFor("messages")
 
     const mailSubject = encodeURIComponent(
       `Commande ${orderRef} — ${primaryItem.product.name} (${clientName.trim()})`

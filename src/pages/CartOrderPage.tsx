@@ -595,29 +595,16 @@ export default function CartOrderPage() {
       `• Montant réglé : ${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF`,
     ].join("\n")
 
-    const newMessage = {
-      id: uid("ms"),
-      name: resolvedName,
-      email: resolvedEmail,
-      subject: `[Commande ${orderRef}] ${primaryItem.product.name} — Paiement validé (${confirmedOperatorCode})`,
-      body: emailBodyLines,
-      date: isoDay(new Date()),
-      read: false,
-      replied: false,
-    }
-
-    // Persistance immédiate dans PostgreSQL (`site`) pour synchronisation temps réel
-    // sur le Dashboard Cliente (Suivi Confection) et le Dashboard Couturière/Admin
-    await createOrderInDb(createdOrders, newMessage)
+    // Persistance immédiate dans PostgreSQL (`site`) — table orders uniquement
+    // (les commandes sont suivies dans l'onglet Commandes, sans créer de doublon dans la Conciergerie)
+    await createOrderInDb(createdOrders)
 
     const updatedDashData = {
       ...dashData,
       orders: [...createdOrders, ...dashData.orders],
-      messages: [newMessage, ...dashData.messages],
     }
     saveData(updatedDashData)
     invalidateFor("orders")
-    invalidateFor("messages")
 
     const mailSubject = encodeURIComponent(
       `Commande ${orderRef} — ${primaryItem.product.name} (${resolvedName})`
