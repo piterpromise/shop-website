@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import gsap from "gsap";
 import {
   CalendarHeart,
   Crown,
@@ -61,6 +62,55 @@ export default function Clients() {
   const [filter, setFilter] = useState<RoleFilter>("ALL");
   const [query, setQuery] = useState("");
   const [showCodes, setShowCodes] = useState(false);
+  const [codesMounted, setCodesMounted] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+  const codesPanelRef = useRef<HTMLElement>(null);
+  const tbodyRef = useRef<HTMLTableSectionElement>(null);
+  const closingCodesRef = useRef(false);
+
+  const toggleCodesPanel = useCallback(() => {
+    if (!showCodes) {
+      closingCodesRef.current = false;
+      setCodesMounted(true);
+      setShowCodes(true);
+      return;
+    }
+    if (closingCodesRef.current) return;
+    const panel = codesPanelRef.current;
+    if (!panel) {
+      setShowCodes(false);
+      setCodesMounted(false);
+      return;
+    }
+    closingCodesRef.current = true;
+    const chips = panel.querySelectorAll<HTMLElement>(".cd-code-chip");
+    const tl = gsap.timeline({
+      onComplete: () => {
+        closingCodesRef.current = false;
+        setShowCodes(false);
+        setCodesMounted(false);
+      },
+    });
+    if (chips.length > 0) {
+      tl.to(chips, {
+        opacity: 0,
+        y: -8,
+        scale: 0.93,
+        duration: 0.14,
+        stagger: { each: 0.006, from: "end" },
+        ease: "power2.in",
+        force3D: true,
+      }, 0);
+    }
+    tl.to(panel, {
+      opacity: 0,
+      y: -10,
+      clipPath: "inset(0% 0% 100% 0% round 18px)",
+      duration: 0.22,
+      ease: "power3.in",
+      force3D: true,
+    }, 0.05);
+  }, [showCodes]);
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -107,8 +157,99 @@ export default function Clients() {
       );
   }, [users, filter, query]);
 
+  // Chorégraphie GSAP d'entrée de la page Clients & Comptes (rapide, fluide, 100% GPU)
+  useLayoutEffect(() => {
+    const root = pageRef.current;
+    if (!root) return;
+    const ctx = gsap.context(() => {
+      const blocks = root.querySelectorAll<HTMLElement>(".cd-pagehead, .cd-toolbar, .cd-clients-table-card");
+      if (blocks.length > 0) {
+        gsap.fromTo(
+          blocks,
+          { opacity: 0, y: 16, scale: 0.99 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.34,
+            stagger: 0.055,
+            ease: "power3.out",
+            force3D: true,
+            clearProps: "transform,opacity",
+          }
+        );
+      }
+    }, root);
+    return () => ctx.revert();
+  }, []);
+
+  // Animation GSAP d'ouverture du panneau des 22 codes secrets (vague domino rapide)
+  useLayoutEffect(() => {
+    if (!codesMounted || !showCodes || !codesPanelRef.current) return;
+    const panel = codesPanelRef.current;
+    const ctx = gsap.context(() => {
+      const chips = panel.querySelectorAll<HTMLElement>(".cd-code-chip");
+      const tl = gsap.timeline();
+      tl.fromTo(
+        panel,
+        { opacity: 0, y: -12, clipPath: "inset(0% 0% 100% 0% round 18px)" },
+        {
+          opacity: 1,
+          y: 0,
+          clipPath: "inset(0% 0% 0% 0% round 18px)",
+          duration: 0.32,
+          ease: "power3.out",
+          force3D: true,
+          clearProps: "clipPath,transform",
+        },
+        0
+      );
+      if (chips.length > 0) {
+        tl.fromTo(
+          chips,
+          { opacity: 0, y: 14, scale: 0.9 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.28,
+            stagger: { each: 0.015, from: "start" },
+            ease: "back.out(1.45)",
+            force3D: true,
+            clearProps: "transform,opacity",
+          },
+          0.06
+        );
+      }
+    }, panel);
+    return () => ctx.revert();
+  }, [codesMounted, showCodes, codes.length]);
+
+  // Animation GSAP fluide des lignes du tableau à chaque filtre / chargement
+  useLayoutEffect(() => {
+    const tbody = tbodyRef.current;
+    if (!tbody || loading) return;
+    const rows = tbody.querySelectorAll<HTMLElement>("tr");
+    if (rows.length === 0) return;
+    gsap.killTweensOf(rows);
+    gsap.fromTo(
+      rows,
+      { opacity: 0, y: 12, x: -6 },
+      {
+        opacity: 1,
+        y: 0,
+        x: 0,
+        duration: 0.26,
+        stagger: 0.03,
+        ease: "power3.out",
+        force3D: true,
+        clearProps: "transform,opacity",
+      }
+    );
+  }, [filtered.length, filter, loading]);
+
   return (
-    <>
+    <div ref={pageRef} className="cd-clients-page-wrap">
       <PageHead
         kicker="Répertoire sécurisé"
         title="Clients & Comptes"
@@ -118,7 +259,7 @@ export default function Clients() {
           <button
             type="button"
             className="cd-btn cd-btn-ghost"
-            onClick={() => setShowCodes((v) => !v)}
+            onClick={toggleCodesPanel}
           >
             <KeyRound size={15} /> {showCodes ? "Masquer les codes" : "Codes d'accès"}
           </button>
@@ -133,8 +274,8 @@ export default function Clients() {
         </div>
       </PageHead>
 
-      {showCodes && (
-        <section className="cd-card cd-codes-panel" data-anim>
+      {codesMounted && (
+        <section ref={codesPanelRef} className="cd-card cd-codes-panel">
           <div className="cd-row-between" style={{ marginBottom: 12 }}>
             <div>
               <h3 className="cd-h3">Codes secrets d&apos;inscription (20 Couturières · 2 Admins)</h3>
@@ -210,7 +351,7 @@ export default function Clients() {
                   <th>Dernière connexion</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody ref={tbodyRef}>
                 {filtered.map((u) => {
                   const initials = u.fullName
                     .split(" ")
@@ -293,6 +434,6 @@ export default function Clients() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import gsap from "gsap";
 import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Plus, X, type LucideIcon } from "lucide-react";
@@ -374,6 +374,10 @@ export function Select21({
   const activeIdx = Math.max(0, options.findIndex((o) => o.value === value));
   const [focusIdx, setFocusIdx] = useState(activeIdx);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const valRef = useRef<HTMLSpanElement>(null);
+  const prevValueRef = useRef<string>(value);
+  const closingRef = useRef(false);
   const menuRef = useRef<HTMLUListElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
@@ -382,7 +386,7 @@ export function Select21({
     const el = wrapRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const estHeight = Math.min(236, options.length * 40 + 16);
+    const estHeight = Math.min(320, options.length * 40 + 16);
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < estHeight + 12 && rect.top > estHeight + 12;
     if (openUp) {
@@ -392,10 +396,90 @@ export function Select21({
     }
   };
 
+  const closeAnimated = useCallback(() => {
+    if (closingRef.current) return;
+    const menu = menuRef.current;
+    if (!menu) {
+      setOpen(false);
+      return;
+    }
+    closingRef.current = true;
+    gsap.killTweensOf(menu);
+    gsap.to(menu, {
+      opacity: 0,
+      y: -7,
+      scale: 0.96,
+      duration: 0.16,
+      ease: "power2.in",
+      force3D: true,
+      onComplete: () => {
+        closingRef.current = false;
+        setOpen(false);
+      },
+    });
+  }, []);
+
+  const selectWithAnim = useCallback(
+    (nextVal: string, idx: number) => {
+      if (closingRef.current) return;
+      const itemEl = itemRefs.current[idx];
+      const menu = menuRef.current;
+      closingRef.current = true;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          closingRef.current = false;
+          setOpen(false);
+          onChange(nextVal);
+        },
+      });
+      if (itemEl) {
+        tl.to(itemEl, { scale: 0.965, duration: 0.06, ease: "power2.out", force3D: true })
+          .to(itemEl, { scale: 1, duration: 0.08, ease: "power2.out", force3D: true });
+      }
+      if (menu) {
+        tl.to(
+          menu,
+          { opacity: 0, y: -8, scale: 0.955, duration: 0.16, ease: "power3.in", force3D: true },
+          itemEl ? 0.05 : 0
+        );
+      }
+    },
+    [onChange]
+  );
+
   const toggleOpen = () => {
-    if (!open) updateMenuPos();
-    setOpen((v) => !v);
+    if (open) {
+      closeAnimated();
+      return;
+    }
+    closingRef.current = false;
+    updateMenuPos();
+    setOpen(true);
   };
+
+  // Animation GSAP d'apparition de l'option choisie dans le champ (slot-roll fluide + micro-pulse)
+  useLayoutEffect(() => {
+    if (prevValueRef.current === value) return;
+    prevValueRef.current = value;
+    const valEl = valRef.current;
+    const trigEl = triggerRef.current;
+    if (valEl) {
+      gsap.killTweensOf(valEl);
+      gsap.fromTo(
+        valEl,
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.26, ease: "power3.out", force3D: true, clearProps: "transform,opacity" }
+      );
+    }
+    if (trigEl) {
+      gsap.killTweensOf(trigEl);
+      gsap.fromTo(
+        trigEl,
+        { scale: 0.985 },
+        { scale: 1, duration: 0.28, ease: "back.out(1.8)", force3D: true, clearProps: "transform" }
+      );
+    }
+  }, [value]);
 
   useEffect(() => {
     setFocusIdx(activeIdx);
@@ -406,12 +490,12 @@ export function Select21({
     updateMenuPos();
     const onDocDown = (e: MouseEvent) => {
       const t = e.target as Node;
-      if (!wrapRef.current?.contains(t) && !menuRef.current?.contains(t)) setOpen(false);
+      if (!wrapRef.current?.contains(t) && !menuRef.current?.contains(t)) closeAnimated();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.stopPropagation();
-        setOpen(false);
+        closeAnimated();
         return;
       }
       if (e.key === "ArrowDown") {
@@ -424,8 +508,7 @@ export function Select21({
         e.preventDefault();
         const opt = options[focusIdx];
         if (opt) {
-          onChange(opt.value);
-          setOpen(false);
+          selectWithAnim(opt.value, focusIdx);
         }
       }
     };
@@ -440,15 +523,27 @@ export function Select21({
       window.removeEventListener("resize", onReposition);
       window.removeEventListener("scroll", onReposition, true);
     };
-  }, [open, focusIdx, options, onChange]);
+  }, [open, focusIdx, options, closeAnimated, selectWithAnim]);
 
   useLayoutEffect(() => {
     if (!open || !menuRef.current) return;
-    gsap.fromTo(
-      menuRef.current,
-      { opacity: 0, y: -6, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform,opacity" },
-    );
+    const menu = menuRef.current;
+    const items = menu.querySelectorAll<HTMLElement>("li");
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        menu,
+        { opacity: 0, y: -8, scale: 0.96, transformOrigin: "top center" },
+        { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
+      );
+      if (items.length > 0) {
+        gsap.fromTo(
+          items,
+          { opacity: 0, x: -7 },
+          { opacity: 1, x: 0, duration: 0.2, stagger: 0.02, delay: 0.03, ease: "power2.out", force3D: true, clearProps: "transform,opacity" }
+        );
+      }
+    }, menu);
+    return () => ctx.revert();
   }, [open]);
 
   useLayoutEffect(() => {
@@ -460,7 +555,7 @@ export function Select21({
       y: item.offsetTop,
       height: item.offsetHeight,
       opacity: 1,
-      duration: 0.26,
+      duration: 0.22,
       ease: "power3.out",
       overwrite: "auto",
     });
@@ -475,6 +570,7 @@ export function Select21({
       </span>
       <div className="input-effect">
         <button
+          ref={triggerRef}
           type="button"
           role="combobox"
           aria-expanded={open}
@@ -482,7 +578,7 @@ export function Select21({
           className={cx("effect-21 cd-custom-trigger has-content", open && "is-focused")}
           onClick={toggleOpen}
         >
-          <span className="cd-custom-trigger-val">{currentLabel}</span>
+          <span ref={valRef} className="cd-custom-trigger-val">{currentLabel}</span>
           <ChevronDown size={15} className={cx("cd-select-caret", open && "is-open")} />
         </button>
         <label>{label}</label>
@@ -515,10 +611,7 @@ export function Select21({
                       type="button"
                       className={cx(isSelected && "is-active", isHighlighted && "is-highlighted")}
                       onMouseEnter={() => setFocusIdx(i)}
-                      onClick={() => {
-                        onChange(o.value);
-                        setOpen(false);
-                      }}
+                      onClick={() => selectWithAnim(o.value, i)}
                     >
                       <span className="cd-pillselect-opt-label">
                         <span className="cd-pillselect-dot" aria-hidden="true" />
@@ -768,6 +861,58 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
   const menuRef = useRef<HTMLUListElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const itemRefs = useRef<(HTMLLIElement | null)[]>([]);
+  const closingRef = useRef(false);
+
+  const closeAnimated = useCallback(() => {
+    if (closingRef.current) return;
+    const menu = menuRef.current;
+    if (!menu) {
+      setOpen(false);
+      return;
+    }
+    closingRef.current = true;
+    gsap.killTweensOf(menu);
+    gsap.to(menu, {
+      opacity: 0,
+      y: -7,
+      scale: 0.96,
+      duration: 0.16,
+      ease: "power2.in",
+      force3D: true,
+      onComplete: () => {
+        closingRef.current = false;
+        setOpen(false);
+      },
+    });
+  }, []);
+
+  const selectWithAnim = useCallback(
+    (nextVal: T, idx: number) => {
+      if (closingRef.current) return;
+      const itemEl = itemRefs.current[idx];
+      const menu = menuRef.current;
+      closingRef.current = true;
+      const tl = gsap.timeline({
+        onComplete: () => {
+          closingRef.current = false;
+          setOpen(false);
+          onChange(nextVal);
+        },
+      });
+      if (itemEl) {
+        tl.to(itemEl, { scale: 0.965, duration: 0.06, ease: "power2.out", force3D: true })
+          .to(itemEl, { scale: 1, duration: 0.08, ease: "power2.out", force3D: true });
+      }
+      if (menu) {
+        tl.to(
+          menu,
+          { opacity: 0, y: -8, scale: 0.955, duration: 0.16, ease: "power3.in", force3D: true },
+          itemEl ? 0.05 : 0
+        );
+      }
+    },
+    [onChange]
+  );
 
   // Synchronisation GSAP du texte de la pastille lors d'une sélection
   useLayoutEffect(() => {
@@ -780,16 +925,16 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
       gsap.killTweensOf(labelEl);
       gsap.fromTo(
         labelEl,
-        { opacity: 0, y: 8, filter: "blur(4px)" },
-        { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.36, ease: "power3.out", clearProps: "transform,opacity,filter" },
+        { opacity: 0, y: 10 },
+        { opacity: 1, y: 0, duration: 0.26, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
       );
     }
     if (btnEl) {
       gsap.killTweensOf(btnEl);
       gsap.fromTo(
         btnEl,
-        { scale: 0.95 },
-        { scale: 1, duration: 0.4, ease: "back.out(1.7)", clearProps: "transform" },
+        { scale: 0.96 },
+        { scale: 1, duration: 0.3, ease: "back.out(1.8)", force3D: true, clearProps: "transform" },
       );
     }
   }, [value]);
@@ -800,10 +945,10 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
 
   useEffect(() => {
     if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && closeAnimated();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setOpen(false);
+        closeAnimated();
         return;
       }
       if (e.key === "ArrowDown") {
@@ -814,8 +959,7 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
         setFocusIdx((i) => (i - 1 + options.length) % Math.max(1, options.length));
       } else if (e.key === "Enter" && options[focusIdx]) {
         e.preventDefault();
-        onChange(options[focusIdx].value);
-        setOpen(false);
+        selectWithAnim(options[focusIdx].value, focusIdx);
       }
     };
     document.addEventListener("mousedown", close);
@@ -824,7 +968,7 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
       document.removeEventListener("mousedown", close);
       window.removeEventListener("keydown", onKey);
     };
-  }, [open, focusIdx, options, onChange]);
+  }, [open, focusIdx, options, closeAnimated, selectWithAnim]);
 
   // Chorégraphie GSAP d'ouverture + cascade des options
   useLayoutEffect(() => {
@@ -836,8 +980,8 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
     const ctx = gsap.context(() => {
       gsap.fromTo(
         menu,
-        { opacity: 0, y: -8, scale: 0.95, filter: "blur(6px)", transformOrigin: "top right" },
-        { opacity: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.34, ease: "power3.out", clearProps: "filter" },
+        { opacity: 0, y: -8, scale: 0.95, transformOrigin: "top right" },
+        { opacity: 1, y: 0, scale: 1, duration: 0.22, ease: "power3.out", force3D: true, clearProps: "transform,opacity" },
       );
 
       const items = menu.querySelectorAll<HTMLElement>("li");
@@ -845,7 +989,7 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
         gsap.fromTo(
           items,
           { opacity: 0, x: -7 },
-          { opacity: 1, x: 0, duration: 0.28, stagger: 0.026, delay: 0.04, ease: "power2.out", clearProps: "transform,opacity" },
+          { opacity: 1, x: 0, duration: 0.2, stagger: 0.02, delay: 0.03, ease: "power2.out", force3D: true, clearProps: "transform,opacity" },
         );
       }
 
@@ -873,7 +1017,7 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
       y: targetItem.offsetTop,
       height: targetItem.offsetHeight,
       opacity: 1,
-      duration: 0.34,
+      duration: 0.22,
       ease: "power3.out",
       overwrite: "auto",
     });
@@ -882,7 +1026,14 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
   const current = options.find((o) => o.value === value);
   return (
     <div className={cx("cd-pillselect", open && "is-open")} ref={ref}>
-      <button ref={pillBtnRef} type="button" className="cd-pill-btn" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="listbox">
+      <button
+        ref={pillBtnRef}
+        type="button"
+        className="cd-pill-btn"
+        onClick={() => (open ? closeAnimated() : (closingRef.current = false, setOpen(true)))}
+        aria-expanded={open}
+        aria-haspopup="listbox"
+      >
         <span ref={pillTextRef} className="cd-pill-btn-text">{current?.label}</span>
         <ChevronDown size={12} />
       </button>
@@ -912,10 +1063,7 @@ export function PillSelect<T extends string>({ value, options, onChange }: { val
                   className={cx(isSelected && "is-active", isHighlighted && "is-highlighted")}
                   onMouseEnter={() => setFocusIdx(i)}
                   onFocus={() => setFocusIdx(i)}
-                  onClick={() => {
-                    onChange(o.value);
-                    setOpen(false);
-                  }}
+                  onClick={() => selectWithAnim(o.value, i)}
                 >
                   <span className="cd-pillselect-opt-label">
                     <i className="cd-pillselect-dot" aria-hidden="true" />
