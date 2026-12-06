@@ -7467,3 +7467,83 @@
   white-space: pre-line;
   word-break: break-word;
 }
+
+
+/* ==========================================================================
+   CONCIERGERIE — Popup large 80vw (Fiche + Réponse à gauche, Messagerie à droite)
+   ========================================================================== */
+.cd-modal-panel.cd-modal-concierge {
+  width: 80vw !important;
+  max-width: 1340px !important;
+}
+
+.cd-msg-split {
+  display: grid;
+  grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.15fr);
+  gap: 20px;
+  align-items: stretch;
+}
+
+.cd-msg-split-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cd-msg-split-left .cd-msg-sheet {
+  margin-bottom: 0;
+}
+
+.cd-msg-composer {
+  margin-top: auto;
+}
+
+.cd-msg-split-right {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cd-msg-split-right .cd-chat-box {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 460px;
+  max-height: 66vh;
+  margin-bottom: 0;
+}
+
+.cd-msg-split-right .cd-chat-stream {
+  flex: 1;
+  max-height: none;
+  padding: 16px 18px;
+  gap: 14px;
+  overflow-y: auto;
+}
+
+.cd-msg-split-right .cd-chat-bubble {
+  max-width: 90%;
+  padding: 13px 16px;
+  flex-shrink: 0;
+}
+
+.cd-msg-split-right .cd-chat-bubble-text {
+  font-size: 13.5px;
+  line-height: 1.62;
+}
+
+@media (max-width: 1024px) {
+  .cd-modal-panel.cd-modal-concierge {
+    width: 94vw !important;
+  }
+
+  .cd-msg-split {
+    grid-template-columns: 1fr;
+  }
+
+  .cd-msg-split-right .cd-chat-box {
+    min-height: 300px;
+    max-height: 45vh;
+  }
+}

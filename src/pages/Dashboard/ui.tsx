@@ -608,6 +608,7 @@ export function Modal({
   children,
   footer,
   onSubmit,
+  panelClassName,
 }: {
   open: boolean;
   title: string;
@@ -616,6 +617,7 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
   onSubmit?: () => void;
+  panelClassName?: string;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -638,7 +640,7 @@ export function Modal({
   return createPortal(
     <div className="cd-modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
-        className="cd-modal-panel"
+        className={cx("cd-modal-panel", panelClassName)}
         onSubmit={(e) => {
           e.preventDefault();
           onSubmit?.();

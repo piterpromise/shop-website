@@ -95,6 +95,14 @@ function formatChatTime(iso: string): string {
   return `${dateStr} · ${timeStr}`;
 }
 
+function cleanDisplayChatText(raw: string): string {
+  return raw
+    .replace(/Maison Incandescence\s*·\s*Conciergerie Yaoundé\s*/gi, "")
+    .replace(/Avec toute notre attention,?\s*L'Atelier Maison Incandescence\s*[—-]\s*Yaoundé,?\s*Cameroun\.?/gi, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export default function Concierge() {
   const { data, update, intent, clearIntent, notify } = useDash();
   const [filter, setFilter] = useState<Filter>("ALL");
@@ -410,9 +418,10 @@ export default function Concierge() {
         </div>
       )}
 
-      {/* Messagerie & Réponse structurée */}
+      {/* Messagerie & Réponse structurée (80vw split : fiche + saisie à gauche, fil de discussion à droite) */}
       <Modal
         open={!!active}
+        panelClassName="cd-modal-concierge"
         title={active?.subject ?? ""}
         sub={active ? `${active.name} · ${active.email} · ${fmtDay(active.date)}` : undefined}
         onClose={() => setActiveId(null)}
@@ -429,90 +438,95 @@ export default function Concierge() {
         }
       >
         {active && activeParsed && (
-          <div className="cd-msg-detail">
-            {/* 1. Fiche structurée de la demande en haut */}
-            {activeParsed.entries.length > 0 ? (
-              <div className="cd-msg-sheet">
-                {activeParsed.intro && <p className="cd-msg-sheet-intro">{activeParsed.intro}</p>}
-                <dl className="cd-msg-sheet-grid">
-                  {activeParsed.entries.map((entry) => {
-                    const Ico = getEntryIcon(entry.label);
-                    return (
-                      <div key={entry.label} className="cd-msg-sheet-row">
-                        <dt>
-                          <Ico size={13} />
-                          <span>{entry.label}</span>
-                        </dt>
-                        <dd>{entry.value}</dd>
-                      </div>
-                    );
-                  })}
-                </dl>
-                {activeParsed.notes && (
-                  <div className="cd-msg-sheet-note">
-                    <span className="cd-msg-sheet-note-label">Notes &amp; souhaits</span>
-                    <p>{activeParsed.notes}</p>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <blockquote className="cd-quote">{active.body}</blockquote>
-            )}
-
-            {/* 2. Fil de messagerie e-mail (entre la fiche et le champ réponse) */}
-            <div className="cd-chat-box">
-              <div className="cd-chat-head">
-                <div className="cd-inline">
-                  <Mail size={13} />
-                  <strong>Messagerie e-mail</strong>
-                  {activeThread.length > 0 && (
-                    <span className="cd-chat-count">{activeThread.length}</span>
+          <div className="cd-msg-detail cd-msg-split">
+            {/* Colonne gauche : Fiche structurée + Champ de réponse */}
+            <div className="cd-msg-split-left">
+              {activeParsed.entries.length > 0 ? (
+                <div className="cd-msg-sheet">
+                  {activeParsed.intro && <p className="cd-msg-sheet-intro">{activeParsed.intro}</p>}
+                  <dl className="cd-msg-sheet-grid">
+                    {activeParsed.entries.map((entry) => {
+                      const Ico = getEntryIcon(entry.label);
+                      return (
+                        <div key={entry.label} className="cd-msg-sheet-row">
+                          <dt>
+                            <Ico size={13} />
+                            <span>{entry.label}</span>
+                          </dt>
+                          <dd>{entry.value}</dd>
+                        </div>
+                      );
+                    })}
+                  </dl>
+                  {activeParsed.notes && (
+                    <div className="cd-msg-sheet-note">
+                      <span className="cd-msg-sheet-note-label">Notes &amp; souhaits</span>
+                      <p>{activeParsed.notes}</p>
+                    </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  className={cx("cd-chat-sync-btn", syncingImap && "is-spinning")}
-                  onClick={() => void syncRepliesFromEmail(active, false)}
-                  disabled={syncingImap}
-                  title="Vérifier les nouvelles réponses par e-mail"
-                >
-                  <RefreshCw size={12} />
-                  <span>{syncingImap ? "Synchro…" : "Actualiser"}</span>
-                </button>
-              </div>
+              ) : (
+                <blockquote className="cd-quote">{active.body}</blockquote>
+              )}
 
-              <div className="cd-chat-stream" data-lenis-prevent>
-                {activeThread.length === 0 ? (
-                  <p className="cd-chat-empty">
-                    Aucun échange pour le moment. Votre réponse envoyée par e-mail ainsi que les
-                    réponses de {active.name} apparaîtront ici.
-                  </p>
-                ) : (
-                  activeThread.map((item) => {
-                    const isAtelier = item.sender === "atelier";
-                    return (
-                      <div
-                        key={item.id}
-                        className={cx("cd-chat-bubble", isAtelier ? "is-atelier" : "is-client")}
-                      >
-                        <div className="cd-chat-bubble-meta">
-                          <strong>{isAtelier ? "Maison Incandescence" : item.senderName}</strong>
-                          <span>{formatChatTime(item.sentAt)}</span>
+              <div className="cd-msg-composer">
+                <div className="cd-inline" style={{ marginBottom: 10 }}>
+                  <Reply size={14} /> <small className="cd-muted">Réponse e-mail à {active.name}</small>
+                </div>
+                <Field20 label="Votre réponse…" value={reply} onChange={setReply} multiline rows={4} />
+              </div>
+            </div>
+
+            {/* Colonne droite : Grand fil de messagerie e-mail lisible et non comprimé */}
+            <div className="cd-msg-split-right">
+              <div className="cd-chat-box">
+                <div className="cd-chat-head">
+                  <div className="cd-inline">
+                    <Mail size={14} />
+                    <strong>Messagerie e-mail</strong>
+                    {activeThread.length > 0 && (
+                      <span className="cd-chat-count">{activeThread.length}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className={cx("cd-chat-sync-btn", syncingImap && "is-spinning")}
+                    onClick={() => void syncRepliesFromEmail(active, false)}
+                    disabled={syncingImap}
+                    title="Vérifier les nouvelles réponses par e-mail"
+                  >
+                    <RefreshCw size={12} />
+                    <span>{syncingImap ? "Synchro…" : "Actualiser"}</span>
+                  </button>
+                </div>
+
+                <div className="cd-chat-stream" data-lenis-prevent>
+                  {activeThread.length === 0 ? (
+                    <p className="cd-chat-empty">
+                      Aucun échange pour le moment. Votre réponse envoyée par e-mail ainsi que les
+                      réponses de {active.name} apparaîtront ici.
+                    </p>
+                  ) : (
+                    activeThread.map((item) => {
+                      const isAtelier = item.sender === "atelier";
+                      return (
+                        <div
+                          key={item.id}
+                          className={cx("cd-chat-bubble", isAtelier ? "is-atelier" : "is-client")}
+                        >
+                          <div className="cd-chat-bubble-meta">
+                            <strong>{isAtelier ? "Maison Incandescence" : item.senderName}</strong>
+                            <span>{formatChatTime(item.sentAt)}</span>
+                          </div>
+                          <p className="cd-chat-bubble-text">{cleanDisplayChatText(item.text)}</p>
                         </div>
-                        <p className="cd-chat-bubble-text">{item.text}</p>
-                      </div>
-                    );
-                  })
-                )}
-                <div ref={chatEndRef} />
+                      );
+                    })
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
               </div>
             </div>
-
-            {/* 3. Zone de saisie de réponse */}
-            <div className="cd-inline" style={{ marginBottom: 10 }}>
-              <Reply size={14} /> <small className="cd-muted">Réponse e-mail à {active.name}</small>
-            </div>
-            <Field20 label="Votre réponse…" value={reply} onChange={setReply} multiline rows={3} />
           </div>
         )}
       </Modal>
