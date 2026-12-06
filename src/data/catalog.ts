@@ -1,3 +1,5 @@
+import { getAuthUser } from "@/lib/authSession"
+
 export interface ColorOption {
   name: string
   hex: string
@@ -830,7 +832,13 @@ export const getProductCoutureSpecs = (product: Product): CoutureSpecs => {
 }
 
 const CATEGORIES_STORAGE_KEY = "maison-incandescence-categories-v1"
-const CART_STORAGE_KEY = "maison-incandescence-cart-v1"
+const LEGACY_CART_STORAGE_KEY = "maison-incandescence-cart-v1"
+
+function getUserCartKey(): string | null {
+  const user = getAuthUser()
+  if (!user?.id) return null
+  return `maison-incandescence-cart-u-${user.id}`
+}
 
 export const slugifyCategoryKey = (label: string): string =>
   label
@@ -1015,7 +1023,14 @@ export interface SharedCartItem {
 export const getSharedCart = (): SharedCartItem[] => {
   if (typeof window === "undefined") return []
   try {
-    const raw = window.localStorage.getItem(CART_STORAGE_KEY)
+    // Purge définitive de l'ancien panier global fictif
+    if (window.localStorage.getItem(LEGACY_CART_STORAGE_KEY)) {
+      window.localStorage.removeItem(LEGACY_CART_STORAGE_KEY)
+      window.localStorage.removeItem("atelier-cart-count")
+    }
+    const key = getUserCartKey()
+    if (!key) return []
+    const raw = window.localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw) as SharedCartItem[]
       if (Array.isArray(parsed)) return parsed
@@ -1029,7 +1044,9 @@ export const getSharedCart = (): SharedCartItem[] => {
 export const saveSharedCart = (items: SharedCartItem[]): void => {
   if (typeof window === "undefined") return
   try {
-    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(items))
+    const key = getUserCartKey()
+    if (!key) return
+    window.localStorage.setItem(key, JSON.stringify(items))
     const total = items.reduce((s, i) => s + i.qty, 0)
     window.localStorage.setItem("atelier-cart-count", String(total))
     window.dispatchEvent(new CustomEvent("maison-cart-updated"))
@@ -1043,6 +1060,7 @@ export const addToSharedCart = (
   colorName: string,
   size: string
 ): SharedCartItem[] => {
+  if (!getUserCartKey()) return []
   const current = getSharedCart()
   const itemId = `${product.id}-${colorName}-${size}`
   const existing = current.find((i) => i.id === itemId)

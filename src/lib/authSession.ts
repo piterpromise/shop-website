@@ -43,6 +43,7 @@ export function setAuthUser(user: AuthUser) {
   try {
     window.localStorage.setItem(SESSION_KEY, JSON.stringify(user))
     window.dispatchEvent(new CustomEvent(AUTH_SESSION_EVENT, { detail: user }))
+    window.dispatchEvent(new CustomEvent("maison-cart-updated"))
   } catch {
     /* ignore */
   }
@@ -53,6 +54,7 @@ export function clearAuthUser() {
   try {
     window.localStorage.removeItem(SESSION_KEY)
     window.dispatchEvent(new CustomEvent(AUTH_SESSION_EVENT, { detail: null }))
+    window.dispatchEvent(new CustomEvent("maison-cart-updated"))
   } catch {
     /* ignore */
   }
