@@ -35,6 +35,7 @@ import {
 } from "@/pages/Dashboard/store"
 import { fetchDashboardFromDb } from "@/pages/Dashboard/data/repository"
 import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import UserProfilePopup from "@/components/UserProfilePopup"
 import {
   Search,
@@ -3237,7 +3238,12 @@ export default function Home() {
   }
 
   const addToCart = (product: Product, colorName: string, size: string) => {
-    if (isStaffUser(getAuthUser())) return
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
+      openVisitorWelcomeModal({ reason: "order", next: "/home", itemName: product.name })
+      return
+    }
+    if (isStaffUser(currentAuth)) return
     const next = addToSharedCart(product, colorName, size)
     setCartItems(next)
   }
@@ -3678,7 +3684,7 @@ export default function Home() {
 
     const currentAuth = getAuthUser()
     if (!currentAuth) {
-      navigate("/auth?mode=register&reason=contact&next=/home")
+      openVisitorWelcomeModal({ reason: "contact", next: "/home" })
       return
     }
     if (isStaffUser(currentAuth)) {
@@ -8185,7 +8191,17 @@ export default function Home() {
                           : undefined
                       }
                       onClick={() => {
-                        if (isStaffUser(authUser)) return
+                        const currentAuth = getAuthUser()
+                        if (!currentAuth) {
+                          closeProductModal()
+                          openVisitorWelcomeModal({
+                            reason: "order",
+                            next: "/home",
+                            itemName: selectedProduct.name,
+                          })
+                          return
+                        }
+                        if (isStaffUser(currentAuth)) return
                         const chosenColor =
                           selectedProduct.colors[selectedColorIndex]?.name || "Sur-Mesure"
                         const chosenSize = selectedSize || selectedProduct.sizes[0] || "Sur-Mesure"

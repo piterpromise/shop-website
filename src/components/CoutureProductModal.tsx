@@ -17,6 +17,7 @@ import { type Product, getProductCoutureSpecs } from "@/data/catalog"
 import { CoutureToast } from "@/components/CoutureToast"
 import ProductStarRating from "@/components/ProductStarRating"
 import { getAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 
 export interface ModalOrigin {
   left: number
@@ -673,6 +674,22 @@ export default function CoutureProductModal({
                         : undefined
                     }
                     onClick={() => {
+                      if (!currentAuth) {
+                        if (origin?.sourceEl) {
+                          gsap.set(origin.sourceEl, {
+                            autoAlpha: 1,
+                            pointerEvents: "auto",
+                            clearProps: "opacity,visibility,pointerEvents",
+                          })
+                        }
+                        onClose()
+                        openVisitorWelcomeModal({
+                          reason: "order",
+                          next: typeof window !== "undefined" ? window.location.pathname : "/catalog",
+                          itemName: product.name,
+                        })
+                        return
+                      }
                       if (staffLocked) return
                       const chosenColor =
                         product.colors[selectedColorIndex]?.name || "Sur-Mesure"

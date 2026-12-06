@@ -7,6 +7,7 @@ import { Check, Lock, MessageSquareHeart, User, X } from "lucide-react"
 import { loadData, saveData, uid, type Review } from "@/pages/Dashboard/store"
 import { syncCollectionToDb } from "@/pages/Dashboard/data/repository"
 import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import "./ProductStarRating.css"
 
 interface ProductStarRatingProps {
@@ -81,6 +82,15 @@ export default function ProductStarRating({
   }
 
   const handleStarClick = (rating: number) => {
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
+      openVisitorWelcomeModal({
+        reason: "review",
+        next: typeof window !== "undefined" ? window.location.pathname : "/catalog",
+        itemName: productName,
+      })
+      return
+    }
     if (isStaff) return
     const client = getClientAuthUser()
     if (client && !clientName.trim()) {

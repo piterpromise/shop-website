@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
 import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faCalendarDays,
@@ -239,7 +240,7 @@ export default function FittingMorphButton({
     if (isAnimatingRef.current || phase !== "button") return
     const currentAuth = getAuthUser()
     if (!currentAuth) {
-      navigate("/auth?mode=register&reason=fitting&next=/catalog")
+      openVisitorWelcomeModal({ reason: "fitting", next: typeof window !== "undefined" ? window.location.pathname : "/catalog" })
       return
     }
     if (isStaffUser(currentAuth)) return

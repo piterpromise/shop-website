@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import gsap from "gsap"
 import {
   X,
@@ -521,7 +522,11 @@ export default function CoutureCartOrderModal({
     e.preventDefault()
     const currentAuth = getAuthUser()
     if (!currentAuth) {
-      window.location.href = `/auth?mode=register&reason=order&next=${encodeURIComponent(window.location.pathname)}`
+      onClose()
+      openVisitorWelcomeModal({
+        reason: "order",
+        next: typeof window !== "undefined" ? window.location.pathname : "/catalog",
+      })
       return
     }
     if (isStaffUser(currentAuth)) {

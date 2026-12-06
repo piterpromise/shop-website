@@ -35,6 +35,7 @@ import CoutureTransitionVeil from "@/components/CoutureTransitionVeil"
 import FittingMorphButton from "@/components/FittingMorphButton"
 import { Input } from "@/components/Input"
 import { getAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import { CoutureToast } from "@/components/CoutureToast"
 import "./Home.css"
 import "./Catalog.css"
@@ -550,9 +551,13 @@ export default function Catalog() {
     setModalOrigin(null)
   }
 
-  // Ajout d'un modèle spécifique au panier du header (verrouillé en mode visite pour Admin/Couturière)
+  // Ajout d'un modèle spécifique au panier du header (accueil chaleureux pour visiteur, verrouillé pour Admin/Couturière)
   const handleAddToCart = (product: Product, colorName: string, size: string) => {
     const currentAuth = getAuthUser()
+    if (!currentAuth) {
+      openVisitorWelcomeModal({ reason: "order", next: "/catalog", itemName: product.name })
+      return
+    }
     if (isStaffUser(currentAuth)) {
       setToastMessage(
         `Mode Visite (${currentAuth ? roleLabelFr(currentAuth.role) : "Atelier"}) — Les commandes sur la vitrine sont réservées aux clientes.`

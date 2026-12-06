@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
+import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
 import gsap from "gsap"
 import {
   ArrowLeft,
@@ -731,7 +732,7 @@ export default function CartOrderPage() {
     e.preventDefault()
     const currentAuth = getAuthUser()
     if (!currentAuth) {
-      navigate("/auth?mode=register&reason=order&next=/panier")
+      openVisitorWelcomeModal({ reason: "order", next: "/panier" })
       return
     }
     if (isStaffUser(currentAuth)) {

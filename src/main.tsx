@@ -7,6 +7,7 @@ import Catalog from "./pages/Catalog.tsx"
 import CartOrderPage from "./pages/CartOrderPage.tsx"
 import Auth from "./pages/Auth.tsx"
 import DashboardPage from "./pages/Dashboard/DashboardPage.tsx"
+import VisitorWelcomeModal from "./components/VisitorWelcomeModal.tsx"
 import { initUnifiedSmoothScroll } from "./lib/smoothScroll.ts"
 import "./index.css"
 
@@ -27,6 +28,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
         <Route path="/dashboard/*" element={<DashboardPage />} />
         <Route path="*" element={<div style={{color: 'red', fontSize: '24px', padding: '20px'}}>404 Not Found. Current path is: {window.location.pathname}</div>} />
       </Routes>
+      <VisitorWelcomeModal />
     </BrowserRouter>
   </React.StrictMode>,
 )
