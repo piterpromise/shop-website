@@ -5919,63 +5919,73 @@ export default function Home() {
               {totalCartCount > 0 && <span className="home-bag-count">{totalCartCount}</span>}
             </button>
 
-            <button
-              type="button"
-              onClick={() => navigate("/dashboard")}
-              className="home-nav-pill-btn home-dashboard-btn"
-              aria-label={authUser?.role === "cliente" ? "Suivi de mes commandes" : "Tableau de Bord Atelier"}
-            >
-              <span className="circle" aria-hidden="true">
-                <span className="icon-wrap">
-                  <LayoutDashboard size={14} />
-                </span>
-              </span>
-              <span className="button-text hidden sm:inline">
-                {authUser?.role === "cliente" ? "Mon Suivi" : "Dashboard"}
-              </span>
-            </button>
-
-            <button
-              ref={profileBtnRef}
-              type="button"
-              onClick={() => {
-                if (authUser) {
-                  setProfilePopupOpen((o) => !o)
-                } else {
-                  navigate("/auth")
-                }
-              }}
-              className="home-profile-btn"
-              aria-label={authUser ? `Profil de ${authUser.fullName}` : "Connexion / Créer un compte"}
-              title={authUser ? authUser.fullName : "Connexion / Créer un compte"}
-            >
-              {authUser?.avatar ? (
-                <img src={authUser.avatar} alt={authUser.fullName} />
-              ) : authUser ? (
-                <span
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: "0.75rem",
-                    fontWeight: 700,
-                    background: "linear-gradient(135deg, #d8c8b8, #9e8973)",
-                    color: "#181410",
-                  }}
+            {authUser ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => navigate("/dashboard")}
+                  className="home-nav-pill-btn home-dashboard-btn"
+                  aria-label={authUser.role === "cliente" ? "Suivi de mes commandes" : "Tableau de Bord Atelier"}
                 >
-                  {authUser.fullName
-                    .split(" ")
-                    .map((p) => p[0])
-                    .slice(0, 2)
-                    .join("")
-                    .toUpperCase()}
+                  <span className="circle" aria-hidden="true">
+                    <span className="icon-wrap">
+                      <LayoutDashboard size={14} />
+                    </span>
+                  </span>
+                  <span className="button-text hidden sm:inline">
+                    {authUser.role === "cliente" ? "Mon Suivi" : "Dashboard"}
+                  </span>
+                </button>
+
+                <button
+                  ref={profileBtnRef}
+                  type="button"
+                  onClick={() => setProfilePopupOpen((o) => !o)}
+                  className="home-profile-btn"
+                  aria-label={`Profil de ${authUser.fullName}`}
+                  title={authUser.fullName}
+                >
+                  {authUser.avatar ? (
+                    <img src={authUser.avatar} alt={authUser.fullName} />
+                  ) : (
+                    <span
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontSize: "0.75rem",
+                        fontWeight: 700,
+                        background: "linear-gradient(135deg, #d8c8b8, #9e8973)",
+                        color: "#181410",
+                      }}
+                    >
+                      {authUser.fullName
+                        .split(" ")
+                        .map((p) => p[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+                  )}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/auth")}
+                className="home-nav-pill-btn home-dashboard-btn"
+                aria-label="Se connecter ou créer un compte"
+              >
+                <span className="circle" aria-hidden="true">
+                  <span className="icon-wrap">
+                    <User size={15} />
+                  </span>
                 </span>
-              ) : (
-                <img src="/couture/other-robes2.webp" alt="Profil Atelier" />
-              )}
-            </button>
+                <span className="button-text hidden sm:inline">Login</span>
+              </button>
+            )}
 
             {authUser && (
               <UserProfilePopup

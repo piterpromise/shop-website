@@ -896,19 +896,43 @@ export default function CartOrderPage() {
               <span className="button-text hidden sm:inline">Grand Catalogue</span>
             </button>
 
-            <button
-              type="button"
-              className="home-nav-pill-btn home-dashboard-btn"
-              onClick={() => navigate("/dashboard")}
-              aria-label="Accéder au Tableau de Bord Atelier"
-            >
-              <span className="circle" aria-hidden="true">
-                <span className="icon-wrap">
-                  <LayoutDashboard size={14} />
-                </span>
-              </span>
-              <span className="button-text hidden sm:inline">Dashboard</span>
-            </button>
+            {(() => {
+              const currentAuth = getAuthUser()
+              if (!currentAuth) {
+                return (
+                  <button
+                    type="button"
+                    className="home-nav-pill-btn home-dashboard-btn"
+                    onClick={() => navigate("/auth")}
+                    aria-label="Se connecter ou créer un compte"
+                  >
+                    <span className="circle" aria-hidden="true">
+                      <span className="icon-wrap">
+                        <User size={15} />
+                      </span>
+                    </span>
+                    <span className="button-text hidden sm:inline">Login</span>
+                  </button>
+                )
+              }
+              return (
+                <button
+                  type="button"
+                  className="home-nav-pill-btn home-dashboard-btn"
+                  onClick={() => navigate("/dashboard")}
+                  aria-label={currentAuth.role === "cliente" ? "Suivi de mes commandes" : "Accéder au Tableau de Bord Atelier"}
+                >
+                  <span className="circle" aria-hidden="true">
+                    <span className="icon-wrap">
+                      <LayoutDashboard size={14} />
+                    </span>
+                  </span>
+                  <span className="button-text hidden sm:inline">
+                    {currentAuth.role === "cliente" ? "Mon Suivi" : "Dashboard"}
+                  </span>
+                </button>
+              )
+            })()}
           </div>
         </div>
       </nav>
