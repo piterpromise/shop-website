@@ -1343,7 +1343,7 @@
 }
 
 .auth-crop-card {
-  width: min(440px, 100%);
+  width: min(540px, 100%);
   border-radius: 24px;
   background: #fdfaf5;
   border: 1px solid rgba(116, 99, 79, 0.24);
@@ -1525,11 +1525,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.6rem 1.05rem;
+  padding: 0.62rem 1.15rem;
   border-radius: 999px;
   font-family: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
 }
 
