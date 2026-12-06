@@ -3929,26 +3929,37 @@
 }
 
 .cd-prof-list {
+  position: relative;
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+
+.cd-prof-list > li {
+  width: 100%;
 }
 
 .cd-prof-row {
+  width: 100%;
+  display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: stretch;
-  gap: 6px;
-  padding: 8px 10px;
+  gap: 7px;
+  padding: 11px 14px;
+  min-height: 52px;
+  box-sizing: border-box;
 }
 
 .cd-prof-row-top {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cd-prof-row-top strong {

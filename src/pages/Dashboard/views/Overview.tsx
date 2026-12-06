@@ -543,19 +543,25 @@ export default function Overview() {
   const resultsIndicatorRef = useRef<HTMLSpanElement>(null);
   const stepsListRef = useRef<HTMLUListElement>(null);
 
-  // Même physique GSAP que le menu déroulant PillSelect ("Dossier 153")
+  // Même physique GSAP que le menu déroulant PillSelect — positionnement exact relatif au parent
   const moveDropdownHover = useCallback((ind: HTMLElement | null, target: HTMLElement | null) => {
     if (!ind) return;
     if (!target) {
-      gsap.to(ind, { opacity: 0, duration: 0.22, ease: "power2.out", overwrite: "auto" });
+      gsap.to(ind, { opacity: 0, duration: 0.2, ease: "power2.out", overwrite: "auto" });
       return;
     }
+    const host = ind.offsetParent as HTMLElement | null;
+    const targetRect = target.getBoundingClientRect();
+    const y = host
+      ? targetRect.top - host.getBoundingClientRect().top + host.scrollTop
+      : target.offsetTop;
     gsap.to(ind, {
-      y: target.offsetTop,
-      height: target.offsetHeight,
+      y,
+      height: targetRect.height || target.offsetHeight,
       opacity: 1,
-      duration: 0.28,
+      duration: 0.24,
       ease: "power3.out",
+      force3D: true,
       overwrite: "auto",
     });
   }, []);
