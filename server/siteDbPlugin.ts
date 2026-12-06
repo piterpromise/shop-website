@@ -1,10 +1,13 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import dns from "node:dns";
 import fs from "node:fs";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { Pool } from "pg";
 import nodemailer from "nodemailer";
 import { ImapFlow } from "imapflow";
+
+dns.setDefaultResultOrder("ipv4first");
 
 function loadEnvMap(): Record<string, string> {
   const out: Record<string, string> = {};
@@ -562,6 +565,7 @@ export function siteDbApiPlugin(): Plugin {
                 from: `"Maison Incandescence" <${smtp.from}>`,
                 to,
                 subject: `Re : ${subject}`,
+                text: replyText,
                 html: `
                   <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
                     <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Conciergerie Yaoundé</p>
@@ -701,14 +705,16 @@ export function siteDbApiPlugin(): Plugin {
 
           try {
             await imapClient.connect();
-            const lock = await imapClient.getMailboxLock("INBOX");
+            const sinceDate = new Date(Date.now() - 30 * 86400000);
+
+            // 1. Récupération des réponses reçues de la cliente dans INBOX
+            const inboxLock = await imapClient.getMailboxLock("INBOX");
             try {
-              const sinceDate = new Date(Date.now() - 30 * 86400000);
               const uids = await imapClient.search({ from: clientEmail, since: sinceDate }, { uid: true });
               const recentUids = Array.isArray(uids) ? uids.slice(-15) : [];
 
               for await (const msg of imapClient.fetch(recentUids, { envelope: true, source: true }, { uid: true })) {
-                const mid = msg.envelope?.messageId || `imap_${msg.uid}`;
+                const mid = msg.envelope?.messageId || `imap_in_${msg.uid}`;
                 if (seenIds.has(mid)) continue;
                 const rawStr = msg.source ? msg.source.toString("utf-8") : "";
                 const cleanText = extractReplyText(rawStr);
@@ -716,7 +722,7 @@ export function siteDbApiPlugin(): Plugin {
 
                 seenIds.add(mid);
                 currentThread.push({
-                  id: `imap_${msg.uid}_${Date.now().toString(36)}`,
+                  id: `imap_in_${msg.uid}_${Date.now().toString(36)}`,
                   sender: "client",
                   senderName: clientName,
                   text: cleanText,
@@ -726,8 +732,47 @@ export function siteDbApiPlugin(): Plugin {
                 added += 1;
               }
             } finally {
-              lock.release();
+              inboxLock.release();
             }
+
+            // 2. Récupération des réponses déjà envoyées par Maison Incandescence dans Sent
+            try {
+              const boxes = await imapClient.list();
+              const sentBox = boxes.find((b) => b.specialUse === "\\Sent");
+              if (sentBox?.path) {
+                const sentLock = await imapClient.getMailboxLock(sentBox.path);
+                try {
+                  const sentUids = await imapClient.search(
+                    { to: clientEmail, subject: "Re :", since: sinceDate },
+                    { uid: true }
+                  );
+                  const recentSent = Array.isArray(sentUids) ? sentUids.slice(-15) : [];
+                  for await (const msg of imapClient.fetch(recentSent, { envelope: true, source: true }, { uid: true })) {
+                    const mid = msg.envelope?.messageId || `imap_sent_${msg.uid}`;
+                    if (seenIds.has(mid)) continue;
+                    const rawStr = msg.source ? msg.source.toString("utf-8") : "";
+                    const cleanText = extractReplyText(rawStr);
+                    if (!cleanText) continue;
+
+                    seenIds.add(mid);
+                    currentThread.push({
+                      id: `imap_sent_${msg.uid}_${Date.now().toString(36)}`,
+                      sender: "atelier",
+                      senderName: "Maison Incandescence",
+                      text: cleanText,
+                      sentAt: new Date(msg.envelope?.date ?? Date.now()).toISOString(),
+                      messageId: mid,
+                    });
+                    added += 1;
+                  }
+                } finally {
+                  sentLock.release();
+                }
+              }
+            } catch {
+              /* optional Sent sync */
+            }
+
             await imapClient.logout();
           } catch (imapErr) {
             console.error("[site-db] IMAP sync error:", imapErr instanceof Error ? imapErr.message : imapErr);
