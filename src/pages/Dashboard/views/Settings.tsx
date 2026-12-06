@@ -157,6 +157,8 @@ export default function Settings() {
       <PageHead kicker="Maison & système" title="Paramètres" sub="Identité du salon, équipe d'artisans, apparence et couche cache PostgreSQL / Redis." />
 
       <div className="cd-settings-grid">
+        {/* Colonne Gauche : Profil de direction + Équipe & maîtres artisans */}
+        <div className="cd-settings-col">
         {/* Profil de direction — Studio Exécutif Haute Couture */}
         <form className="cd-card cd-settings-card cd-profile-studio" onSubmit={saveProfile} data-anim>
           <input
@@ -261,7 +263,72 @@ export default function Settings() {
           </div>
         </form>
 
-        {/* Thème & Infrastructure */}
+        {/* Équipe & maîtres artisans — Redesignée directement sous le Profil */}
+        <article className="cd-card cd-settings-card cd-team-studio" data-anim>
+          <div className="cd-team-studio-head">
+            <div>
+              <span className="cd-team-kicker">
+                <Scissors size={12} /> Atelier Yaoundé
+              </span>
+              <h2 className="cd-h3">Équipe &amp; maîtres artisans</h2>
+              <p className="cd-muted">Modélistes, brodeuses et stylistes disponibles lors des essayages.</p>
+            </div>
+            <div className="cd-inline">
+              <span className="cd-badge is-info">
+                {data.team.length} {data.team.length > 1 ? "artisans" : "artisan"}
+              </span>
+              <button type="button" className="cd-btn cd-btn-dark cd-btn-sm" onClick={() => setMemberOpen(true)}>
+                <Plus size={15} /> Ajouter
+              </button>
+            </div>
+          </div>
+
+          {data.team.length === 0 ? (
+            <div className="cd-team-empty">
+              <div className="cd-team-empty-ico" aria-hidden="true">
+                <UserPlus size={20} />
+              </div>
+              <div className="cd-team-empty-copy">
+                <strong>Aucun artisan assigné pour le moment</strong>
+                <small>
+                  Ajoutez vos couturières, modélistes ou stylistes afin de les affecter directement aux rendez-vous d&apos;essayage.
+                </small>
+              </div>
+              <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" onClick={() => setMemberOpen(true)}>
+                <Plus size={14} /> Ajouter un artisan
+              </button>
+            </div>
+          ) : (
+            <div className="cd-team-roster">
+              {data.team.map((m) => (
+                <div key={m.id} className="cd-artisan-card">
+                  <img src={m.avatar} alt={m.name} className="cd-artisan-avatar" />
+                  <div className="cd-artisan-meta">
+                    <div className="cd-artisan-top">
+                      <strong>{m.name}</strong>
+                      <span className="cd-artisan-role">{m.role || "Artisan Atelier"}</span>
+                    </div>
+                    <span className="cd-artisan-email">
+                      <Mail size={12} /> {m.email || "—"}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="cd-icon-btn cd-icon-btn-sm"
+                    onClick={() => setToRemove(m)}
+                    aria-label={`Retirer ${m.name}`}
+                    title="Retirer de l'équipe"
+                  >
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </article>
+        </div>
+
+        {/* Colonne Droite : Thème & Infrastructure */}
         <div className="cd-settings-col">
           <article className="cd-card cd-settings-card" data-anim>
             <h2 className="cd-h3">Apparence du dashboard</h2>
@@ -407,35 +474,6 @@ export default function Settings() {
             </div>
           </article>
         </div>
-
-        {/* Équipe d'atelier */}
-        <article className="cd-card cd-settings-card cd-span-2" data-anim>
-          <div className="cd-row-between">
-            <div>
-              <h2 className="cd-h3">Équipe &amp; maîtres artisans</h2>
-              <p className="cd-muted">Modélistes et stylistes disponibles lors des essayages.</p>
-            </div>
-            <button type="button" className="cd-btn cd-btn-dark cd-btn-sm" onClick={() => setMemberOpen(true)}>
-              <Plus size={15} /> Ajouter
-            </button>
-          </div>
-
-          <div className="cd-team-grid">
-            {data.team.map((m) => (
-              <div key={m.id} className="cd-member">
-                <img src={m.avatar} alt={m.name} />
-                <div>
-                  <strong>{m.name}</strong>
-                  <small>{m.role}</small>
-                  <span>{m.email}</span>
-                </div>
-                <button type="button" className="cd-icon-btn cd-icon-btn-sm" onClick={() => setToRemove(m)} aria-label="Retirer">
-                  <Trash2 size={14} />
-                </button>
-              </div>
-            ))}
-          </div>
-        </article>
       </div>
 
       <Modal

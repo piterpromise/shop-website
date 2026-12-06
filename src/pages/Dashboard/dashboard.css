@@ -987,7 +987,9 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start !important;
   gap: 0 !important;
+  height: auto !important;
 }
 
 .cd-profile-banner {
@@ -1219,9 +1221,152 @@
   justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
-  padding: 1rem 1.6rem 1.35rem;
+  padding: 1rem 1.6rem 1.25rem;
   border-top: 1px solid var(--cd-line);
   background: color-mix(in srgb, var(--cd-surface) 55%, var(--cd-card));
+}
+
+/* Carte Équipe & Maîtres Artisans redesignée sous le Profil */
+.cd-team-studio {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.35rem 1.5rem !important;
+}
+
+.cd-team-studio-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.cd-team-studio-head p {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+}
+
+.cd-team-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--cd-accent);
+  margin-bottom: 0.22rem;
+}
+
+.cd-team-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.95rem;
+  flex-wrap: wrap;
+  padding: 1.05rem 1.15rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cd-surface) 88%, var(--cd-card));
+  border: 1px dashed color-mix(in srgb, var(--cd-accent) 30%, var(--cd-line));
+}
+
+.cd-team-empty-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--cd-accent) 13%, transparent);
+  color: var(--cd-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cd-team-empty-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  flex: 1;
+  min-width: 180px;
+}
+
+.cd-team-empty-copy strong {
+  font-size: 0.84rem;
+  color: var(--cd-ink);
+}
+
+.cd-team-empty-copy small {
+  font-size: 0.75rem;
+  color: var(--cd-ink-soft);
+  line-height: 1.42;
+}
+
+.cd-team-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.cd-artisan-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cd-surface) 85%, var(--cd-card));
+  border: 1px solid var(--cd-line);
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.cd-artisan-card:hover {
+  border-color: color-mix(in srgb, var(--cd-accent) 38%, var(--cd-line));
+  transform: translateY(-1px);
+}
+
+.cd-artisan-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1.5px solid color-mix(in srgb, var(--cd-accent) 32%, transparent);
+  flex-shrink: 0;
+}
+
+.cd-artisan-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.cd-artisan-top {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cd-artisan-top strong {
+  font-size: 0.86rem;
+  color: var(--cd-ink);
+}
+
+.cd-artisan-role {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.55rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--cd-accent) 13%, transparent);
+  color: var(--cd-accent);
+}
+
+.cd-artisan-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.74rem;
+  color: var(--cd-ink-soft);
 }
 
 /* Panneau métrique clarifié + Revenus par ligne à barre empilée (XAF) */
