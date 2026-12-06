@@ -394,6 +394,109 @@ export function siteDbApiPlugin(): Plugin {
           return sendJson(res, 200, { ok: true, key });
         }
 
+        // 3b. Atomic creation of one or more orders (+ optional Conciergerie message) from Cart / Checkout
+        if (pathname === "/api/site/orders" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            order?: Record<string, any>;
+            orders?: Record<string, any>[];
+            message?: Record<string, any>;
+          };
+          const incomingOrders = Array.isArray(body.orders)
+            ? body.orders
+            : body.order
+            ? [body.order]
+            : [];
+
+          if (incomingOrders.length === 0) {
+            return sendJson(res, 400, { ok: false, error: "Aucune commande à enregistrer." });
+          }
+
+          const client = await pool.connect();
+          try {
+            await client.query("BEGIN");
+            for (const o of incomingOrders) {
+              const id = String(o.id || `or_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
+              await client.query(
+                `INSERT INTO orders
+                  (id, ref, client, email, phone, creation, image, model_ref, color_name, size,
+                   payment_schedule, payment_method, total, deposit, step, status, due_date, delay_days, delay_reason, notes, updated_at)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,NOW())
+                 ON CONFLICT (id) DO UPDATE SET
+                   ref = EXCLUDED.ref,
+                   client = EXCLUDED.client,
+                   email = EXCLUDED.email,
+                   phone = EXCLUDED.phone,
+                   creation = EXCLUDED.creation,
+                   image = EXCLUDED.image,
+                   model_ref = EXCLUDED.model_ref,
+                   color_name = EXCLUDED.color_name,
+                   size = EXCLUDED.size,
+                   payment_schedule = EXCLUDED.payment_schedule,
+                   payment_method = EXCLUDED.payment_method,
+                   total = EXCLUDED.total,
+                   deposit = EXCLUDED.deposit,
+                   step = EXCLUDED.step,
+                   status = EXCLUDED.status,
+                   due_date = EXCLUDED.due_date,
+                   delay_days = EXCLUDED.delay_days,
+                   delay_reason = EXCLUDED.delay_reason,
+                   notes = EXCLUDED.notes,
+                   updated_at = NOW()`,
+                [
+                  id,
+                  o.ref ?? id,
+                  o.client ?? "",
+                  o.email ?? "",
+                  o.phone ?? "",
+                  o.creation ?? "",
+                  o.image ?? "",
+                  o.modelRef ?? "",
+                  o.colorName ?? "",
+                  o.size ?? "",
+                  o.paymentSchedule ?? "",
+                  o.paymentMethod ?? "",
+                  Number(o.total) || 0,
+                  Number(o.deposit) || 0,
+                  o.step ?? "ESQUISSE",
+                  o.status ?? "EN_CONFECTION",
+                  o.dueDate ?? "",
+                  Math.max(0, Math.min(14, Number(o.delayDays) || 0)),
+                  o.delayReason ?? "",
+                  o.notes ?? "",
+                ]
+              );
+            }
+
+            if (body.message && body.message.id) {
+              const m = body.message;
+              await client.query(
+                `INSERT INTO messages (id, name, email, subject, body, date, read, replied, thread, updated_at)
+                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::jsonb,NOW())
+                 ON CONFLICT (id) DO NOTHING`,
+                [
+                  m.id,
+                  m.name ?? "",
+                  m.email ?? "",
+                  m.subject ?? "",
+                  m.body ?? "",
+                  m.date ?? "",
+                  Boolean(m.read),
+                  Boolean(m.replied),
+                  JSON.stringify(Array.isArray(m.thread) ? m.thread : []),
+                ]
+              );
+            }
+
+            await client.query("COMMIT");
+            return sendJson(res, 201, { ok: true, count: incomingOrders.length });
+          } catch (err) {
+            await client.query("ROLLBACK");
+            throw err;
+          } finally {
+            client.release();
+          }
+        }
+
         // 4. Instant indexed PostgreSQL search across all entities
         if (pathname === "/api/site/search" && method === "GET") {
           const q = (parsed.searchParams.get("q") || "").trim();

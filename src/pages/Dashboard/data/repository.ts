@@ -1,4 +1,4 @@
-import type { DashData } from "../store";
+import type { DashData, Message, Order } from "../store";
 
 const API_BASE = "/api/site";
 
@@ -16,6 +16,27 @@ export async function fetchDashboardFromDb(): Promise<DashData | null> {
     return json.ok && json.data ? json.data : null;
   } catch {
     return null;
+  }
+}
+
+/** Insère atomiquement une ou plusieurs commandes (+ message Conciergerie) dans PostgreSQL (`site`) */
+export async function createOrderInDb(
+  orders: Order | Order[],
+  message?: Message
+): Promise<boolean> {
+  try {
+    const payload = {
+      orders: Array.isArray(orders) ? orders : [orders],
+      ...(message ? { message } : {}),
+    };
+    const res = await fetch(`${API_BASE}/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
   }
 }
 

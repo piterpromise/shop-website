@@ -51,7 +51,9 @@ import {
   invalidateFor,
   uid,
   isoDay,
+  type Order,
 } from "@/pages/Dashboard/store"
+import { createOrderInDb } from "@/pages/Dashboard/data/repository"
 import {
   PAYMENT_GATEWAY_REGISTRY,
   DEFAULT_TEST_API_TOKEN,
@@ -300,7 +302,7 @@ export default function CartOrderPage() {
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethodOption>("MOMO")
   const [mobileMoneyPhone, setMobileMoneyPhone] = useState(
-    "+237 6 78 11 00 14"
+    () => getAuthUser()?.phone || ""
   )
   const [otherMethodDetail, setOtherMethodDetail] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
@@ -457,19 +459,24 @@ export default function CartOrderPage() {
   }
 
   /**
-   * Finalise et enregistre la commande en BD + génère le Bordereau Officiel
+   * Finalise et enregistre la commande en BD PostgreSQL + génère le Bordereau Officiel
    * UNIQUEMENT lorsque le paiement choisi a été effectivement respecté/validé.
    */
-  const finalizeVerifiedOrder = (
+  const finalizeVerifiedOrder = async (
     session: PendingPaymentSession,
     confirmedOperatorCode: string
   ) => {
     const dashData = loadData()
+    const authUser = getAuthUser()
     const orderRef = session.orderRef
     const paymentResponse = session.paymentResponse
     const primaryItem = cartItems[0]
 
     if (!primaryItem) return
+
+    const resolvedName = clientName.trim() || authUser?.fullName || "Cliente Atelier"
+    const resolvedEmail = clientEmail.trim() || authUser?.email || ""
+    const resolvedPhone = clientPhone.trim() || authUser?.phone || ""
 
     const methodDisplay =
       paymentMethod === "AUTRES" && otherMethodDetail.trim()
@@ -500,7 +507,7 @@ export default function CartOrderPage() {
       `Émetteur débité : ${paymentResponse.senderPhone}`,
       `Récepteur crédité : ${paymentResponse.receiverWallet}`,
       `Réf Transaction / Preuve Paiement : ${confirmedOperatorCode} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)`,
-      `Téléphone cliente : ${clientPhone.trim()}`,
+      `Téléphone cliente : ${resolvedPhone}`,
       `Date souhaitée : ${dueDateHuman}`,
       `Mesures : ${measurements.trim() || "À prendre en atelier"}`,
       customNotes.trim()
@@ -509,29 +516,36 @@ export default function CartOrderPage() {
       `Image du modèle principal : ${primaryImageAbs}`,
     ].join(" | ")
 
-    const newOrder = {
-      id: uid("or"),
-      ref: orderRef,
-      client: clientName.trim(),
-      email: clientEmail.trim(),
-      phone: clientPhone.trim(),
-      creation:
-        cartItems.length === 1
-          ? `${primaryItem.product.name} (${primaryItem.colorName}, ${primaryItem.size})`
-          : `${primaryItem.product.name} + ${cartItems.length - 1} autre(s)`,
-      image: primaryItem.product.image,
-      modelRef: primaryItem.product.model,
-      colorName: primaryItem.colorName,
-      size: primaryItem.size,
-      paymentSchedule: activeScheduleObj.label,
-      paymentMethod: `${activeMethodObj.label} · Réf ${confirmedOperatorCode}`,
-      total: totalAmount,
-      deposit: initialDeposit,
-      step: "ESQUISSE" as const,
-      status: "EN_CONFECTION" as const,
-      dueDate: dueIso,
-      notes: fullTailorNotes,
-    }
+    const createdOrders: Order[] = cartItems.map((item, idx) => {
+      const unitPrice = parseInt(item.product.price.replace(/[^\d]/g, ""), 10) || 0
+      const itemTotal = unitPrice * item.qty
+      const itemDeposit = Math.round(itemTotal * activeScheduleObj.ratio)
+      return {
+        id: uid(`or${idx}`),
+        ref: cartItems.length === 1 ? orderRef : `${orderRef}-${idx + 1}`,
+        client: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
+        creation:
+          item.qty > 1
+            ? `${item.qty}× ${item.product.name} (${item.colorName}, ${item.size})`
+            : `${item.product.name} (${item.colorName}, ${item.size})`,
+        image: item.product.image,
+        modelRef: item.product.model,
+        colorName: item.colorName,
+        size: item.size,
+        paymentSchedule: activeScheduleObj.label,
+        paymentMethod: `${activeMethodObj.label} · Réf ${confirmedOperatorCode}`,
+        total: itemTotal || totalAmount,
+        deposit: itemDeposit || initialDeposit,
+        step: "ESQUISSE" as const,
+        status: "EN_CONFECTION" as const,
+        dueDate: dueIso,
+        delayDays: 0,
+        delayReason: "",
+        notes: fullTailorNotes,
+      }
+    })
 
     const emailBodyLines = [
       `BON DE COMMANDE & FICHE DE CONFECTION — MAISON INCANDESCENCE`,
@@ -540,9 +554,9 @@ export default function CartOrderPage() {
       `Émetteur : ${paymentResponse.senderPhone} -> Récepteur : ${paymentResponse.receiverWallet}`,
       `------------------------------------------------------------`,
       `1. CLIENTE :`,
-      `• Nom complet : ${clientName.trim()}`,
-      `• E-mail : ${clientEmail.trim()}`,
-      `• Téléphone / WhatsApp : ${clientPhone.trim()}`,
+      `• Nom complet : ${resolvedName}`,
+      `• E-mail : ${resolvedEmail}`,
+      `• Téléphone / WhatsApp : ${resolvedPhone}`,
       `• Date souhaitée de livraison : ${dueDateHuman}`,
       ``,
       `2. MODÈLE(S) CHOISI(S) POUR LA COUTURIÈRE PHARE :`,
@@ -582,8 +596,8 @@ export default function CartOrderPage() {
 
     const newMessage = {
       id: uid("ms"),
-      name: clientName.trim(),
-      email: clientEmail.trim(),
+      name: resolvedName,
+      email: resolvedEmail,
       subject: `[Commande ${orderRef}] ${primaryItem.product.name} — Paiement validé (${confirmedOperatorCode})`,
       body: emailBodyLines,
       date: isoDay(new Date()),
@@ -591,9 +605,13 @@ export default function CartOrderPage() {
       replied: false,
     }
 
+    // Persistance immédiate dans PostgreSQL (`site`) pour synchronisation temps réel
+    // sur le Dashboard Cliente (Suivi Confection) et le Dashboard Couturière/Admin
+    await createOrderInDb(createdOrders, newMessage)
+
     const updatedDashData = {
       ...dashData,
-      orders: [newOrder, ...dashData.orders],
+      orders: [...createdOrders, ...dashData.orders],
       messages: [newMessage, ...dashData.messages],
     }
     saveData(updatedDashData)
@@ -601,7 +619,7 @@ export default function CartOrderPage() {
     invalidateFor("messages")
 
     const mailSubject = encodeURIComponent(
-      `Commande ${orderRef} — ${primaryItem.product.name} (${clientName.trim()})`
+      `Commande ${orderRef} — ${primaryItem.product.name} (${resolvedName})`
     )
     const mailBody = encodeURIComponent(emailBodyLines)
     const mailtoUrl = `mailto:atelier@maisonincandescence.com?subject=${mailSubject}&body=${mailBody}`
@@ -611,9 +629,9 @@ export default function CartOrderPage() {
     setPendingPayment(null)
     setReceipt({
       orderRef,
-      clientName: clientName.trim(),
-      clientEmail: clientEmail.trim(),
-      clientPhone: clientPhone.trim(),
+      clientName: resolvedName,
+      clientEmail: resolvedEmail,
+      clientPhone: resolvedPhone,
       scheduleLabel: activeScheduleObj.label,
       methodLabel: activeMethodObj.label,
       totalAmount,
@@ -742,7 +760,7 @@ export default function CartOrderPage() {
       setIsVerifyingStatus(false)
 
       if (check.status === "SUCCESSFUL") {
-        finalizeVerifiedOrder(
+        await finalizeVerifiedOrder(
           pendingPayment,
           check.operatorTxCode || paymentResponse.transactionId
         )
@@ -756,7 +774,7 @@ export default function CartOrderPage() {
       }
       // Si un ID de transaction SMS opérateur est saisi manuellement
       if (operatorSmsCode.trim().length >= 5) {
-        finalizeVerifiedOrder(pendingPayment, operatorSmsCode.trim())
+        await finalizeVerifiedOrder(pendingPayment, operatorSmsCode.trim())
         return
       }
       setVerificationFeedback(
@@ -785,7 +803,7 @@ export default function CartOrderPage() {
         )
         return
       }
-      finalizeVerifiedOrder(pendingPayment, operatorSmsCode.trim())
+      await finalizeVerifiedOrder(pendingPayment, operatorSmsCode.trim())
       return
     }
 
@@ -797,7 +815,7 @@ export default function CartOrderPage() {
         )
         return
       }
-      finalizeVerifiedOrder(
+      await finalizeVerifiedOrder(
         pendingPayment,
         `CASH-YAOUNDE-${pendingPayment.orderRef}`
       )

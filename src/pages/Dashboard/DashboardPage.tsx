@@ -84,16 +84,25 @@ export default function DashboardPage() {
   const spotlightRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  /* Hydratation initiale depuis PostgreSQL (`site`) — source de vérité unique */
+  /* Hydratation initiale + synchro temps réel depuis PostgreSQL (`site`) */
   useEffect(() => {
     let active = true;
-    fetchDashboardFromDb().then((remote) => {
-      if (!active || !remote) return;
-      setData(remote);
-      saveData(remote);
-    });
+    const refreshFromDb = () => {
+      fetchDashboardFromDb().then((remote) => {
+        if (!active || !remote) return;
+        setData(remote);
+        saveData(remote);
+      });
+    };
+    refreshFromDb();
+    const timer = window.setInterval(refreshFromDb, 10000);
+    window.addEventListener("focus", refreshFromDb);
+    window.addEventListener("storage", refreshFromDb);
     return () => {
       active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshFromDb);
+      window.removeEventListener("storage", refreshFromDb);
     };
   }, []);
 

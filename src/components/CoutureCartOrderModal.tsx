@@ -38,7 +38,9 @@ import {
   invalidateFor,
   uid,
   isoDay,
+  type Order,
 } from "@/pages/Dashboard/store"
+import { createOrderInDb } from "@/pages/Dashboard/data/repository"
 import {
   PAYMENT_GATEWAY_REGISTRY,
   convertEurToXaf,
@@ -601,30 +603,42 @@ export default function CoutureCartOrderModal({
       `Image du modèle principal : ${primaryImageAbs}`,
     ].join(" | ")
 
-    // 2. Enregistrement en Base de Données (Store Dashboard + Invalidation Cache)
-    const newOrder = {
-      id: uid("or"),
-      ref: orderRef,
-      client: clientName.trim(),
-      email: clientEmail.trim(),
-      phone: clientPhone.trim(),
-      creation:
-        cartItems.length === 1
-          ? `${primaryItem.product.name} (${primaryItem.colorName}, ${primaryItem.size})`
-          : `${primaryItem.product.name} + ${cartItems.length - 1} autre(s)`,
-      image: primaryItem.product.image,
-      modelRef: primaryItem.product.model,
-      colorName: primaryItem.colorName,
-      size: primaryItem.size,
-      paymentSchedule: activeScheduleObj.label,
-      paymentMethod: `${activeMethodObj.label} · ${paymentResponse.transactionId}`,
-      total: totalAmount,
-      deposit: initialDeposit,
-      step: "ESQUISSE" as const,
-      status: "EN_CONFECTION" as const,
-      dueDate: dueIso,
-      notes: fullTailorNotes,
-    }
+    const authUser = getAuthUser()
+    const resolvedName = clientName.trim() || authUser?.fullName || "Cliente Atelier"
+    const resolvedEmail = clientEmail.trim() || authUser?.email || ""
+    const resolvedPhone = clientPhone.trim() || authUser?.phone || ""
+
+    // 2. Enregistrement en Base de Données PostgreSQL (1 tenue = 1 ligne de suivi)
+    const createdOrders: Order[] = cartItems.map((item, idx) => {
+      const unitPrice = parseInt(item.product.price.replace(/[^\d]/g, ""), 10) || 0
+      const itemTotal = unitPrice * item.qty
+      const itemDeposit = Math.round(itemTotal * activeScheduleObj.ratio)
+      return {
+        id: uid(`or${idx}`),
+        ref: cartItems.length === 1 ? orderRef : `${orderRef}-${idx + 1}`,
+        client: resolvedName,
+        email: resolvedEmail,
+        phone: resolvedPhone,
+        creation:
+          item.qty > 1
+            ? `${item.qty}× ${item.product.name} (${item.colorName}, ${item.size})`
+            : `${item.product.name} (${item.colorName}, ${item.size})`,
+        image: item.product.image,
+        modelRef: item.product.model,
+        colorName: item.colorName,
+        size: item.size,
+        paymentSchedule: activeScheduleObj.label,
+        paymentMethod: `${activeMethodObj.label} · ${paymentResponse.transactionId}`,
+        total: itemTotal || totalAmount,
+        deposit: itemDeposit || initialDeposit,
+        step: "ESQUISSE" as const,
+        status: "EN_CONFECTION" as const,
+        dueDate: dueIso,
+        delayDays: 0,
+        delayReason: "",
+        notes: fullTailorNotes,
+      }
+    })
 
     const emailBodyLines = [
       `BON DE COMMANDE & FICHE DE CONFECTION — MAISON INCANDESCENCE`,
@@ -683,9 +697,11 @@ export default function CoutureCartOrderModal({
       replied: false,
     }
 
+    await createOrderInDb(createdOrders, newMessage)
+
     const updatedDashData = {
       ...dashData,
-      orders: [newOrder, ...dashData.orders],
+      orders: [...createdOrders, ...dashData.orders],
       messages: [newMessage, ...dashData.messages],
     }
     saveData(updatedDashData)
