@@ -1674,26 +1674,42 @@
     height: 92vh;
     min-height: 92vh;
     max-height: 92vh;
-    padding: clamp(1.15rem, 2vh, 1.8rem) clamp(1.8rem, 2.5vw, 2.8rem);
+    padding: clamp(1.1rem, 1.85vh, 1.65rem) clamp(1.8rem, 2.5vw, 2.8rem);
     justify-content: space-between;
-    gap: 0.55rem;
+    gap: 0.45rem;
   }
 
   .auth-form-card.is-register-mode .auth-title.is-register-split {
-    margin-top: 0.25rem;
-    margin-bottom: 0.65rem;
+    margin-top: 0.2rem;
+    margin-bottom: 0.55rem;
+  }
+
+  .auth-form-card.is-register-mode .auth-avatar-bubble {
+    width: 60px;
+    height: 60px;
+    min-width: 60px;
+  }
+
+  .auth-form-card.is-register-mode .effect-21 {
+    height: 46px;
+    line-height: 42px;
   }
 
   .auth-form-card.is-register-mode .auth-form {
-    gap: clamp(1.35rem, 2.2vh, 1.85rem) !important;
+    gap: clamp(1.95rem, 2.8vh, 2.35rem) !important;
   }
 
   .auth-form-card.is-register-mode .auth-role-wrap {
-    margin-top: 0;
-    margin-bottom: 0.15rem;
+    margin-top: 0.1rem;
+    margin-bottom: 0.2rem;
+  }
+
+  .auth-form-card.is-register-mode .auth-role-trigger {
+    padding: 0.52rem 0.85rem;
   }
 
   .auth-form-card.is-register-mode .auth-submit-btn {
-    margin-top: 0.2rem;
+    height: 50px;
+    margin-top: 0.25rem;
   }
 }
