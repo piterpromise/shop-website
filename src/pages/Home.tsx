@@ -3237,6 +3237,7 @@ export default function Home() {
   }
 
   const addToCart = (product: Product, colorName: string, size: string) => {
+    if (isStaffUser(getAuthUser())) return
     const next = addToSharedCart(product, colorName, size)
     setCartItems(next)
   }
@@ -6152,7 +6153,10 @@ export default function Home() {
                         <button
                           type="button"
                           className="header-bubble-stagger header-bubble-footer-btn"
+                          disabled={isStaffUser(authUser)}
+                          style={isStaffUser(authUser) ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
                           onClick={() => {
+                            if (isStaffUser(authUser)) return
                             const summary = cartItems
                               .map(
                                 (item) =>
@@ -6166,7 +6170,11 @@ export default function Home() {
                             scrollToSection("contact-atelier")
                           }}
                         >
-                          <span>Finaliser ma sélection en salon</span>
+                          <span>
+                            {isStaffUser(authUser)
+                              ? `Mode Visite (${authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Réservé aux clientes`
+                              : "Finaliser ma sélection en salon"}
+                          </span>
                           <ArrowRight size={15} />
                         </button>
                       </>
@@ -7391,6 +7399,8 @@ export default function Home() {
                   ref={contactSubjectNavRef}
                   role="radiogroup"
                   aria-label="Objet de votre demande"
+                  aria-disabled={isStaffUser(authUser)}
+                  style={isStaffUser(authUser) ? { opacity: 0.45, pointerEvents: "none" } : undefined}
                   onWheel={(e) => {
                     if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
                       e.currentTarget.scrollLeft += e.deltaY
@@ -7415,9 +7425,13 @@ export default function Home() {
                       }}
                       type="button"
                       role="radio"
+                      disabled={isStaffUser(authUser)}
                       aria-checked={contactSubject === subj}
                       className={`contact-subject-pill ${contactSubject === subj ? "active" : ""}`}
-                      onClick={() => setContactSubject(subj)}
+                      onClick={() => {
+                        if (isStaffUser(authUser)) return
+                        setContactSubject(subj)
+                      }}
                     >
                       {subj}
                     </button>
@@ -8163,7 +8177,15 @@ export default function Home() {
                     <button
                       type="button"
                       className="product-modal-add-cart-btn"
+                      disabled={isStaffUser(authUser)}
+                      style={isStaffUser(authUser) ? { opacity: 0.55, cursor: "not-allowed" } : undefined}
+                      title={
+                        isStaffUser(authUser)
+                          ? `Mode Visite (${authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Commande réservée aux clientes`
+                          : undefined
+                      }
                       onClick={() => {
+                        if (isStaffUser(authUser)) return
                         const chosenColor =
                           selectedProduct.colors[selectedColorIndex]?.name || "Sur-Mesure"
                         const chosenSize = selectedSize || selectedProduct.sizes[0] || "Sur-Mesure"
@@ -8175,7 +8197,11 @@ export default function Home() {
                       }}
                     >
                       <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
-                      <span>Commander</span>
+                      <span>
+                        {isStaffUser(authUser)
+                          ? `Mode Visite (${authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Réservé aux clientes`
+                          : "Commander"}
+                      </span>
                     </button>
                   </div>
                 </div>
