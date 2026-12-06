@@ -420,7 +420,7 @@ export default function Clients() {
                             <MessageSquareHeart size={12} /> {u.messagesCount}
                           </span>
                           {u.totalSpent > 0 && (
-                            <strong className="cd-client-spent">{euro(u.totalSpent)} €</strong>
+                            <strong className="cd-client-spent">{euro(u.totalSpent)} XAF</strong>
                           )}
                         </div>
                       </td>

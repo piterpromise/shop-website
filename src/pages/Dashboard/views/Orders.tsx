@@ -87,7 +87,7 @@ function parseStructuredNotes(rawNotes: string): {
 
 export default function Orders() {
   const { data, update, intent, clearIntent, notify, privateMode } = useDash();
-  const money = (n: number) => (privateMode ? "•••" : `${euro(n)} €`);
+  const money = (n: number) => (privateMode ? "•••" : `${euro(n)} XAF`);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
@@ -393,7 +393,7 @@ export default function Orders() {
               Suivi atelier, acompte &amp; imprévus (modifiable)
             </div>
             <div className="cd-form-grid">
-              <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
+              <Field21 label="Acompte versé (XAF)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
               <Field21 label="Échéance" icon={CalendarDays} type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} />
               <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
               <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
@@ -439,8 +439,8 @@ export default function Orders() {
               }}
               options={[...new Set([...data.creations.map((c) => c.title), form.creation])].filter(Boolean).map((t) => ({ value: t, label: t }))}
             />
-            <Field21 label="Montant total (€)" icon={Euro} type="number" min={0} value={String(form.total || "")} onChange={(v) => set("total", Number(v) || 0)} />
-            <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
+            <Field21 label="Montant total (XAF)" icon={Euro} type="number" min={0} value={String(form.total || "")} onChange={(v) => set("total", Number(v) || 0)} />
+            <Field21 label="Acompte versé (XAF)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
             <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
             <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
             <Select21

@@ -357,7 +357,7 @@ export default function Creations() {
                   name: form.title,
                   categoryKey: form.category,
                   category: catName,
-                  price: form.price ? `Sur-Mesure · ${form.price} €` : p.price,
+                  price: form.price ? `Sur-Mesure · ${form.price} XAF` : p.price,
                   image: form.image || p.image,
                   badge: form.featured ? "Coup de Cœur" : p.badge,
                   description: resolvedShortDesc,
@@ -375,7 +375,7 @@ export default function Creations() {
           const newProduct: Product = {
             id: newProdId,
             name: form.title,
-            price: `Sur-Mesure · ${form.price || 950} €`,
+            price: `Sur-Mesure · ${form.price || 950} XAF`,
             category: catName,
             categoryKey: form.category,
             color: "bg-gradient-product-1",
@@ -397,7 +397,7 @@ export default function Creations() {
         const newProduct: Product = {
           id: newProdId,
           name: form.title,
-          price: `Sur-Mesure · ${form.price || 950} €`,
+          price: `Sur-Mesure · ${form.price || 950} XAF`,
           category: catName,
           categoryKey: form.category,
           color: "bg-gradient-product-1",
@@ -522,7 +522,7 @@ export default function Creations() {
                 <div className="cd-creation-meta">
                   <span>
                     <Tag size={13} /> dès{" "}
-                    <b>{privateMode ? "•••" : `${euro(c.price)} €`}</b>
+                    <b>{privateMode ? "•••" : `${euro(c.price)} XAF`}</b>
                   </span>
                   <span>
                     <Clock3 size={13} /> {c.hours} h
@@ -621,7 +621,7 @@ export default function Creations() {
             <div className="cd-cr-preview-stats">
               <span>
                 <Euro size={12} />
-                <strong>{form.price > 0 ? `${euro(form.price)} €` : "Sur devis"}</strong>
+                <strong>{form.price > 0 ? `${euro(form.price)} XAF` : "Sur devis"}</strong>
               </span>
               <span>
                 <Clock3 size={12} />
@@ -655,7 +655,7 @@ export default function Creations() {
               options={categoryOptions}
             />
             <Field21
-              label="Prix de départ (€)"
+              label="Prix de départ (XAF)"
               icon={Euro}
               type="number"
               min={0}

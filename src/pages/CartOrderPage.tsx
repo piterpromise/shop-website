@@ -342,7 +342,7 @@ export default function CartOrderPage() {
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [isDatePickerOpen])
 
-  // Calcul des montants en EUR et FCFA (XAF)
+  // Calcul des montants en XAF et XAF (XAF)
   const totalAmount = cartItems.reduce((sum, item) => {
     const num =
       parseFloat(
@@ -506,7 +506,7 @@ export default function CartOrderPage() {
       `Mode de paiement : ${methodDisplay}`,
       `Émetteur débité : ${paymentResponse.senderPhone}`,
       `Récepteur crédité : ${paymentResponse.receiverWallet}`,
-      `Réf Transaction / Preuve Paiement : ${confirmedOperatorCode} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)`,
+      `Réf Transaction / Preuve Paiement : ${confirmedOperatorCode} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF)`,
       `Téléphone cliente : ${resolvedPhone}`,
       `Date souhaitée : ${dueDateHuman}`,
       `Mesures : ${measurements.trim() || "À prendre en atelier"}`,
@@ -550,7 +550,7 @@ export default function CartOrderPage() {
     const emailBodyLines = [
       `BON DE COMMANDE & FICHE DE CONFECTION — MAISON INCANDESCENCE`,
       `Référence Dossier : ${orderRef}`,
-      `Preuve de Paiement Validée : ${confirmedOperatorCode} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)`,
+      `Preuve de Paiement Validée : ${confirmedOperatorCode} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF)`,
       `Émetteur : ${paymentResponse.senderPhone} -> Récepteur : ${paymentResponse.receiverWallet}`,
       `------------------------------------------------------------`,
       `1. CLIENTE :`,
@@ -591,7 +591,7 @@ export default function CartOrderPage() {
       `• Compte Émetteur : ${paymentResponse.senderPhone}`,
       `• Compte Récepteur : ${paymentResponse.receiverWallet}`,
       `• Réf. Opérateur validée : ${confirmedOperatorCode}`,
-      `• Montant réglé : ${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA`,
+      `• Montant réglé : ${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF`,
     ].join("\n")
 
     const newMessage = {
@@ -653,7 +653,7 @@ export default function CartOrderPage() {
   }
 
   /**
-   * Étape 1 : Clic sur "Valider" ou "Tester un retrait réel de 500 FCFA sur 678110014".
+   * Étape 1 : Clic sur "Valider" ou "Tester un retrait réel de 500 XAF sur 678110014".
    * N'ouvre JAMAIS le bordereau final sans passer par le verrou de vérification du paiement !
    */
   const startPaymentGate = async (overrideTest500Xaf?: number) => {
@@ -713,7 +713,7 @@ export default function CartOrderPage() {
       otherMethodDetail: otherMethodDetail.trim(),
       scheduleLabel: activeScheduleObj.label,
       description: overrideTest500Xaf
-        ? `Test Retrait 500 FCFA Maison Incandescence (${orderRef})`
+        ? `Test Retrait 500 XAF Maison Incandescence (${orderRef})`
         : `Commande Haute Couture ${orderRef} — ${primaryItem.product.name}`,
     })
 
@@ -997,7 +997,7 @@ export default function CartOrderPage() {
                   <p>
                     Retrait de{" "}
                     <strong>
-                      {receipt.paidAmountXaf.toLocaleString("fr-FR")} FCFA
+                      {receipt.paidAmountXaf.toLocaleString("fr-FR")} XAF
                     </strong>{" "}
                     confirmé depuis{" "}
                     <strong>{receipt.paymentResponse.senderPhone}</strong> vers
@@ -1094,7 +1094,7 @@ export default function CartOrderPage() {
                     <div className="receipt-meta-row">
                       <span>Montant réglé</span>
                       <strong>
-                        {receipt.paidAmountXaf.toLocaleString("fr-FR")} FCFA
+                        {receipt.paidAmountXaf.toLocaleString("fr-FR")} XAF
                       </strong>
                     </div>
                   </div>
@@ -1128,7 +1128,7 @@ export default function CartOrderPage() {
             </div>
           ) : pendingPayment ? (
             /* ================================================================
-               ÉTAT INTERMÉDIAIRE OBLIGATOIRE : VERROU DE PAIEMENT & TEST 500 FCFA
+               ÉTAT INTERMÉDIAIRE OBLIGATOIRE : VERROU DE PAIEMENT & TEST 500 XAF
                Empêche d'accéder au bordereau tant que le mode choisi n'est pas validé
                ================================================================ */
             <div className="cart-payment-gate-stage">
@@ -1154,7 +1154,7 @@ export default function CartOrderPage() {
                       {pendingPayment.paymentResponse.amountXaf.toLocaleString(
                         "fr-FR"
                       )}{" "}
-                      FCFA
+                      XAF
                     </strong>{" "}
                     n&apos;est pas confirmée entre votre numéro émetteur et le
                     compte récepteur de la Maison, le bordereau final reste
@@ -1192,7 +1192,7 @@ export default function CartOrderPage() {
                         {pendingPayment.paymentResponse.amountXaf.toLocaleString(
                           "fr-FR"
                         )}{" "}
-                        FCFA
+                        XAF
                       </span>
                       <div className="flow-arrow-line" />
                     </div>
@@ -1450,7 +1450,7 @@ export default function CartOrderPage() {
                       >
                         <Send size={14} />
                         <span>
-                          Relancer l&apos;appel API de retrait réel de 500 FCFA
+                          Relancer l&apos;appel API de retrait réel de 500 XAF
                           sur {effectiveMomoPhone || "+237 6 78 11 00 14"}
                         </span>
                       </button>
@@ -1477,7 +1477,7 @@ export default function CartOrderPage() {
                           {pendingPayment.paymentResponse.amountXaf.toLocaleString(
                             "fr-FR"
                           )}{" "}
-                          FCFA
+                          XAF
                         </strong>{" "}
                         sur le numéro{" "}
                         <strong>
@@ -1568,7 +1568,7 @@ export default function CartOrderPage() {
                           >
                             ✓ Simuler Validation PIN{" "}
                             {pendingPayment.paymentResponse.ussdCode || "*126#"}{" "}
-                            ({pendingPayment.paymentResponse.amountXaf} FCFA)
+                            ({pendingPayment.paymentResponse.amountXaf} XAF)
                           </button>
 
                           <button
@@ -1579,7 +1579,7 @@ export default function CartOrderPage() {
                                 "FAILED"
                               )
                               setVerificationFeedback(
-                                `❌ Test de Rejet USSD réussi : Le retrait de ${pendingPayment.paymentResponse.amountXaf} FCFA sur ${pendingPayment.paymentResponse.senderPhone} a été refusé. Comme prévu, l'accès au Bordereau Officiel reste bloqué.`
+                                `❌ Test de Rejet USSD réussi : Le retrait de ${pendingPayment.paymentResponse.amountXaf} XAF sur ${pendingPayment.paymentResponse.senderPhone} a été refusé. Comme prévu, l'accès au Bordereau Officiel reste bloqué.`
                               )
                             }}
                             style={{
@@ -1632,7 +1632,7 @@ export default function CartOrderPage() {
                             {pendingPayment.paymentResponse.amountXaf.toLocaleString(
                               "fr-FR"
                             )}{" "}
-                            FCFA
+                            XAF
                           </strong>{" "}
                           en espèces à la caisse de l&apos;Atelier Maison
                           Incandescence à Yaoundé lors du dépôt de mon dossier.
@@ -2154,7 +2154,7 @@ export default function CartOrderPage() {
                   })}
                 </div>
 
-                {/* Panneau d'Agrégation Mobile Money (MTN MoMo / Orange Money) avec Émetteur, Récepteur & Bouton Test 500 FCFA */}
+                {/* Panneau d'Agrégation Mobile Money (MTN MoMo / Orange Money) avec Émetteur, Récepteur & Bouton Test 500 XAF */}
                 {(paymentMethod === "MOMO" || paymentMethod === "OM") && (
                   <div className="cart-aggregator-panel cart-gsap-right-item cart-lower-stack-section">
                     <div className="aggregator-panel-header">
@@ -2163,7 +2163,7 @@ export default function CartOrderPage() {
                         <span>{activeGateway.protocolBadge}</span>
                       </div>
                       <span className="aggregator-xaf-tag">
-                        {initialDepositXaf.toLocaleString("fr-FR")} FCFA
+                        {initialDepositXaf.toLocaleString("fr-FR")} XAF
                       </span>
                     </div>
 
@@ -2204,7 +2204,7 @@ export default function CartOrderPage() {
                       </div>
                     </div>
 
-                    {/* Bouton de test rapide 500 FCFA sur le numéro MTN 678110014 */}
+                    {/* Bouton de test rapide 500 XAF sur le numéro MTN 678110014 */}
                     <div className="aggregator-test-bar">
                       <button
                         type="button"
@@ -2217,7 +2217,7 @@ export default function CartOrderPage() {
                       >
                         <Send size={13} />
                         <span>
-                          Tester un retrait de 500 FCFA sur le numéro MTN 678 11
+                          Tester un retrait de 500 XAF sur le numéro MTN 678 11
                           00 14
                         </span>
                       </button>
@@ -2249,10 +2249,10 @@ export default function CartOrderPage() {
                     <div className="summary-metric-item">
                       <span>Total de la sélection</span>
                       <strong>
-                        {totalAmount.toLocaleString("fr-FR")} €{" "}
+                        {totalAmount.toLocaleString("fr-FR")} XAF{" "}
                         <small className="summary-xaf-sub">
                           ({convertEurToXaf(totalAmount).toLocaleString("fr-FR")}{" "}
-                          FCFA)
+                          XAF)
                         </small>
                       </strong>
                     </div>
@@ -2262,9 +2262,9 @@ export default function CartOrderPage() {
                         {activeMethodObj.label})
                       </span>
                       <strong className="summary-deposit-highlight">
-                        {initialDeposit.toLocaleString("fr-FR")} €{" "}
+                        {initialDeposit.toLocaleString("fr-FR")} XAF{" "}
                         <small className="summary-xaf-sub">
-                          ({initialDepositXaf.toLocaleString("fr-FR")} FCFA)
+                          ({initialDepositXaf.toLocaleString("fr-FR")} XAF)
                         </small>
                       </strong>
                     </div>

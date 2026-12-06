@@ -220,8 +220,11 @@ export const PAYMENT_GATEWAY_REGISTRY: Record<
   },
 }
 
-export function convertEurToXaf(amountEur: number): number {
-  return Math.round(amountEur * EUR_TO_XAF_RATE)
+export function convertEurToXaf(amount: number): number {
+  if (!Number.isFinite(amount) || amount <= 0) return 0
+  // Si le montant est déjà exprimé en XAF (>= 10 000), on le retourne tel quel sans double conversion
+  if (amount >= 10000) return Math.round(amount)
+  return Math.round(amount * EUR_TO_XAF_RATE)
 }
 
 export function normalizeCameroonE164(phone: string): string {
@@ -387,7 +390,7 @@ export async function initiateAggregatedPayment(
           currency: "XAF",
           status: "AWAITING_USSD_APPROVAL",
           ussdCode: gateway.ussdShortcode,
-          customerInstruction: `Transaction CamerPay enregistrée avec succès (UUID : ${ref}). Montant : ${amountXaf.toLocaleString("fr-FR")} FCFA.`,
+          customerInstruction: `Transaction CamerPay enregistrée avec succès (UUID : ${ref}). Montant : ${amountXaf.toLocaleString("fr-FR")} XAF.`,
           apiDiagnosticMessage: `CamerPay 201 OK · UUID: ${ref} · Méthode: ${camerpayMethod} · Montant: ${amountXaf} XAF.`,
           maskedTokenUsed: masked,
           httpPayloadPreview,
@@ -465,7 +468,7 @@ export async function initiateAggregatedPayment(
       currency: "XAF",
       status: "AWAITING_USSD_APPROVAL",
       ussdCode: gateway.ussdShortcode,
-      customerInstruction: `Invite USSD de test (${amountXaf.toLocaleString("fr-FR")} FCFA) préparée pour ${e164WithPlus}. Validez via le simulateur ci-dessous pour débloquer le bordereau.`,
+      customerInstruction: `Invite USSD de test (${amountXaf.toLocaleString("fr-FR")} XAF) préparée pour ${e164WithPlus}. Validez via le simulateur ci-dessous pour débloquer le bordereau.`,
       apiDiagnosticMessage: `Token actif : ${masked} · Mode simulation USSD activé.`,
       maskedTokenUsed: masked,
       httpPayloadPreview,
@@ -505,7 +508,7 @@ export async function initiateAggregatedPayment(
     status:
       req.channel === "CASH" ? "PENDING_ATELIER_CASH" : "CHECKOUT_READY",
     ussdCode: gateway.ussdShortcode,
-    customerInstruction: `Dossier de commande prêt. Versement prévu de ${amountXaf.toLocaleString("fr-FR")} FCFA à la caisse de l'Atelier.`,
+    customerInstruction: `Dossier de commande prêt. Versement prévu de ${amountXaf.toLocaleString("fr-FR")} XAF à la caisse de l'Atelier.`,
     apiDiagnosticMessage: `Règlement comptoir atelier Yaoundé.`,
     maskedTokenUsed: masked,
     httpPayloadPreview,

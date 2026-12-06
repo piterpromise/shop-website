@@ -1143,8 +1143,8 @@ export default function ClientOrderTracker({
 
                       <div className="cot-pay-bar">
                         <div className="cot-pay-labels">
-                          <span>Acompte {euro(o.deposit)} €</span>
-                          <strong>Total {euro(o.total)} €</strong>
+                          <span>Acompte {euro(o.deposit)} XAF</span>
+                          <strong>Total {euro(o.total)} XAF</strong>
                         </div>
                         <div className="cot-pay-track">
                           <span style={{ width: `${paidPct}%` }} />

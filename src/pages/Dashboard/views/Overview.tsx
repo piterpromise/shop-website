@@ -133,7 +133,7 @@ export default function Overview() {
     if (rest <= 0) return notify("Ce dossier est déjà entièrement réglé", "warn");
     const amount = Math.min(500, rest);
     update("orders", (list) => list.map((o) => (o.id === order.id ? { ...o, deposit: o.deposit + amount } : o)));
-    notify(`Acompte de ${euro(amount)} € encaissé — ${order.ref}`);
+    notify(`Acompte de ${euro(amount)} XAF encaissé — ${order.ref}`);
   };
 
   /* ---------------- Finances ---------------- */
@@ -599,40 +599,43 @@ export default function Overview() {
     return [
       {
         key: "basket",
-        label: "Panier moyen",
-        unit: "€" as const,
+        label: "Panier moyen par commande",
+        shortLabel: "Panier",
+        unit: "XAF" as const,
         value: avgBasket,
-        sub: `${data.orders.length} commandes en base`,
+        sub: `${data.orders.length} commande${data.orders.length > 1 ? "s" : ""} enregistrée${data.orders.length > 1 ? "s" : ""}`,
         items: data.orders.slice(0, 10).map((o) => ({
           id: o.id,
           tab: "orders" as TabId,
           val: o.total,
           title: `${o.ref} · ${o.client.split(" ")[0]}`,
-          detail: shownPrivate ? "•••" : `${euro(o.total)} €`,
+          detail: shownPrivate ? "•••" : `${euro(o.total)} XAF`,
           accent: o.status !== "LIVREE",
         })),
       },
       {
         key: "deposit",
-        label: "Acompte moyen",
-        unit: "€" as const,
+        label: "Acompte moyen versé",
+        shortLabel: "Acompte",
+        unit: "XAF" as const,
         value: avgDeposit,
-        sub: `${collectionRate}% encaissé global`,
+        sub: `${collectionRate}% du total déjà encaissé`,
         items: data.orders.slice(0, 10).map((o) => ({
           id: o.id,
           tab: "orders" as TabId,
           val: o.deposit,
           title: `${o.ref} · ${o.client.split(" ")[0]}`,
-          detail: shownPrivate ? "•••" : `${euro(o.deposit)} / ${euro(o.total)} €`,
+          detail: shownPrivate ? "•••" : `${euro(o.deposit)} / ${euro(o.total)} XAF`,
           accent: o.deposit >= o.total * 0.5,
         })),
       },
       {
         key: "hours",
-        label: "Heures / création",
+        label: "Temps moyen de façonnage",
+        shortLabel: "Heures",
         unit: "h" as const,
         value: avgHours,
-        sub: `${data.creations.length} silhouettes actives`,
+        sub: `${data.creations.length} silhouette${data.creations.length > 1 ? "s" : ""} au catalogue`,
         items: data.creations.slice(0, 10).map((c) => ({
           id: c.id,
           tab: "creations" as TabId,
@@ -915,15 +918,15 @@ export default function Overview() {
                 <div className="cd-card-balance" data-order-anim>
                   <small>Solde restant</small>
                   <div className="cd-money">
-                    <em>€</em>{" "}
                     <span className="cd-money-val" data-money>
                       {money(order.total - order.deposit)}
-                    </span>
+                    </span>{" "}
+                    <em>XAF</em>
                   </div>
                 </div>
                 <div className="cd-card-actions">
                   <button type="button" className="cd-btn cd-card-cta cd-btn-sm" onClick={collect}>
-                    {orderMode === "cash" ? "+ 500 €" : "Envoyer"}
+                    {orderMode === "cash" ? "+ 330 000 XAF" : "Envoyer"}
                   </button>
                   <button type="button" className="cd-card-edit" onClick={() => goTo("orders", `open:${order.id}`)}>
                     <Pencil size={13} />
@@ -952,10 +955,10 @@ export default function Overview() {
 
             <div className="cd-fin-val-wrap" data-fin-anim>
               <div className="cd-money cd-fin-money">
-                <em>€</em>{" "}
                 <span className="cd-money-val" data-money>
                   {money(revenue)}
-                </span>
+                </span>{" "}
+                <em>XAF</em>
               </div>
               <small className="cd-muted">Volume confection sur-mesure</small>
             </div>
@@ -986,10 +989,10 @@ export default function Overview() {
 
             <div className="cd-fin-val-wrap" data-fin-anim>
               <div className="cd-money cd-fin-money">
-                <em>€</em>{" "}
                 <span className="cd-money-val" data-money>
                   {money(deposits)}
-                </span>
+                </span>{" "}
+                <em>XAF</em>
               </div>
               <small className="cd-muted">{collectionRate}% du montant engagé</small>
             </div>
@@ -1147,14 +1150,14 @@ export default function Overview() {
             <div className="cd-money cd-money-lg" data-stock-anim>
               {stockTab === "creations" && (
                 <>
-                  <em>€</em>{" "}
-                  <span className="cd-money-val" data-money>{money(catalogValue)}</span>
+                  <span className="cd-money-val" data-money>{money(catalogValue)}</span>{" "}
+                  <em>XAF</em>
                 </>
               )}
               {stockTab === "orders" && (
                 <>
-                  <em>€</em>{" "}
-                  <span className="cd-money-val" data-money>{money(revenue)}</span>
+                  <span className="cd-money-val" data-money>{money(revenue)}</span>{" "}
+                  <em>XAF</em>
                 </>
               )}
               {stockTab === "fittings" && (
@@ -1213,8 +1216,8 @@ export default function Overview() {
                       style={{ left: `${pt.xPct}%`, top: `${pt.yPct}%` }}
                       onMouseEnter={() => setHoveredBridalIdx(i)}
                       onFocus={() => setHoveredBridalIdx(i)}
-                      aria-label={`${pt.label} — € ${money(pt.val)}`}
-                      title={`${pt.label} : € ${money(pt.val)}`}
+                      aria-label={`${pt.label} — XAF ${money(pt.val)}`}
+                      title={`${pt.label} : XAF ${money(pt.val)}`}
                     />
                   );
                 })}
@@ -1250,7 +1253,7 @@ export default function Overview() {
                     onMouseEnter={() => setHoveredOrderCol(idx)}
                     onFocus={() => setHoveredOrderCol(idx)}
                     onClick={() => goTo("orders")}
-                    title={`${row.label} : ${row.count} dossier(s) · € ${money(row.total)}`}
+                    title={`${row.label} : ${row.count} dossier(s) · XAF ${money(row.total)}`}
                   >
                     <span className="cd-stock-vbar-num">{row.count}</span>
                     <div className="cd-stock-vbar-track">
@@ -1313,7 +1316,7 @@ export default function Overview() {
                   </small>
                 </div>
                 <button type="button" className="cd-trend" onClick={() => goTo("creations")} style={{ border: "none", cursor: "pointer" }}>
-                  {activeBridalPt ? `${activeBridalPt.label} · € ${money(activeBridalPt.val)}` : avgCreationHours > 0 ? `~${avgCreationHours}h` : "Ajouter +"}
+                  {activeBridalPt ? `${activeBridalPt.label} · XAF ${money(activeBridalPt.val)}` : avgCreationHours > 0 ? `~${avgCreationHours}h` : "Ajouter +"}
                 </button>
               </>
             )}
@@ -1359,52 +1362,68 @@ export default function Overview() {
           </div>
         </article>
 
-        {/* Revenus par ligne (Donut segmenté interactif + ventilation BD) */}
+        {/* Revenus par ligne — Visuel clair à barre proportionnelle empilée + ventilation XAF */}
         <article className="cd-card cd-a-prof" data-anim>
           <div className="cd-row-between">
             <div>
               <h3 className="cd-h3">Revenus par ligne</h3>
-              <small className="cd-muted">Répartition annuelle · {byCat.list.length} lignes</small>
+              <small className="cd-muted">Répartition annuelle · {byCat.list.length} collections</small>
             </div>
             <PillSelect value={year} onChange={setYear} options={[{ value: "2026", label: "2026" }, { value: "2025", label: "2025" }]} />
           </div>
 
-          <div className="cd-prof-visual" onMouseLeave={() => setHoveredCat(null)}>
-            <div className="cd-prof-donut">
-              <svg viewBox="0 0 132 132" role="img" aria-label="Répartition des revenus par ligne">
-                <circle cx="66" cy="66" r={byCat.R} className="cd-prof-track" />
-                {byCat.list.map((seg) => {
-                  const isLit = hoveredCat === seg.k;
-                  const isDim = hoveredCat !== null && !isLit;
-                  return (
-                    <circle
-                      key={seg.k}
-                      cx="66"
-                      cy="66"
-                      r={byCat.R}
-                      className={cx("cd-prof-arc", `is-tone-${seg.idx}`, isLit && "is-lit", isDim && "is-dim")}
-                      strokeDasharray={`${seg.dashLen.toFixed(2)} ${byCat.C.toFixed(2)}`}
-                      strokeDashoffset={seg.dashOffset.toFixed(2)}
-                      onMouseEnter={() => setHoveredCat(seg.k)}
-                      onClick={() => goTo("creations")}
-                    />
-                  );
-                })}
-              </svg>
-              <div className="cd-prof-center" data-prof-anim>
-                <small>{activeCatSeg ? activeCatSeg.label : `Total ${year}`}</small>
-                <strong>
-                  <em>€</em>
-                  <span className="cd-money-val" data-money>
-                    {shownPrivate
-                      ? "•••"
-                      : `${((activeCatSeg ? activeCatSeg.v : byCat.total) / 1000).toFixed(1).replace(".", ",")}K`}
-                  </span>
-                </strong>
-                <span>{activeCatSeg ? `${activeCatSeg.pct}% du CA` : byCat.total > 0 ? "100% du CA" : "0% du CA"}</span>
+          {(() => {
+            const topSeg = byCat.list.find((s) => s.v > 0) ?? byCat.list[0];
+            const focusSeg = activeCatSeg ?? topSeg;
+            return (
+              <div className="cd-prof-summary-box" onMouseLeave={() => setHoveredCat(null)}>
+                <div className="cd-prof-summary-top">
+                  <div>
+                    <span className="cd-prof-summary-kicker">
+                      {activeCatSeg ? `Ligne sélectionnée · ${activeCatSeg.label}` : `Chiffre d'affaires total ${year}`}
+                    </span>
+                    <div className="cd-prof-summary-total" data-prof-anim>
+                      <span className="cd-money-val" data-money>
+                        {shownPrivate ? "•••" : euro(activeCatSeg ? activeCatSeg.v : byCat.total)}
+                      </span>
+                      <em>XAF</em>
+                    </div>
+                  </div>
+                  {focusSeg && (
+                    <span className="cd-prof-leader-pill">
+                      {activeCatSeg ? `${activeCatSeg.pct}% du CA` : `Phare : ${focusSeg.label} (${focusSeg.pct}%)`}
+                    </span>
+                  )}
+                </div>
+
+                {/* Barre proportionnelle multi-segments interactive */}
+                <div className="cd-prof-stacked-bar" role="img" aria-label="Répartition proportionnelle des revenus par ligne">
+                  {byCat.total > 0 ? (
+                    byCat.list
+                      .filter((seg) => seg.v > 0)
+                      .map((seg) => {
+                        const isLit = hoveredCat === seg.k;
+                        const isDim = hoveredCat !== null && !isLit;
+                        return (
+                          <button
+                            key={seg.k}
+                            type="button"
+                            className={cx("cd-prof-stack-seg", `is-tone-${seg.idx}`, isLit && "is-lit", isDim && "is-dim")}
+                            style={{ width: `${Math.max(6, seg.pct)}%` }}
+                            onMouseEnter={() => setHoveredCat(seg.k)}
+                            onClick={() => goTo("creations")}
+                            title={`${seg.label} : ${euro(seg.v)} XAF (${seg.pct}%)`}
+                            aria-label={`${seg.label} : ${seg.pct}%`}
+                          />
+                        );
+                      })
+                  ) : (
+                    <span className="cd-prof-stack-empty" />
+                  )}
+                </div>
               </div>
-            </div>
-          </div>
+            );
+          })()}
 
           <ul
             className="cd-prof-list cd-dd-list"
@@ -1435,17 +1454,17 @@ export default function Overview() {
                       <span className="cd-dd-row-main">
                         <span className={cx("cd-prof-swatch", `is-tone-${seg.idx}`)} aria-hidden="true" />
                         <strong>{seg.label}</strong>
-                        <small>{seg.count > 0 ? `${seg.count} élément${seg.count > 1 ? "s" : ""}` : "Collection"}</small>
+                        <small>{seg.count > 0 ? `${seg.count} pièce${seg.count > 1 ? "s" : ""}` : "Collection"}</small>
                       </span>
                       <span className="cd-prof-row-val" data-prof-anim>
                         <span className="cd-money-val" data-money>
-                          {shownPrivate ? "•••" : `${euro(seg.v)} €`}
+                          {shownPrivate ? "•••" : `${euro(seg.v)} XAF`}
                         </span>
                         <em>{seg.pct}%</em>
                       </span>
                     </div>
                     <div className="cd-prof-bar" aria-hidden="true">
-                      <i className={cx("cd-prof-bar-fill", `is-tone-${seg.idx}`)} style={{ width: `${Math.max(6, seg.pct)}%` }} />
+                      <i className={cx("cd-prof-bar-fill", `is-tone-${seg.idx}`)} style={{ width: `${seg.pct > 0 ? Math.max(4, seg.pct) : 0}%` }} />
                     </div>
                   </button>
                 </li>
@@ -1579,21 +1598,19 @@ export default function Overview() {
             <div className="cd-act-grid">
               {/* Colonne 1 : Analytique Live interactive sur les vrais enregistrements BD */}
               <div className="cd-sub cd-act-kpi-panel">
-                <div className="cd-row-between">
-                  <div>
-                    <div className="cd-money cd-money-xl">
-                      {m.unit === "€" && <em>€</em>}{" "}
-                      {m.unit === "€" ? (
-                        <span className="cd-money-val" data-money>
-                          {money(m.value)}
-                        </span>
-                      ) : (
-                        <span>{m.value}</span>
-                      )}
-                      <small>{m.unit === "€" ? "EUR" : m.unit === "h" ? "heures" : "/ 5"}</small>
-                    </div>
-                    <small className="cd-muted">{m.label} · {m.sub}</small>
+                <div className="cd-kpi-head-clean">
+                  <span className="cd-kpi-clean-kicker">{m.label}</span>
+                  <div className="cd-kpi-clean-value">
+                    {m.unit === "XAF" ? (
+                      <span className="cd-money-val" data-money>
+                        {money(m.value)}
+                      </span>
+                    ) : (
+                      <span>{m.value}</span>
+                    )}
+                    <small>{m.unit === "XAF" ? "XAF" : m.unit === "h" ? "heures" : "/ 5"}</small>
                   </div>
+                  <p className="cd-kpi-clean-sub">{m.sub}</p>
                 </div>
 
                 <div className="cd-act-bars-interactive" onMouseLeave={() => setHoveredBarIdx(null)}>
@@ -1636,7 +1653,7 @@ export default function Overview() {
                         setHoveredBarIdx(null);
                       }}
                     >
-                      {met.label.split(" ")[0]}
+                      {"shortLabel" in met ? met.shortLabel : met.label.split(" ")[0]}
                     </button>
                   ))}
                 </div>

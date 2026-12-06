@@ -107,7 +107,7 @@ export const products: Product[] = [
   {
     id: 1,
     name: 'Robe de Mariée "Céleste"',
-    price: "Sur-Mesure · 890 €",
+    price: "Sur-Mesure · 585 000 XAF",
     category: "Robes de Mariée",
     categoryKey: "wedding",
     color: "bg-gradient-product-1",
@@ -128,7 +128,7 @@ export const products: Product[] = [
   {
     id: 2,
     name: 'Robe Sirène "Aurore Boréale"',
-    price: "Sur-Mesure · 950 €",
+    price: "Sur-Mesure · 625 000 XAF",
     category: "Robes de Mariée",
     categoryKey: "wedding",
     color: "bg-gradient-product-2",
@@ -148,7 +148,7 @@ export const products: Product[] = [
   {
     id: 3,
     name: 'Robe Princesse "Éternité"',
-    price: "Sur-Mesure · 1 120 €",
+    price: "Sur-Mesure · 735 000 XAF",
     category: "Robes de Mariée",
     categoryKey: "wedding",
     color: "bg-gradient-product-3",
@@ -168,7 +168,7 @@ export const products: Product[] = [
   {
     id: 4,
     name: 'Robe Bohème "Souveraine"',
-    price: "Sur-Mesure · 790 €",
+    price: "Sur-Mesure · 520 000 XAF",
     category: "Robes de Mariée",
     categoryKey: "wedding",
     color: "bg-gradient-product-4",
@@ -189,7 +189,7 @@ export const products: Product[] = [
   {
     id: 5,
     name: 'Robe de Gala "Obsidienne Royale"',
-    price: "Sur-Mesure · 540 €",
+    price: "Sur-Mesure · 355 000 XAF",
     category: "Soirée & Gala",
     categoryKey: "party",
     color: "bg-gradient-product-1",
@@ -210,7 +210,7 @@ export const products: Product[] = [
   {
     id: 6,
     name: 'Robe Fourreau "Éclat Stellaire"',
-    price: "Sur-Mesure · 620 €",
+    price: "Sur-Mesure · 405 000 XAF",
     category: "Soirée & Gala",
     categoryKey: "party",
     color: "bg-gradient-product-2",
@@ -231,7 +231,7 @@ export const products: Product[] = [
   {
     id: 7,
     name: 'Robe Bustier "Vénus Drapée"',
-    price: "Sur-Mesure · 490 €",
+    price: "Sur-Mesure · 320 000 XAF",
     category: "Soirée & Gala",
     categoryKey: "party",
     color: "bg-gradient-product-3",
@@ -251,7 +251,7 @@ export const products: Product[] = [
   {
     id: 8,
     name: 'Robe Longue "Saphir d\'Orient"',
-    price: "Sur-Mesure · 580 €",
+    price: "Sur-Mesure · 380 000 XAF",
     category: "Soirée & Gala",
     categoryKey: "party",
     color: "bg-gradient-product-4",
@@ -273,7 +273,7 @@ export const products: Product[] = [
   {
     id: 9,
     name: 'Robe Cocktail "Orchidée Impériale"',
-    price: "Sur-Mesure · 380 €",
+    price: "Sur-Mesure · 250 000 XAF",
     category: "Cocktail & Cérémonie",
     categoryKey: "cocktail",
     color: "bg-gradient-product-1",
@@ -294,7 +294,7 @@ export const products: Product[] = [
   {
     id: 10,
     name: 'Robe Midi "Rosée d\'Or"',
-    price: "Sur-Mesure · 410 €",
+    price: "Sur-Mesure · 270 000 XAF",
     category: "Cocktail & Cérémonie",
     categoryKey: "cocktail",
     color: "bg-gradient-product-2",
@@ -314,7 +314,7 @@ export const products: Product[] = [
   {
     id: 11,
     name: 'Robe "Camélia" Corset & Organza',
-    price: "Sur-Mesure · 430 €",
+    price: "Sur-Mesure · 280 000 XAF",
     category: "Cocktail & Cérémonie",
     categoryKey: "cocktail",
     color: "bg-gradient-product-3",
@@ -333,7 +333,7 @@ export const products: Product[] = [
   {
     id: 12,
     name: 'Robe "Velours d\'Ambre" Cérémonie',
-    price: "Sur-Mesure · 395 €",
+    price: "Sur-Mesure · 260 000 XAF",
     category: "Cocktail & Cérémonie",
     categoryKey: "cocktail",
     color: "bg-gradient-product-4",
@@ -355,7 +355,7 @@ export const products: Product[] = [
   {
     id: 13,
     name: 'Création Signature "Reine de Saba"',
-    price: "Sur-Mesure · 680 €",
+    price: "Sur-Mesure · 445 000 XAF",
     category: "Créations Sur-Mesure",
     categoryKey: "bespoke",
     color: "bg-gradient-product-1",
@@ -376,7 +376,7 @@ export const products: Product[] = [
   {
     id: 14,
     name: 'Robe Couture "Drapé Byzantin"',
-    price: "Sur-Mesure · 520 €",
+    price: "Sur-Mesure · 340 000 XAF",
     category: "Créations Sur-Mesure",
     categoryKey: "bespoke",
     color: "bg-gradient-product-2",
@@ -396,7 +396,7 @@ export const products: Product[] = [
   {
     id: 15,
     name: 'Robe d\'Exception "Fleur de Lys"',
-    price: "Sur-Mesure · 590 €",
+    price: "Sur-Mesure · 385 000 XAF",
     category: "Créations Sur-Mesure",
     categoryKey: "bespoke",
     color: "bg-gradient-product-3",
@@ -415,7 +415,7 @@ export const products: Product[] = [
   {
     id: 16,
     name: 'Silhouette "Mille et Une Nuits"',
-    price: "Sur-Mesure · 740 €",
+    price: "Sur-Mesure · 485 000 XAF",
     category: "Créations Sur-Mesure",
     categoryKey: "bespoke",
     color: "bg-gradient-product-4",
@@ -437,7 +437,7 @@ export const products: Product[] = [
   {
     id: 17,
     name: 'Voile Cathédrale "Dentelle d\'Alençon"',
-    price: "Sur-Mesure · 320 €",
+    price: "Sur-Mesure · 210 000 XAF",
     category: "Voiles & Traînes",
     categoryKey: "veil",
     color: "bg-gradient-product-1",
@@ -457,7 +457,7 @@ export const products: Product[] = [
   {
     id: 18,
     name: 'Traîne Amovible "Duchesse Royale"',
-    price: "Sur-Mesure · 450 €",
+    price: "Sur-Mesure · 295 000 XAF",
     category: "Voiles & Traînes",
     categoryKey: "veil",
     color: "bg-gradient-product-2",
@@ -477,7 +477,7 @@ export const products: Product[] = [
   {
     id: 19,
     name: 'Cape Nuptiale "Brume d\'Organza"',
-    price: "Sur-Mesure · 390 €",
+    price: "Sur-Mesure · 255 000 XAF",
     category: "Voiles & Traînes",
     categoryKey: "veil",
     color: "bg-gradient-product-3",
@@ -496,7 +496,7 @@ export const products: Product[] = [
   {
     id: 20,
     name: 'Voile Perlé "Pluie d\'Étoiles"',
-    price: "Sur-Mesure · 360 €",
+    price: "Sur-Mesure · 235 000 XAF",
     category: "Voiles & Traînes",
     categoryKey: "veil",
     color: "bg-gradient-product-4",
@@ -518,7 +518,7 @@ export const products: Product[] = [
   {
     id: 21,
     name: 'Création Henné "Sultane d\'Or"',
-    price: "Sur-Mesure · 780 €",
+    price: "Sur-Mesure · 510 000 XAF",
     category: "Henné & Orient",
     categoryKey: "henna",
     color: "bg-gradient-product-1",
@@ -538,7 +538,7 @@ export const products: Product[] = [
   {
     id: 22,
     name: 'Robe d\'Apparat "Palais d\'Ambre"',
-    price: "Sur-Mesure · 720 €",
+    price: "Sur-Mesure · 470 000 XAF",
     category: "Henné & Orient",
     categoryKey: "henna",
     color: "bg-gradient-product-2",
@@ -558,7 +558,7 @@ export const products: Product[] = [
   {
     id: 23,
     name: 'Silhouette "Jardin de Grenade"',
-    price: "Sur-Mesure · 690 €",
+    price: "Sur-Mesure · 455 000 XAF",
     category: "Henné & Orient",
     categoryKey: "henna",
     color: "bg-gradient-product-3",
@@ -577,7 +577,7 @@ export const products: Product[] = [
   {
     id: 24,
     name: 'Parure Royale "Zéphyr d\'Orient"',
-    price: "Sur-Mesure · 810 €",
+    price: "Sur-Mesure · 530 000 XAF",
     category: "Henné & Orient",
     categoryKey: "henna",
     color: "bg-gradient-product-4",
@@ -599,7 +599,7 @@ export const products: Product[] = [
   {
     id: 25,
     name: 'Robe Demoiselle "Harmonie de Soie"',
-    price: "Sur-Mesure · 340 €",
+    price: "Sur-Mesure · 225 000 XAF",
     category: "Cortège & Demoiselles",
     categoryKey: "cortege",
     color: "bg-gradient-product-1",
@@ -620,7 +620,7 @@ export const products: Product[] = [
   {
     id: 26,
     name: 'Robe Longue "Sauge & Velours"',
-    price: "Sur-Mesure · 360 €",
+    price: "Sur-Mesure · 235 000 XAF",
     category: "Cortège & Demoiselles",
     categoryKey: "cortege",
     color: "bg-gradient-product-2",
@@ -639,7 +639,7 @@ export const products: Product[] = [
   {
     id: 27,
     name: 'Silhouette "Rose d\'Atelier"',
-    price: "Sur-Mesure · 350 €",
+    price: "Sur-Mesure · 230 000 XAF",
     category: "Cortège & Demoiselles",
     categoryKey: "cortege",
     color: "bg-gradient-product-3",
@@ -659,7 +659,7 @@ export const products: Product[] = [
   {
     id: 28,
     name: 'Robe Cortège "Aube Dorée"',
-    price: "Sur-Mesure · 375 €",
+    price: "Sur-Mesure · 245 000 XAF",
     category: "Cortège & Demoiselles",
     categoryKey: "cortege",
     color: "bg-gradient-product-4",
@@ -680,7 +680,7 @@ export const products: Product[] = [
   {
     id: 29,
     name: 'Bustier Sculpté "Maison d\'Or"',
-    price: "Sur-Mesure · 460 €",
+    price: "Sur-Mesure · 300 000 XAF",
     category: "Corseterie d'Art",
     categoryKey: "corsetry",
     color: "bg-gradient-product-1",
@@ -700,7 +700,7 @@ export const products: Product[] = [
   {
     id: 30,
     name: 'Robe Corset "Dentelle & Baleinage"',
-    price: "Sur-Mesure · 590 €",
+    price: "Sur-Mesure · 385 000 XAF",
     category: "Corseterie d'Art",
     categoryKey: "corsetry",
     color: "bg-gradient-product-2",
@@ -720,7 +720,7 @@ export const products: Product[] = [
   {
     id: 31,
     name: 'Fourreau Bustier "Galbe Impérial"',
-    price: "Sur-Mesure · 630 €",
+    price: "Sur-Mesure · 415 000 XAF",
     category: "Corseterie d'Art",
     categoryKey: "corsetry",
     color: "bg-gradient-product-3",
@@ -739,7 +739,7 @@ export const products: Product[] = [
   {
     id: 32,
     name: 'Création Corsetée "Velours & Guipure"',
-    price: "Sur-Mesure · 670 €",
+    price: "Sur-Mesure · 440 000 XAF",
     category: "Corseterie d'Art",
     categoryKey: "corsetry",
     color: "bg-gradient-product-4",

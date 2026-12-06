@@ -68,7 +68,7 @@ export function searchDashboardInstant(
           kind: "Commande",
           title: `${o.ref} — ${o.client}`,
           sub: o.creation,
-          meta: `${fmtEur(o.total)} €`,
+          meta: `${fmtEur(o.total)} XAF`,
           score,
         });
       }
@@ -125,7 +125,7 @@ export function searchDashboardInstant(
           kind: "Création",
           title: c.title,
           sub: c.fabric || c.category,
-          meta: `${fmtEur(c.price)} €`,
+          meta: `${fmtEur(c.price)} XAF`,
           score,
         });
       }

@@ -83,13 +83,17 @@ export default function DashboardPage() {
   const quickRef = useRef<HTMLDivElement>(null);
   const spotlightRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const lastDbJsonRef = useRef<string>("");
 
-  /* Hydratation initiale + synchro temps réel depuis PostgreSQL (`site`) */
+  /* Hydratation initiale + synchro temps réel depuis PostgreSQL (`site`) sans re-render inutile */
   useEffect(() => {
     let active = true;
     const refreshFromDb = () => {
       fetchDashboardFromDb().then((remote) => {
         if (!active || !remote) return;
+        const snap = JSON.stringify(remote);
+        if (snap === lastDbJsonRef.current) return;
+        lastDbJsonRef.current = snap;
         setData(remote);
         saveData(remote);
       });
@@ -656,11 +660,15 @@ export default function DashboardPage() {
 
   useLayoutEffect(() => {
     const move = () => {
-      const btn = navRef.current?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
+      const navEl = navRef.current;
+      const btn = navEl?.querySelector<HTMLElement>(`[data-tab="${tab}"]`);
       const ind = indicatorRef.current;
-      if (!btn || !ind) return;
+      if (!navEl || !btn || !ind) return;
       gsap.to(ind, { x: btn.offsetLeft, width: btn.offsetWidth, duration: 0.55, ease: "power3.inOut", overwrite: "auto" });
-      btn.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      if (navEl.scrollWidth > navEl.clientWidth + 4) {
+        const targetLeft = Math.max(0, btn.offsetLeft - (navEl.clientWidth - btn.offsetWidth) / 2);
+        navEl.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
     };
     move();
     window.addEventListener("resize", move);

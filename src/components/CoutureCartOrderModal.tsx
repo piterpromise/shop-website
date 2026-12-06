@@ -324,7 +324,7 @@ export default function CoutureCartOrderModal({
     return () => document.removeEventListener("mousedown", handleOutsideClick)
   }, [isDatePickerOpen])
 
-  // Calcul des montants en EUR et FCFA (XAF)
+  // Calcul des montants en XAF et XAF (XAF)
   const totalAmount = cartItems.reduce((sum, item) => {
     const num =
       parseFloat(
@@ -593,7 +593,7 @@ export default function CoutureCartOrderModal({
       `Modèles : ${modelsSummary}`,
       `Échéancier choisi : ${activeScheduleObj.label} (${activeScheduleObj.sub})`,
       `Mode de paiement : ${methodDisplay}`,
-      `Réf Transaction Agrégateur : ${paymentResponse.transactionId} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)`,
+      `Réf Transaction Agrégateur : ${paymentResponse.transactionId} (${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF)`,
       `Téléphone cliente : ${clientPhone.trim()}`,
       `Date souhaitée : ${dueDateHuman}`,
       `Mesures : ${measurements.trim() || "À prendre en atelier"}`,
@@ -681,8 +681,8 @@ export default function CoutureCartOrderModal({
       `• Échéancier : ${activeScheduleObj.label} (${activeScheduleObj.sub})`,
       `• Moyen de paiement : ${methodDisplay}`,
       `• Réf. Transaction API : ${paymentResponse.transactionId}`,
-      `• Montant Total : ${totalAmount.toLocaleString("fr-FR")} € (${convertEurToXaf(totalAmount).toLocaleString("fr-FR")} FCFA)`,
-      `• Versement initial : ${initialDeposit.toLocaleString("fr-FR")} € (${paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)`,
+      `• Montant Total : ${totalAmount.toLocaleString("fr-FR")} XAF (${convertEurToXaf(totalAmount).toLocaleString("fr-FR")} XAF)`,
+      `• Versement initial : ${initialDeposit.toLocaleString("fr-FR")} XAF (${paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF)`,
       `• Instruction opérateur : ${paymentResponse.customerInstruction}`,
     ].join("\n")
 
@@ -897,15 +897,15 @@ export default function CoutureCartOrderModal({
                   <div className="receipt-meta-row">
                     <span>Montant total</span>
                     <strong>
-                      {receipt.totalAmount.toLocaleString("fr-FR")} € (
-                      {convertEurToXaf(receipt.totalAmount).toLocaleString("fr-FR")} FCFA)
+                      {receipt.totalAmount.toLocaleString("fr-FR")} XAF (
+                      {convertEurToXaf(receipt.totalAmount).toLocaleString("fr-FR")} XAF)
                     </strong>
                   </div>
                   <div className="receipt-meta-row">
                     <span>Versement initial</span>
                     <strong>
-                      {receipt.initialDeposit.toLocaleString("fr-FR")} € (
-                      {receipt.paymentResponse.amountXaf.toLocaleString("fr-FR")} FCFA)
+                      {receipt.initialDeposit.toLocaleString("fr-FR")} XAF (
+                      {receipt.paymentResponse.amountXaf.toLocaleString("fr-FR")} XAF)
                     </strong>
                   </div>
                 </div>
@@ -1396,7 +1396,7 @@ export default function CoutureCartOrderModal({
                       <span>{activeGateway.protocolBadge}</span>
                     </div>
                     <span className="aggregator-xaf-tag">
-                      {initialDepositXaf.toLocaleString("fr-FR")} FCFA
+                      {initialDepositXaf.toLocaleString("fr-FR")} XAF
                     </span>
                   </div>
 
@@ -1453,9 +1453,9 @@ export default function CoutureCartOrderModal({
                   <div className="summary-metric-item">
                     <span>Total de la sélection</span>
                     <strong>
-                      {totalAmount.toLocaleString("fr-FR")} €{" "}
+                      {totalAmount.toLocaleString("fr-FR")} XAF{" "}
                       <small className="summary-xaf-sub">
-                        ({convertEurToXaf(totalAmount).toLocaleString("fr-FR")} FCFA)
+                        ({convertEurToXaf(totalAmount).toLocaleString("fr-FR")} XAF)
                       </small>
                     </strong>
                   </div>
@@ -1464,9 +1464,9 @@ export default function CoutureCartOrderModal({
                       Versement ({activeScheduleObj.label} · {activeMethodObj.label})
                     </span>
                     <strong className="summary-deposit-highlight">
-                      {initialDeposit.toLocaleString("fr-FR")} €{" "}
+                      {initialDeposit.toLocaleString("fr-FR")} XAF{" "}
                       <small className="summary-xaf-sub">
-                        ({initialDepositXaf.toLocaleString("fr-FR")} FCFA)
+                        ({initialDepositXaf.toLocaleString("fr-FR")} XAF)
                       </small>
                     </strong>
                   </div>

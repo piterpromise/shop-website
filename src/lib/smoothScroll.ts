@@ -3,12 +3,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger"
 
 gsap.registerPlugin(ScrollTrigger)
 
-/**
- * Configuration de défilement natif haute fluidité (Desktop & Mobile) :
- * - Aucune interception `wheel` non-passive (zéro blocage du thread compositeur GPU,
- *   zéro résistance de la molette souris, du trackpad ou du tactile mobile).
- * - Lissage des pics de frame GSAP et optimisation des callbacks ScrollTrigger.
- */
+
 export function initUnifiedSmoothScroll(): () => void {
   if (typeof window === "undefined") return () => {}
 

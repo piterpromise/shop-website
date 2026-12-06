@@ -271,8 +271,8 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
   }
 
   const isNumber = type === "number";
-  const isCurrency = isNumber && /€|montant|acompte|prix|tarif/i.test(label);
-  const stepNum = Number(step) || (isCurrency ? 50 : 1);
+  const isCurrency = isNumber && /€|XAF|FCFA|montant|acompte|prix|tarif/i.test(label);
+  const stepNum = Number(step) || (isCurrency ? 5000 : 1);
   const minNum = min !== undefined ? Number(min) : 0;
 
   const bumpNumber = (dir: -1 | 1) => {
@@ -339,7 +339,7 @@ export function Field21({ label, icon: Icon, value, onChange, type = "text", req
         </span>
         {isNumber && (
           <div className="cd-num-controls">
-            {isCurrency && <span className="cd-num-currency">EUR</span>}
+            {isCurrency && <span className="cd-num-currency">XAF</span>}
             <button type="button" className="cd-num-step cd-dd-hoverable" onClick={() => bumpNumber(-1)} aria-label={`Diminuer ${label}`}>
               <Minus size={12} />
             </button>
@@ -1237,7 +1237,10 @@ export function Chips<T extends string>({ value, onChange, items }: { value: T; 
       } else {
         gsap.to(ind, { ...target, duration: 0.45, ease: "power3.out", overwrite: "auto" });
       }
-      activeBtn.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+      if (container && container.scrollWidth > container.clientWidth + 4) {
+        const targetLeft = Math.max(0, activeBtn.offsetLeft - (container.clientWidth - activeBtn.offsetWidth) / 2);
+        container.scrollTo({ left: targetLeft, behavior: "smooth" });
+      }
     };
 
     move(false);
