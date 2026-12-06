@@ -3942,15 +3942,15 @@
   width: 100%;
 }
 
-.cd-prof-row {
+.cd-dd-row.cd-prof-row {
   width: 100%;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: stretch;
-  gap: 7px;
-  padding: 11px 14px;
-  min-height: 52px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  min-height: 44px;
   box-sizing: border-box;
 }
 
@@ -3960,6 +3960,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  line-height: 1.25;
 }
 
 .cd-prof-row-top strong {

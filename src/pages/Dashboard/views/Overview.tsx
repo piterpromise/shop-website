@@ -1469,9 +1469,6 @@ export default function Overview() {
                         <em>{seg.pct}%</em>
                       </span>
                     </div>
-                    <div className="cd-prof-bar" aria-hidden="true">
-                      <i className={cx("cd-prof-bar-fill", `is-tone-${seg.idx}`)} style={{ width: `${seg.pct > 0 ? Math.max(4, seg.pct) : 0}%` }} />
-                    </div>
                   </button>
                 </li>
               );
