@@ -29,6 +29,7 @@ import {
   getEventsSectionVisible,
   getSilhouetteSectionVisible,
 } from "@/pages/Dashboard/store"
+import { getAuthUser } from "@/lib/authSession"
 import {
   Search,
   ShoppingBag,
@@ -2736,9 +2737,9 @@ export default function Home() {
   })
 
   // Contact section state (adapts seamlessly to active Hero silhouette palette)
-  const [contactName, setContactName] = useState<string>("")
-  const [contactEmail, setContactEmail] = useState<string>("")
-  const [contactPhone, setContactPhone] = useState<string>("")
+  const [contactName, setContactName] = useState<string>(() => getAuthUser()?.fullName ?? "")
+  const [contactEmail, setContactEmail] = useState<string>(() => getAuthUser()?.email ?? "")
+  const [contactPhone, setContactPhone] = useState<string>(() => getAuthUser()?.phone ?? "")
   const [contactPhoneCountry, setContactPhoneCountry] = useState<string>("")
   const [contactOccasion, setContactOccasion] = useState<string>("")
   const [contactSelectedDate, setContactSelectedDate] = useState<Date | null>(null)
@@ -3539,6 +3540,11 @@ export default function Home() {
   const handleContactSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (contactSubmitState === "sending") return
+
+    if (!getAuthUser()) {
+      navigate("/auth?mode=register&reason=contact&next=/home")
+      return
+    }
 
     if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
       setContactError("Merci de renseigner votre nom, votre e-mail et votre message pour l'atelier.")

@@ -26,6 +26,7 @@ export type TabId =
   | "fittings"
   | "orders"
   | "concierge"
+  | "clients"
   | "reviews"
   | "settings";
 

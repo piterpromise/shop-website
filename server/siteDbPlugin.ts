@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import crypto from "node:crypto";
 import dns from "node:dns";
 import fs from "node:fs";
 import path from "node:path";
@@ -793,6 +794,198 @@ export function siteDbApiPlugin(): Plugin {
           }
 
           return sendJson(res, 200, { ok: true, synced: added, thread: currentThread });
+        }
+
+        // 5d. Inscription utilisateur (Cliente, Couturière avec code COUT-, Admin avec code HOST-)
+        if (pathname === "/api/site/auth/register" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            fullName?: string;
+            email?: string;
+            phone?: string;
+            password?: string;
+            role?: string;
+            accessCode?: string;
+            avatar?: string;
+          };
+
+          const fullName = String(body.fullName ?? "").trim();
+          const email = String(body.email ?? "").trim().toLowerCase();
+          const phone = String(body.phone ?? "").trim();
+          const password = String(body.password ?? "");
+          const role = body.role === "admin" || body.role === "couturiere" ? body.role : "cliente";
+          const accessCode = String(body.accessCode ?? "").trim().toUpperCase();
+          const avatar = String(body.avatar ?? "");
+
+          if (fullName.length < 2) {
+            return sendJson(res, 400, { ok: false, error: "Veuillez saisir votre nom complet." });
+          }
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+            return sendJson(res, 400, { ok: false, error: "Adresse e-mail invalide." });
+          }
+          if (password.length < 6) {
+            return sendJson(res, 400, { ok: false, error: "Le mot de passe doit contenir au moins 6 caractères." });
+          }
+
+          const dbClient = await pool.connect();
+          try {
+            await dbClient.query("BEGIN");
+
+            const dup = await dbClient.query(`SELECT id FROM users WHERE lower(email) = $1 LIMIT 1`, [email]);
+            if (dup.rows.length > 0) {
+              await dbClient.query("ROLLBACK");
+              return sendJson(res, 409, { ok: false, error: "Un compte existe déjà avec cette adresse e-mail." });
+            }
+
+            if (role === "couturiere" || role === "admin") {
+              if (!accessCode) {
+                await dbClient.query("ROLLBACK");
+                return sendJson(res, 400, {
+                  ok: false,
+                  error: `Un code d'accès secret (${role === "admin" ? "HOST-..." : "COUT-..."}) est requis pour ce rôle.`,
+                });
+              }
+              const codeRes = await dbClient.query(
+                `SELECT code, role, assigned_user_id FROM access_codes WHERE code = $1 FOR UPDATE`,
+                [accessCode]
+              );
+              const codeRow = codeRes.rows[0];
+              if (!codeRow) {
+                await dbClient.query("ROLLBACK");
+                return sendJson(res, 403, { ok: false, error: "Code d'accès secret invalide." });
+              }
+              if (codeRow.role !== role) {
+                await dbClient.query("ROLLBACK");
+                return sendJson(res, 403, { ok: false, error: "Ce code ne correspond pas au rôle sélectionné." });
+              }
+              if (codeRow.assigned_user_id) {
+                await dbClient.query("ROLLBACK");
+                return sendJson(res, 409, { ok: false, error: "Ce code d'accès est déjà associé à un autre compte." });
+              }
+            }
+
+            const salt = crypto.randomBytes(16).toString("hex");
+            const hash = crypto.scryptSync(password, salt, 64).toString("hex");
+            const passwordHash = `${salt}:${hash}`;
+            const userId = `usr_${Date.now().toString(36)}${crypto.randomBytes(3).toString("hex")}`;
+
+            const inserted = await dbClient.query(
+              `INSERT INTO users (id, full_name, email, phone, password_hash, role, access_code, avatar, created_at, last_login_at)
+               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, NOW(), NOW())
+               RETURNING id, full_name AS "fullName", email, phone, role, access_code AS "accessCode", avatar, created_at AS "createdAt", last_login_at AS "lastLoginAt"`,
+              [userId, fullName, email, phone, passwordHash, role, role === "cliente" ? null : accessCode, avatar]
+            );
+
+            if (role === "couturiere" || role === "admin") {
+              await dbClient.query(
+                `UPDATE access_codes SET assigned_user_id = $1, used_at = NOW() WHERE code = $2`,
+                [userId, accessCode]
+              );
+            }
+
+            await dbClient.query(
+              `INSERT INTO audit_logs (action, entity, summary) VALUES ('REGISTER', 'users', $1)`,
+              [`Nouveau compte ${role} : ${fullName} (${email})`]
+            );
+
+            await dbClient.query("COMMIT");
+            return sendJson(res, 201, { ok: true, user: inserted.rows[0] });
+          } catch (err) {
+            await dbClient.query("ROLLBACK");
+            throw err;
+          } finally {
+            dbClient.release();
+          }
+        }
+
+        // 5e. Connexion utilisateur (retourne avatar, rôle, infos — jamais le mot de passe)
+        if (pathname === "/api/site/auth/login" && method === "POST") {
+          const body = (await readJsonBody(req)) as { email?: string; password?: string };
+          const email = String(body.email ?? "").trim().toLowerCase();
+          const password = String(body.password ?? "");
+
+          const resUser = await pool.query(
+            `SELECT id, full_name AS "fullName", email, phone, password_hash AS "passwordHash",
+                    role, access_code AS "accessCode", avatar, created_at AS "createdAt"
+             FROM users WHERE lower(email) = $1 LIMIT 1`,
+            [email]
+          );
+          const row = resUser.rows[0];
+          if (!row) {
+            return sendJson(res, 401, { ok: false, error: "Aucun compte trouvé avec cette adresse e-mail." });
+          }
+
+          const [salt, storedHash] = String(row.passwordHash || "").split(":");
+          const derived = salt ? crypto.scryptSync(password, salt, 64).toString("hex") : "";
+          const valid =
+            Boolean(storedHash) &&
+            storedHash.length === derived.length &&
+            crypto.timingSafeEqual(Buffer.from(storedHash, "hex"), Buffer.from(derived, "hex"));
+
+          if (!valid) {
+            return sendJson(res, 401, { ok: false, error: "Mot de passe incorrect." });
+          }
+
+          const updated = await pool.query(
+            `UPDATE users SET last_login_at = NOW() WHERE id = $1
+             RETURNING id, full_name AS "fullName", email, phone, role, access_code AS "accessCode", avatar, created_at AS "createdAt", last_login_at AS "lastLoginAt"`,
+            [row.id]
+          );
+
+          return sendJson(res, 200, { ok: true, user: updated.rows[0] });
+        }
+
+        // 5f. Liste complète des utilisateurs/clientes pour le tableau Dashboard (SANS mot de passe)
+        if (pathname === "/api/site/users" && method === "GET") {
+          const [usersRes, fittingsRes, ordersRes, messagesRes, codesRes] = await Promise.all([
+            pool.query(
+              `SELECT id, full_name AS "fullName", email, phone, role, access_code AS "accessCode",
+                      avatar, created_at AS "createdAt", last_login_at AS "lastLoginAt"
+               FROM users ORDER BY created_at DESC`
+            ),
+            pool.query(`SELECT id, client, phone, type, date, time, status FROM fittings`),
+            pool.query(`SELECT id, client, email, phone, total::float AS total, status FROM orders`),
+            pool.query(`SELECT id, name, email, subject, date FROM messages`),
+            pool.query(
+              `SELECT code, role, assigned_user_id AS "assignedUserId", used_at AS "usedAt"
+               FROM access_codes ORDER BY role ASC, code ASC`
+            ),
+          ]);
+
+          const normPhone = (p: string) => p.replace(/\D/g, "").slice(-9);
+          const norm = (s: string) => s.trim().toLowerCase();
+
+          const enriched = usersRes.rows.map((u) => {
+            const uEmail = norm(u.email || "");
+            const uPhone = normPhone(u.phone || "");
+            const uName = norm(u.fullName || "");
+
+            const userFittings = fittingsRes.rows.filter(
+              (f) =>
+                (uPhone && normPhone(f.phone || "") === uPhone) ||
+                (uName && norm(f.client || "") === uName)
+            );
+            const userOrders = ordersRes.rows.filter(
+              (o) =>
+                (uEmail && norm(o.email || "") === uEmail) ||
+                (uPhone && normPhone(o.phone || "") === uPhone) ||
+                (uName && norm(o.client || "") === uName)
+            );
+            const userMessages = messagesRes.rows.filter(
+              (m) =>
+                (uEmail && norm(m.email || "") === uEmail) ||
+                (uName && norm(m.name || "") === uName)
+            );
+
+            return {
+              ...u,
+              fittingsCount: userFittings.length,
+              ordersCount: userOrders.length,
+              messagesCount: userMessages.length,
+              totalSpent: userOrders.reduce((acc, o) => acc + (Number(o.total) || 0), 0),
+            };
+          });
+
+          return sendJson(res, 200, { ok: true, users: enriched, accessCodes: codesRes.rows });
         }
 
         // 6. Clean reset (empties all tables, zero fake data)

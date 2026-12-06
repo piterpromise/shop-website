@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
+import { getAuthUser } from "@/lib/authSession"
 import gsap from "gsap"
 import {
   ArrowLeft,
@@ -265,10 +266,10 @@ export default function CartOrderPage() {
     saveSharedCart([])
   }
 
-  // Champs du formulaire de commande Haute Couture (tous sous effect-21)
-  const [clientName, setClientName] = useState("")
-  const [clientEmail, setClientEmail] = useState("")
-  const [clientPhone, setClientPhone] = useState("+237 6 78 11 00 14")
+  // Champs du formulaire de commande Haute Couture (pré-remplis si cliente connectée)
+  const [clientName, setClientName] = useState(() => getAuthUser()?.fullName ?? "")
+  const [clientEmail, setClientEmail] = useState(() => getAuthUser()?.email ?? "")
+  const [clientPhone, setClientPhone] = useState(() => getAuthUser()?.phone || "+237 ")
 
   // Calendrier sur-mesure réutilisé du formulaire du bas de page
   const [selectedDeliveryDate, setSelectedDeliveryDate] = useState<Date | null>(
@@ -710,6 +711,10 @@ export default function CartOrderPage() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!getAuthUser()) {
+      navigate("/auth?mode=register&reason=order&next=/panier")
+      return
+    }
     await startPaymentGate()
   }
 

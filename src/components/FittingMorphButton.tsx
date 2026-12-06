@@ -1,6 +1,8 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
+import { getAuthUser } from "@/lib/authSession"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faCalendarDays,
@@ -92,11 +94,14 @@ interface FittingMorphButtonProps {
 export default function FittingMorphButton({
   buttonLabel = "Prendre Rendez-vous d'Essayage",
 }: FittingMorphButtonProps) {
+  const navigate = useNavigate()
   const [phase, setPhase] = useState<"button" | "form" | "success">("button")
-  const [client, setClient] = useState("")
-  const [email, setEmail] = useState("")
+  const [client, setClient] = useState(() => getAuthUser()?.fullName ?? "")
+  const [email, setEmail] = useState(() => getAuthUser()?.email ?? "")
   const [emailTouched, setEmailTouched] = useState(false)
-  const [phoneLocal, setPhoneLocal] = useState("")
+  const [phoneLocal, setPhoneLocal] = useState(() =>
+    formatCameroonLocalPhone(getAuthUser()?.phone ?? "")
+  )
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [fittingType, setFittingType] = useState<string>(FITTING_OPTIONS[0].label)
   const [date, setDate] = useState(() => {
@@ -212,6 +217,14 @@ export default function FittingMorphButton({
 
   const handleOpen = () => {
     if (isAnimatingRef.current || phase !== "button") return
+    const authUser = getAuthUser()
+    if (!authUser) {
+      navigate("/auth?mode=register&reason=fitting&next=/catalog")
+      return
+    }
+    if (!client && authUser.fullName) setClient(authUser.fullName)
+    if (!email && authUser.email) setEmail(authUser.email)
+    if (!phoneLocal && authUser.phone) setPhoneLocal(formatCameroonLocalPhone(authUser.phone))
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect()
       pillMetricsRef.current = { width: rect.width, height: rect.height }

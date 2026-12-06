@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
+import { getAuthUser } from "@/lib/authSession"
 import gsap from "gsap"
 import {
   X,
@@ -267,10 +268,10 @@ export default function CoutureCartOrderModal({
   const datePickerRef = useRef<HTMLDivElement>(null)
   const isClosingRef = useRef(false)
 
-  // Champs du formulaire de commande Haute Couture (tous sous effect-21)
-  const [clientName, setClientName] = useState("")
-  const [clientEmail, setClientEmail] = useState("")
-  const [clientPhone, setClientPhone] = useState("+237 ")
+  // Champs du formulaire de commande Haute Couture (pré-remplis si cliente connectée)
+  const [clientName, setClientName] = useState(() => getAuthUser()?.fullName ?? "")
+  const [clientEmail, setClientEmail] = useState(() => getAuthUser()?.email ?? "")
+  const [clientPhone, setClientPhone] = useState(() => getAuthUser()?.phone || "+237 ")
 
   // Calendrier sur-mesure réutilisé du formulaire du bas de page
   const [selectedDeliveryDate, setSelectedDeliveryDate] = useState<Date | null>(
@@ -516,6 +517,10 @@ export default function CoutureCartOrderModal({
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (!getAuthUser()) {
+      window.location.href = `/auth?mode=register&reason=order&next=${encodeURIComponent(window.location.pathname)}`
+      return
+    }
     setFormError(null)
 
     if (cartItems.length === 0) {

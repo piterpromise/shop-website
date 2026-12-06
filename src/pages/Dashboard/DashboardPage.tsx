@@ -18,12 +18,14 @@ import {
   Star,
   Store,
   Sun,
+  Users,
   X,
   type LucideIcon,
 } from "lucide-react";
 import "./dashboard.css";
 import { cx } from "./ui";
 import { DashContext, EMPTY_DATA, euro, fmtDay, loadData, saveData, invalidateFor, type DashCtx, type DashData, type TabId, type Toast } from "./store";
+import { AUTH_SESSION_EVENT, getAuthUser, roleLabelFr, type AuthUser } from "@/lib/authSession";
 import { fetchDashboardFromDb, resetDatabaseTables, syncCollectionToDb } from "./data/repository";
 import { searchDashboardInstant } from "./data/searchIndex";
 import Overview from "./views/Overview";
@@ -32,6 +34,7 @@ import Categories from "./views/Categories";
 import Fittings from "./views/Fittings";
 import Orders from "./views/Orders";
 import Concierge from "./views/Concierge";
+import Clients from "./views/Clients";
 import Reviews from "./views/Reviews";
 import Settings from "./views/Settings";
 import NotificationCenter from "./NotificationCenter";
@@ -40,10 +43,21 @@ type NavItem = { id: TabId; label: string; icon: LucideIcon; badge?: number };
 
 export default function DashboardPage() {
   const [data, setData] = useState<DashData>(loadData);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser());
   const [tab, setTab] = useState<TabId>(() => {
     const seg = window.location.pathname.split("/")[2] as TabId | undefined;
-    return seg && ["overview", "creations", "categories", "fittings", "orders", "concierge", "reviews", "settings"].includes(seg) ? seg : "overview";
+    return seg && ["overview", "creations", "categories", "fittings", "orders", "concierge", "clients", "reviews", "settings"].includes(seg) ? seg : "overview";
   });
+
+  useEffect(() => {
+    const onAuth = () => setAuthUser(getAuthUser());
+    window.addEventListener(AUTH_SESSION_EVENT, onAuth);
+    window.addEventListener("storage", onAuth);
+    return () => {
+      window.removeEventListener(AUTH_SESSION_EVENT, onAuth);
+      window.removeEventListener("storage", onAuth);
+    };
+  }, []);
   const [intent, setIntent] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [privateMode, setPrivateMode] = useState(false);
@@ -134,6 +148,7 @@ export default function DashboardPage() {
       { id: "fittings", label: "Essayages", icon: CalendarHeart, badge: data.fittings.filter((f) => f.status !== "ANNULE").length },
       { id: "orders", label: "Commandes", icon: Scissors, badge: data.orders.filter((o) => o.status !== "LIVREE").length },
       { id: "concierge", label: "Conciergerie", icon: MessageSquareHeart, badge: unread || undefined },
+      { id: "clients", label: "Clients", icon: Users },
       { id: "reviews", label: "Avis", icon: Star },
       { id: "settings", label: "Paramètres", icon: Settings2 },
     ],
@@ -677,6 +692,7 @@ export default function DashboardPage() {
       fittings: CalendarHeart,
       orders: Scissors,
       concierge: MessageSquareHeart,
+      clients: Users,
       reviews: Star,
       settings: Settings2,
     };
@@ -713,7 +729,7 @@ export default function DashboardPage() {
     setSearchOpen(false);
   };
 
-  const View = { overview: Overview, creations: Creations, categories: Categories, fittings: Fittings, orders: Orders, concierge: Concierge, reviews: Reviews, settings: Settings }[tab];
+  const View = { overview: Overview, creations: Creations, categories: Categories, fittings: Fittings, orders: Orders, concierge: Concierge, clients: Clients, reviews: Reviews, settings: Settings }[tab];
 
   return (
     <DashContext.Provider value={ctx}>
@@ -824,10 +840,16 @@ export default function DashboardPage() {
               </button>
 
               <button type="button" className="cd-user" onClick={() => goTo("settings")}>
-                <img src={data.profile.avatar} alt="" />
+                {(authUser?.avatar || data.profile.avatar) ? (
+                  <img src={authUser?.avatar || data.profile.avatar} alt={authUser?.fullName || data.profile.name} />
+                ) : (
+                  <span className="cd-user-fallback" style={{ width: 32, height: 32, borderRadius: "50%", background: "rgba(155,82,44,0.16)", color: "var(--cd-accent, #9b522c)", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 12 }}>
+                    {(authUser?.fullName || data.profile.name || "MI").slice(0, 2).toUpperCase()}
+                  </span>
+                )}
                 <span>
-                  <strong>{data.profile.name}</strong>
-                  <small>{data.profile.role}</small>
+                  <strong>{authUser?.fullName || data.profile.name || "Atelier"}</strong>
+                  <small>{authUser ? roleLabelFr(authUser.role) : data.profile.role || "Direction"}</small>
                 </span>
               </button>
 

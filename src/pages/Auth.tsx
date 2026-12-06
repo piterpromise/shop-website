@@ -1,16 +1,32 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Eye, EyeOff, ArrowLeft, Sun, Moon } from "lucide-react"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
-  faUser,
+  faCamera,
+  faCheck,
+  faChevronDown,
+  faCircleExclamation,
+  faCrown,
   faEnvelope,
+  faKey,
   faLock,
   faPhone,
+  faPlus,
+  faScissors,
+  faUser,
 } from "@fortawesome/free-solid-svg-icons"
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, useSearchParams } from "react-router-dom"
+import AvatarCropModal from "@/components/AvatarCropModal"
+import { setAuthUser, type UserRole } from "@/lib/authSession"
 import "./Auth.css"
+
+const ROLE_OPTIONS: { value: UserRole; label: string; desc: string; icon: IconDefinition }[] = [
+  { value: "cliente", label: "Cliente", desc: "Essayages, commandes & suivi sur-mesure", icon: faUser },
+  { value: "couturiere", label: "Couturière", desc: "Accès atelier (code COUT- requis)", icon: faScissors },
+  { value: "admin", label: "Admin", desc: "Direction Maison (code HOST- requis)", icon: faCrown },
+]
 
 type ValidationState = "neutral" | "invalid" | "warning" | "valid"
 
@@ -144,20 +160,43 @@ const AnimatedInput = ({
 }
 
 export default function Auth() {
+  const [searchParams] = useSearchParams()
   const [theme, setTheme] = useState<"dark" | "light">(() => {
     if (typeof window === "undefined") return "dark"
     const saved = window.localStorage.getItem("atelier-theme")
     return saved === "light" ? "light" : "dark"
   })
-  const [isLogin, setIsLogin] = useState(true)
-  const [email, setEmail] = useState("")
+  const initialIsLogin = searchParams.get("mode") !== "register"
+  const [isLogin, setIsLogin] = useState(initialIsLogin)
+  const [email, setEmail] = useState(() => (initialIsLogin ? "" : "dpwebdsign@gmail.com"))
   const [password, setPassword] = useState("")
-  const [name, setName] = useState("")
-  const [phone, setPhone] = useState("")
+  const [name, setName] = useState(() => (initialIsLogin ? "" : "Irene Hasperd"))
+  const [phone, setPhone] = useState(() => (initialIsLogin ? "" : "+237 6 75 54 98 47"))
+  const [role, setRole] = useState<UserRole>("cliente")
+  const [roleOpen, setRoleOpen] = useState(false)
+  const [accessCode, setAccessCode] = useState("")
+  const [avatar, setAvatar] = useState("")
+  const [cropOpen, setCropOpen] = useState(false)
+  const [authError, setAuthError] = useState("")
   const [acceptedTerms, setAcceptedTerms] = useState(true)
   const [rememberSession, setRememberSession] = useState(false)
   const [submitPhase, setSubmitPhase] = useState<"idle" | "loading" | "success">("idle")
+  const roleRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+
+  const authReason = searchParams.get("reason")
+  const nextPath = searchParams.get("next") || "/home"
+
+  useEffect(() => {
+    if (!roleOpen) return
+    const onOutside = (e: MouseEvent) => {
+      if (roleRef.current && !roleRef.current.contains(e.target as Node)) {
+        setRoleOpen(false)
+      }
+    }
+    window.addEventListener("mousedown", onOutside)
+    return () => window.removeEventListener("mousedown", onOutside)
+  }, [roleOpen])
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -208,22 +247,77 @@ export default function Auth() {
     return { state: "valid", hint: "Sécurité optimale" }
   }
 
+  const getAccessCodeValidation = (): { state: ValidationState; hint: string } => {
+    if (role === "cliente" || !accessCode) return { state: "neutral", hint: "" }
+    const up = accessCode.trim().toUpperCase()
+    const expectedPrefix = role === "admin" ? "HOST-" : "COUT-"
+    if (!up.startsWith(expectedPrefix) || up.length !== 15) {
+      return { state: "invalid", hint: `Format ${expectedPrefix}XXXXXXXXXX` }
+    }
+    return { state: "valid", hint: "Format valide" }
+  }
+
   const nameVal = getNameValidation()
   const emailVal = getEmailValidation()
   const phoneVal = getPhoneValidation()
   const passwordVal = getPasswordValidation()
+  const codeVal = getAccessCodeValidation()
 
-  const handleFormSubmit = (e: React.FormEvent) => {
+  const handleFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (submitPhase !== "idle") return
 
+    setAuthError("")
     setSubmitPhase("loading")
-    setTimeout(() => {
+
+    try {
+      const endpoint = isLogin ? "/api/site/auth/login" : "/api/site/auth/register"
+      const payload = isLogin
+        ? { email: email.trim(), password }
+        : {
+            fullName: name.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            password,
+            role,
+            accessCode: role === "cliente" ? undefined : accessCode.trim().toUpperCase(),
+            avatar,
+          }
+
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const json = (await res.json()) as {
+        ok?: boolean
+        error?: string
+        user?: Parameters<typeof setAuthUser>[0]
+      }
+
+      if (!res.ok || !json.ok || !json.user) {
+        setSubmitPhase("idle")
+        setAuthError(json.error || "Impossible de finaliser l'opération.")
+        return
+      }
+
+      setAuthUser(json.user)
       setSubmitPhase("success")
+
+      const dest =
+        json.user.role === "admin" || json.user.role === "couturiere"
+          ? "/dashboard"
+          : nextPath.startsWith("/")
+            ? nextPath
+            : "/home"
+
       setTimeout(() => {
-        navigate("/home")
-      }, 950)
-    }, 1550)
+        navigate(dest)
+      }, 650)
+    } catch {
+      setSubmitPhase("idle")
+      setAuthError("Erreur de connexion au serveur de l'atelier.")
+    }
   }
 
   return (
@@ -285,6 +379,12 @@ export default function Auth() {
                   onClick={() => {
                     setIsLogin(false)
                     setSubmitPhase("idle")
+                    setAuthError("")
+                    if (!name && !email && !phone) {
+                      setName("Irene Hasperd")
+                      setEmail("dpwebdsign@gmail.com")
+                      setPhone("+237 6 75 54 98 47")
+                    }
                   }}
                 >
                   {!isLogin && (
@@ -311,13 +411,49 @@ export default function Auth() {
             </div>
           </div>
 
-          <div className="auth-title">
-            <h1>{isLogin ? "Welcome Back" : "Create Account"}</h1>
-            <p>
-              {isLogin
-                ? "Accédez à votre carnet de mesures et vos essayages."
-                : "Rejoignez l'atelier et créez votre robe sur-mesure."}
-            </p>
+          {authReason && (
+            <div className="auth-reason-banner">
+              <FontAwesomeIcon icon={faCircleExclamation} />
+              <span>
+                Créez un compte ou connectez-vous pour finaliser votre{" "}
+                {authReason === "fitting"
+                  ? "demande d'essayage"
+                  : authReason === "order"
+                    ? "commande sur-mesure"
+                    : "demande à l'atelier"}
+                .
+              </span>
+            </div>
+          )}
+
+          <div className={`auth-title ${!isLogin ? "is-register-split" : ""}`}>
+            <div className="auth-title-copy">
+              <h1>{isLogin ? "Welcome Back" : "Create Account"}</h1>
+              <p>
+                {isLogin
+                  ? "Accédez à votre carnet de mesures et vos essayages."
+                  : "Rejoignez l'atelier et créez votre robe sur-mesure."}
+              </p>
+            </div>
+
+            {!isLogin && (
+              <button
+                type="button"
+                className={`auth-avatar-bubble ${avatar ? "has-photo" : ""}`}
+                onClick={() => setCropOpen(true)}
+                title="Ajouter ou cadrer votre photo de profil"
+                aria-label="Uploader une photo de profil"
+              >
+                {avatar ? (
+                  <img src={avatar} alt="Photo de profil" />
+                ) : (
+                  <FontAwesomeIcon icon={faCamera} className="auth-avatar-cam" />
+                )}
+                <span className="auth-avatar-plus" aria-hidden="true">
+                  <FontAwesomeIcon icon={avatar ? faCheck : faPlus} />
+                </span>
+              </button>
+            )}
           </div>
 
           <form onSubmit={handleFormSubmit} className="auth-form">
@@ -374,6 +510,91 @@ export default function Auth() {
               )}
             </AnimatePresence>
 
+            <AnimatePresence mode="popLayout">
+              {!isLogin && (
+                <motion.div
+                  key="field-role"
+                  initial={{ opacity: 0, height: 0, y: -12 }}
+                  animate={{ opacity: 1, height: "auto", y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -12 }}
+                  transition={{ duration: 0.2 }}
+                  className="auth-role-wrap"
+                  ref={roleRef}
+                >
+                  <span className="auth-role-kicker">Rôle sur la plateforme</span>
+                  <button
+                    type="button"
+                    className={`auth-role-trigger ${roleOpen ? "is-open" : ""}`}
+                    onClick={() => setRoleOpen((o) => !o)}
+                    aria-expanded={roleOpen}
+                  >
+                    <span className="auth-role-trigger-ico">
+                      <FontAwesomeIcon
+                        icon={ROLE_OPTIONS.find((r) => r.value === role)?.icon ?? faUser}
+                      />
+                    </span>
+                    <span className="auth-role-trigger-copy">
+                      <strong>{ROLE_OPTIONS.find((r) => r.value === role)?.label}</strong>
+                      <small>{ROLE_OPTIONS.find((r) => r.value === role)?.desc}</small>
+                    </span>
+                    <FontAwesomeIcon icon={faChevronDown} className="auth-role-caret" />
+                  </button>
+
+                  {roleOpen && (
+                    <div className="auth-role-menu" role="listbox">
+                      {ROLE_OPTIONS.map((opt) => {
+                        const active = role === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            role="option"
+                            aria-selected={active}
+                            className={`auth-role-option ${active ? "is-active" : ""}`}
+                            onClick={() => {
+                              setRole(opt.value)
+                              setRoleOpen(false)
+                              if (opt.value === "cliente") setAccessCode("")
+                            }}
+                          >
+                            <span className="auth-role-opt-ico">
+                              <FontAwesomeIcon icon={opt.icon} />
+                            </span>
+                            <span className="auth-role-opt-copy">
+                              <strong>{opt.label}</strong>
+                              <small>{opt.desc}</small>
+                            </span>
+                            {active && <FontAwesomeIcon icon={faCheck} className="auth-role-opt-check" />}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <AnimatePresence mode="popLayout">
+              {!isLogin && (role === "couturiere" || role === "admin") && (
+                <motion.div
+                  key="field-access-code"
+                  initial={{ opacity: 0, height: 0, y: -12 }}
+                  animate={{ opacity: 1, height: "auto", y: 0 }}
+                  exit={{ opacity: 0, height: 0, y: -12 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <AnimatedInput
+                    label={role === "admin" ? "Code Admin (HOST-…)" : "Code Couturière (COUT-…)"}
+                    value={accessCode}
+                    onChange={(e) => setAccessCode(e.target.value.toUpperCase())}
+                    icon={faKey}
+                    validationState={codeVal.state}
+                    validationHint={codeVal.hint}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
             <AnimatedInput
               label="Password"
               isPassword={true}
@@ -383,6 +604,13 @@ export default function Auth() {
               validationState={passwordVal.state}
               validationHint={passwordVal.hint}
             />
+
+            {authError && (
+              <div className="auth-error-banner" role="alert">
+                <FontAwesomeIcon icon={faCircleExclamation} />
+                <span>{authError}</span>
+              </div>
+            )}
 
             {isLogin && (
               <div className="auth-login-enrichment">
@@ -661,6 +889,16 @@ export default function Auth() {
           </p>
         </div>
       </div>
+
+      <AvatarCropModal
+        open={cropOpen}
+        initialImage={avatar}
+        onClose={() => setCropOpen(false)}
+        onConfirm={(cropped) => {
+          setAvatar(cropped)
+          setCropOpen(false)
+        }}
+      />
     </div>
   )
 }

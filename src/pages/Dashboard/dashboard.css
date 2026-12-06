@@ -7818,3 +7818,189 @@
   background: #b85d38;
   display: inline-block;
 }
+
+
+/* ==========================================================================
+   CLIENTS & COMPTES — Grand tableau répertoire + Codes d'accès secrets
+   ========================================================================== */
+.cd-clients-table-card {
+  padding: 0 !important;
+  overflow: hidden;
+}
+
+.cd-clients-table-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.cd-clients-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 920px;
+  font-size: 13px;
+}
+
+.cd-clients-table thead th {
+  text-align: left;
+  padding: 13px 15px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cd-muted);
+  border-bottom: 1px solid var(--cd-line);
+  background: var(--cd-surface-2, rgba(184, 159, 134, 0.06));
+  white-space: nowrap;
+}
+
+.cd-clients-table tbody td {
+  padding: 12px 15px;
+  border-bottom: 1px dashed var(--cd-line);
+  vertical-align: middle;
+}
+
+.cd-clients-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.cd-clients-table tbody tr:hover {
+  background: rgba(184, 159, 134, 0.07);
+}
+
+.cd-client-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cd-client-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(184, 93, 56, 0.16), rgba(184, 159, 134, 0.28));
+  color: var(--cd-accent, #9b522c);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--cd-line);
+}
+
+.cd-client-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cd-client-name-wrap {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.cd-client-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cd-ink);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.cd-client-link:hover {
+  color: var(--cd-accent, #9b522c);
+}
+
+.cd-client-code {
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(155, 82, 44, 0.12);
+  color: var(--cd-accent, #9b522c);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.cd-client-stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--cd-muted);
+}
+
+.cd-client-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cd-client-spent {
+  color: var(--cd-ink);
+  font-size: 12px;
+}
+
+.cd-client-date {
+  font-size: 12px;
+  color: var(--cd-muted);
+  white-space: nowrap;
+}
+
+.cd-codes-panel {
+  margin-bottom: 14px;
+}
+
+.cd-codes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 8px;
+}
+
+.cd-code-chip {
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--cd-line);
+  background: var(--cd-surface-2, rgba(184, 159, 134, 0.06));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cd-code-chip.is-admin {
+  border-color: rgba(184, 93, 56, 0.36);
+  background: rgba(184, 93, 56, 0.08);
+}
+
+.cd-code-chip.is-used {
+  opacity: 0.52;
+}
+
+.cd-code-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cd-accent, #9b522c);
+}
+
+.cd-code-chip code {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--cd-ink);
+}
+
+.cd-code-chip small {
+  font-size: 10.5px;
+  color: var(--cd-muted);
+}
+
+.cd-spin {
+  animation: cdChatSpin 0.9s linear infinite;
+}

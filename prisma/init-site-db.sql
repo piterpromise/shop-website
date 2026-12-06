@@ -174,3 +174,28 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 );
 
 CREATE INDEX IF NOT EXISTS idx_audit_logs_entity ON audit_logs (entity, created_at DESC);
+
+
+-- 10. Utilisateurs (clientes, couturières, administrateurs) — mots de passe hachés scrypt
+CREATE TABLE IF NOT EXISTS users (
+  id             TEXT PRIMARY KEY,
+  full_name      TEXT NOT NULL,
+  email          TEXT NOT NULL UNIQUE,
+  phone          TEXT NOT NULL DEFAULT '',
+  password_hash  TEXT NOT NULL,
+  role           TEXT NOT NULL DEFAULT 'cliente',
+  access_code    TEXT,
+  avatar         TEXT NOT NULL DEFAULT '',
+  created_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_login_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_users_role ON users (role);
+CREATE INDEX IF NOT EXISTS idx_users_email ON users (lower(email));
+
+-- 11. Codes secrets d'accès (20 COUT- + 2 HOST-) liés à un seul utilisateur
+CREATE TABLE IF NOT EXISTS access_codes (
+  code             TEXT PRIMARY KEY,
+  role             TEXT NOT NULL,
+  assigned_user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  used_at          TIMESTAMPTZ
+);
