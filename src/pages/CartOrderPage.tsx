@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
-import { getAuthUser } from "@/lib/authSession"
+import { getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
 import gsap from "gsap"
 import {
   ArrowLeft,
@@ -268,10 +268,10 @@ export default function CartOrderPage() {
     saveSharedCart([])
   }
 
-  // Champs du formulaire de commande Haute Couture (pré-remplis si cliente connectée)
-  const [clientName, setClientName] = useState(() => getAuthUser()?.fullName ?? "")
-  const [clientEmail, setClientEmail] = useState(() => getAuthUser()?.email ?? "")
-  const [clientPhone, setClientPhone] = useState(() => getAuthUser()?.phone || "+237 ")
+  // Champs du formulaire de commande Haute Couture (pré-remplis UNIQUEMENT si vraie cliente connectée)
+  const [clientName, setClientName] = useState(() => getClientAuthUser()?.fullName ?? "")
+  const [clientEmail, setClientEmail] = useState(() => getClientAuthUser()?.email ?? "")
+  const [clientPhone, setClientPhone] = useState(() => getClientAuthUser()?.phone || "+237 ")
 
   // Calendrier sur-mesure réutilisé du formulaire du bas de page
   const [selectedDeliveryDate, setSelectedDeliveryDate] = useState<Date | null>(
@@ -302,7 +302,7 @@ export default function CartOrderPage() {
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethodOption>("MOMO")
   const [mobileMoneyPhone, setMobileMoneyPhone] = useState(
-    () => getAuthUser()?.phone || ""
+    () => getClientAuthUser()?.phone || ""
   )
   const [otherMethodDetail, setOtherMethodDetail] = useState("")
   const [formError, setFormError] = useState<string | null>(null)
@@ -467,7 +467,7 @@ export default function CartOrderPage() {
     confirmedOperatorCode: string
   ) => {
     const dashData = loadData()
-    const authUser = getAuthUser()
+    const authUser = getClientAuthUser()
     const orderRef = session.orderRef
     const paymentResponse = session.paymentResponse
     const primaryItem = cartItems[0]
@@ -729,8 +729,15 @@ export default function CartOrderPage() {
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!getAuthUser()) {
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
       navigate("/auth?mode=register&reason=order&next=/panier")
+      return
+    }
+    if (isStaffUser(currentAuth)) {
+      setFormError(
+        `Mode Visite (${roleLabelFr(currentAuth.role)}) — Les commandes sur la vitrine sont réservées aux clientes. Créez vos dossiers internes dans le Dashboard Atelier.`
+      )
       return
     }
     await startPaymentGate()

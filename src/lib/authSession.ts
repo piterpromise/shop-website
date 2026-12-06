@@ -65,3 +65,19 @@ export function roleLabelFr(role: UserRole): string {
   if (role === "couturiere") return "Couturière"
   return "Cliente"
 }
+
+/** Retourne vrai si le rôle appartient à l'équipe interne (Admin ou Couturière — vitrine en mode visite uniquement) */
+export function isStaffRole(role?: UserRole | null): boolean {
+  return role === "admin" || role === "couturiere"
+}
+
+export function isStaffUser(user?: AuthUser | null): boolean {
+  return isStaffRole(user?.role)
+}
+
+/** Retourne la session utilisateur UNIQUEMENT s'il s'agit d'une vraie cliente (jamais Admin ni Couturière) */
+export function getClientAuthUser(): AuthUser | null {
+  const u = getAuthUser()
+  if (!u || isStaffUser(u)) return null
+  return u
+}

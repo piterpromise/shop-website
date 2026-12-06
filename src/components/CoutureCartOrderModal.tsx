@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react"
-import { getAuthUser } from "@/lib/authSession"
+import { getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
 import gsap from "gsap"
 import {
   X,
@@ -271,9 +271,9 @@ export default function CoutureCartOrderModal({
   const isClosingRef = useRef(false)
 
   // Champs du formulaire de commande Haute Couture (pré-remplis si cliente connectée)
-  const [clientName, setClientName] = useState(() => getAuthUser()?.fullName ?? "")
-  const [clientEmail, setClientEmail] = useState(() => getAuthUser()?.email ?? "")
-  const [clientPhone, setClientPhone] = useState(() => getAuthUser()?.phone || "+237 ")
+  const [clientName, setClientName] = useState(() => getClientAuthUser()?.fullName ?? "")
+  const [clientEmail, setClientEmail] = useState(() => getClientAuthUser()?.email ?? "")
+  const [clientPhone, setClientPhone] = useState(() => getClientAuthUser()?.phone || "+237 ")
 
   // Calendrier sur-mesure réutilisé du formulaire du bas de page
   const [selectedDeliveryDate, setSelectedDeliveryDate] = useState<Date | null>(
@@ -519,8 +519,15 @@ export default function CoutureCartOrderModal({
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!getAuthUser()) {
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
       window.location.href = `/auth?mode=register&reason=order&next=${encodeURIComponent(window.location.pathname)}`
+      return
+    }
+    if (isStaffUser(currentAuth)) {
+      setFormError(
+        `Mode Visite (${roleLabelFr(currentAuth.role)}) — Les commandes sur la vitrine sont réservées aux clientes.`
+      )
       return
     }
     setFormError(null)
@@ -603,7 +610,7 @@ export default function CoutureCartOrderModal({
       `Image du modèle principal : ${primaryImageAbs}`,
     ].join(" | ")
 
-    const authUser = getAuthUser()
+    const authUser = getClientAuthUser()
     const resolvedName = clientName.trim() || authUser?.fullName || "Cliente Atelier"
     const resolvedEmail = clientEmail.trim() || authUser?.email || ""
     const resolvedPhone = clientPhone.trim() || authUser?.phone || ""

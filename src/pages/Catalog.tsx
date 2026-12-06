@@ -34,6 +34,7 @@ import CoutureCartOrderModal from "@/components/CoutureCartOrderModal"
 import CoutureTransitionVeil from "@/components/CoutureTransitionVeil"
 import FittingMorphButton from "@/components/FittingMorphButton"
 import { Input } from "@/components/Input"
+import { getAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
 import { CoutureToast } from "@/components/CoutureToast"
 import "./Home.css"
 import "./Catalog.css"
@@ -549,8 +550,15 @@ export default function Catalog() {
     setModalOrigin(null)
   }
 
-  // Ajout d'un modèle spécifique au panier du header
+  // Ajout d'un modèle spécifique au panier du header (verrouillé en mode visite pour Admin/Couturière)
   const handleAddToCart = (product: Product, colorName: string, size: string) => {
+    const currentAuth = getAuthUser()
+    if (isStaffUser(currentAuth)) {
+      setToastMessage(
+        `Mode Visite (${currentAuth ? roleLabelFr(currentAuth.role) : "Atelier"}) — Les commandes sur la vitrine sont réservées aux clientes.`
+      )
+      return
+    }
     const next = addToSharedCart(product, colorName, size)
     setCartItems(next)
     // N'afficher l'alerte flottante de page que si la modale n'est PAS ouverte

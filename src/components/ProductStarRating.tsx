@@ -3,9 +3,10 @@ import { createPortal } from "react-dom"
 import gsap from "gsap"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faStar } from "@fortawesome/free-solid-svg-icons"
-import { Check, MessageSquareHeart, User, X } from "lucide-react"
+import { Check, Lock, MessageSquareHeart, User, X } from "lucide-react"
 import { loadData, saveData, uid, type Review } from "@/pages/Dashboard/store"
 import { syncCollectionToDb } from "@/pages/Dashboard/data/repository"
+import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
 import "./ProductStarRating.css"
 
 interface ProductStarRatingProps {
@@ -23,15 +24,27 @@ export default function ProductStarRating({
   productImage,
   onSubmitted,
 }: ProductStarRatingProps) {
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser())
+  const isStaff = isStaffUser(authUser)
   const [hoverRating, setHoverRating] = useState<number | null>(null)
   const [selectedRating, setSelectedRating] = useState<number>(0)
   const [modalOpen, setModalOpen] = useState(false)
   const [draftRating, setDraftRating] = useState<number>(5)
   const [modalHover, setModalHover] = useState<number | null>(null)
-  const [clientName, setClientName] = useState("")
+  const [clientName, setClientName] = useState(() => getClientAuthUser()?.fullName ?? "")
   const [comment, setComment] = useState("")
   const [submitting, setSubmitting] = useState(false)
   const [justSent, setJustSent] = useState<number | null>(null)
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const u = getAuthUser()
+      setAuthUser(u)
+      setClientName(u && !isStaffUser(u) ? u.fullName : "")
+    }
+    window.addEventListener(AUTH_SESSION_EVENT, syncAuth)
+    return () => window.removeEventListener(AUTH_SESSION_EVENT, syncAuth)
+  }, [])
 
   const modalCardRef = useRef<HTMLFormElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -68,6 +81,11 @@ export default function ProductStarRating({
   }
 
   const handleStarClick = (rating: number) => {
+    if (isStaff) return
+    const client = getClientAuthUser()
+    if (client && !clientName.trim()) {
+      setClientName(client.fullName)
+    }
     setSelectedRating(rating)
     setDraftRating(rating)
     setModalOpen(true)
@@ -76,22 +94,23 @@ export default function ProductStarRating({
   const handleCancel = () => {
     setModalOpen(false)
     setComment("")
-    setClientName("")
+    setClientName(getClientAuthUser()?.fullName ?? "")
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (submitting) return
+    if (submitting || isStaff) return
     setSubmitting(true)
 
+    const clientUser = getClientAuthUser()
     const current = loadData()
     const newReview: Review = {
       id: uid("rv"),
-      client: clientName.trim() || "Cliente vérifiée",
+      client: clientName.trim() || clientUser?.fullName || "Cliente vérifiée",
       model: productName,
       rating: draftRating,
       quote: comment.trim() || `Note de ${formatHalf(draftRating)}/5 attribuée en vitrine.`,
-      avatar: productImage || "/couture/wedding2.webp",
+      avatar: clientUser?.avatar || productImage || "/couture/wedding2.webp",
       published: false,
     }
 
@@ -105,7 +124,7 @@ export default function ProductStarRating({
     setSelectedRating(draftRating)
     setJustSent(draftRating)
     setComment("")
-    setClientName("")
+    setClientName(clientUser?.fullName ?? "")
     onSubmitted?.(draftRating)
   }
 
@@ -165,18 +184,38 @@ export default function ProductStarRating({
         </span>
       </div>
 
-      <div className="psr-bar">
-        {renderInteractiveStars(
-          displayRating,
-          hoverRating !== null,
-          setHoverRating,
-          handleStarClick,
-          "sm"
-        )}
-        <span className={`psr-score-pill ${displayRating > 0 ? "is-lit" : ""}`}>
-          {displayRating > 0 ? `${formatHalf(displayRating)}/5` : "0,5 – 5"}
-        </span>
-      </div>
+      {isStaff ? (
+        <div
+          className="psr-bar"
+          style={{
+            opacity: 0.78,
+            fontSize: "0.74rem",
+            display: "flex",
+            alignItems: "center",
+            gap: "0.45rem",
+            padding: "0.45rem 0.65rem",
+            borderRadius: "10px",
+            background: "rgba(140, 90, 60, 0.08)",
+            border: "1px dashed rgba(140, 90, 60, 0.28)",
+          }}
+        >
+          <Lock size={13} style={{ flexShrink: 0 }} />
+          <span>Mode Visite ({authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Avis réservé aux clientes.</span>
+        </div>
+      ) : (
+        <div className="psr-bar">
+          {renderInteractiveStars(
+            displayRating,
+            hoverRating !== null,
+            setHoverRating,
+            handleStarClick,
+            "sm"
+          )}
+          <span className={`psr-score-pill ${displayRating > 0 ? "is-lit" : ""}`}>
+            {displayRating > 0 ? `${formatHalf(displayRating)}/5` : "0,5 – 5"}
+          </span>
+        </div>
+      )}
 
       {modalOpen &&
         createPortal(

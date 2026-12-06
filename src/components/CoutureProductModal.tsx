@@ -16,6 +16,7 @@ import { faStar } from "@fortawesome/free-solid-svg-icons"
 import { type Product, getProductCoutureSpecs } from "@/data/catalog"
 import { CoutureToast } from "@/components/CoutureToast"
 import ProductStarRating from "@/components/ProductStarRating"
+import { getAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
 
 export interface ModalOrigin {
   left: number
@@ -657,35 +658,53 @@ export default function CoutureProductModal({
               ref={actionsRef}
               className="product-modal-actions product-modal-actions-ext product-modal-stagger-item"
             >
-              <button
-                type="button"
-                className="product-modal-add-cart-btn"
-                onClick={() => {
-                  const chosenColor =
-                    product.colors[selectedColorIndex]?.name || "Sur-Mesure"
-                  const chosenSize = selectedSize || product.sizes[0] || "Sur-Mesure"
-                  if (onOrderModel) {
-                    if (origin?.sourceEl) {
-                      gsap.set(origin.sourceEl, {
-                        autoAlpha: 1,
-                        pointerEvents: "auto",
-                        clearProps: "opacity,visibility,pointerEvents",
-                      })
+              {(() => {
+                const currentAuth = getAuthUser()
+                const staffLocked = isStaffUser(currentAuth)
+                return (
+                  <button
+                    type="button"
+                    className="product-modal-add-cart-btn"
+                    disabled={staffLocked}
+                    style={staffLocked ? { opacity: 0.6, cursor: "not-allowed" } : undefined}
+                    title={
+                      staffLocked
+                        ? `Mode Visite (${currentAuth ? roleLabelFr(currentAuth.role) : "Atelier"}) — Commande réservée aux clientes`
+                        : undefined
                     }
-                    onOrderModel(product, chosenColor, chosenSize)
-                    return
-                  }
-                  if (onAddToCart) {
-                    onAddToCart(product, chosenColor, chosenSize)
-                  }
-                  setToastMessage(
-                    `« ${product.name} » (${chosenColor}, ${chosenSize}) prête pour votre commande d'atelier.`
-                  )
-                }}
-              >
-                <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
-                <span>Commander</span>
-              </button>
+                    onClick={() => {
+                      if (staffLocked) return
+                      const chosenColor =
+                        product.colors[selectedColorIndex]?.name || "Sur-Mesure"
+                      const chosenSize = selectedSize || product.sizes[0] || "Sur-Mesure"
+                      if (onOrderModel) {
+                        if (origin?.sourceEl) {
+                          gsap.set(origin.sourceEl, {
+                            autoAlpha: 1,
+                            pointerEvents: "auto",
+                            clearProps: "opacity,visibility,pointerEvents",
+                          })
+                        }
+                        onOrderModel(product, chosenColor, chosenSize)
+                        return
+                      }
+                      if (onAddToCart) {
+                        onAddToCart(product, chosenColor, chosenSize)
+                      }
+                      setToastMessage(
+                        `« ${product.name} » (${chosenColor}, ${chosenSize}) prête pour votre commande d'atelier.`
+                      )
+                    }}
+                  >
+                    <ShoppingBag size={16} style={{ marginRight: "8px", verticalAlign: "middle", flexShrink: 0 }} />
+                    <span>
+                      {staffLocked
+                        ? `Mode Visite (${currentAuth ? roleLabelFr(currentAuth.role) : "Atelier"}) — Réservé aux clientes`
+                        : "Commander"}
+                    </span>
+                  </button>
+                )
+              })()}
             </div>
 
             {/* Toast temporaire avec animation GSAP */}

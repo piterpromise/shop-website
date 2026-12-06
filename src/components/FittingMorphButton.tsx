@@ -2,7 +2,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { createPortal } from "react-dom"
 import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
-import { getAuthUser } from "@/lib/authSession"
+import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import {
   faCalendarDays,
@@ -95,13 +95,33 @@ export default function FittingMorphButton({
   buttonLabel = "Prendre Rendez-vous d'Essayage",
 }: FittingMorphButtonProps) {
   const navigate = useNavigate()
+  const [authUser, setAuthUser] = useState<AuthUser | null>(() => getAuthUser())
+  const isStaff = isStaffUser(authUser)
   const [phase, setPhase] = useState<"button" | "form" | "success">("button")
-  const [client, setClient] = useState(() => getAuthUser()?.fullName ?? "")
-  const [email, setEmail] = useState(() => getAuthUser()?.email ?? "")
+  const [client, setClient] = useState(() => getClientAuthUser()?.fullName ?? "")
+  const [email, setEmail] = useState(() => getClientAuthUser()?.email ?? "")
   const [emailTouched, setEmailTouched] = useState(false)
   const [phoneLocal, setPhoneLocal] = useState(() =>
-    formatCameroonLocalPhone(getAuthUser()?.phone ?? "")
+    formatCameroonLocalPhone(getClientAuthUser()?.phone ?? "")
   )
+
+  useEffect(() => {
+    const syncAuth = () => {
+      const u = getAuthUser()
+      setAuthUser(u)
+      if (u && !isStaffUser(u)) {
+        setClient(u.fullName)
+        setEmail(u.email)
+        setPhoneLocal(formatCameroonLocalPhone(u.phone))
+      } else {
+        setClient("")
+        setEmail("")
+        setPhoneLocal("")
+      }
+    }
+    window.addEventListener(AUTH_SESSION_EVENT, syncAuth)
+    return () => window.removeEventListener(AUTH_SESSION_EVENT, syncAuth)
+  }, [])
   const [phoneTouched, setPhoneTouched] = useState(false)
   const [fittingType, setFittingType] = useState<string>(FITTING_OPTIONS[0].label)
   const [date, setDate] = useState(() => {
@@ -217,14 +237,15 @@ export default function FittingMorphButton({
 
   const handleOpen = () => {
     if (isAnimatingRef.current || phase !== "button") return
-    const authUser = getAuthUser()
-    if (!authUser) {
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
       navigate("/auth?mode=register&reason=fitting&next=/catalog")
       return
     }
-    if (!client && authUser.fullName) setClient(authUser.fullName)
-    if (!email && authUser.email) setEmail(authUser.email)
-    if (!phoneLocal && authUser.phone) setPhoneLocal(formatCameroonLocalPhone(authUser.phone))
+    if (isStaffUser(currentAuth)) return
+    if (!client && currentAuth.fullName) setClient(currentAuth.fullName)
+    if (!email && currentAuth.email) setEmail(currentAuth.email)
+    if (!phoneLocal && currentAuth.phone) setPhoneLocal(formatCameroonLocalPhone(currentAuth.phone))
     if (buttonRef.current) {
       const rect = buttonRef.current.getBoundingClientRect()
       pillMetricsRef.current = { width: rect.width, height: rect.height }
@@ -332,7 +353,7 @@ export default function FittingMorphButton({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (submitting) return
+    if (submitting || isStaff) return
 
     setEmailTouched(true)
     setPhoneTouched(true)
@@ -432,9 +453,20 @@ export default function FittingMorphButton({
           type="button"
           className="catalog-bespoke-btn fmb-trigger-btn"
           onClick={handleOpen}
+          disabled={isStaff}
+          style={isStaff ? { opacity: 0.65, cursor: "not-allowed" } : undefined}
+          title={
+            isStaff
+              ? `Mode Visite (${authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Réservé aux clientes`
+              : undefined
+          }
         >
           <FontAwesomeIcon icon={faCalendarDays} />
-          <span>{buttonLabel}</span>
+          <span>
+            {isStaff
+              ? `Mode Visite (${authUser ? roleLabelFr(authUser.role) : "Atelier"}) — Essayage réservé aux clientes`
+              : buttonLabel}
+          </span>
         </button>
       </div>
     )

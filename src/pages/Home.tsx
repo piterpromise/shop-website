@@ -34,7 +34,7 @@ import {
   getSilhouetteSectionVisible,
 } from "@/pages/Dashboard/store"
 import { fetchDashboardFromDb } from "@/pages/Dashboard/data/repository"
-import { AUTH_SESSION_EVENT, getAuthUser, type AuthUser } from "@/lib/authSession"
+import { AUTH_SESSION_EVENT, getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr, type AuthUser } from "@/lib/authSession"
 import UserProfilePopup from "@/components/UserProfilePopup"
 import {
   Search,
@@ -2848,10 +2848,22 @@ export default function Home() {
     ready: false,
   })
 
-  // Contact section state (adapts seamlessly to active Hero silhouette palette)
-  const [contactName, setContactName] = useState<string>(() => getAuthUser()?.fullName ?? "")
-  const [contactEmail, setContactEmail] = useState<string>(() => getAuthUser()?.email ?? "")
-  const [contactPhone, setContactPhone] = useState<string>(() => getAuthUser()?.phone ?? "")
+  // Contact section state — pré-rempli UNIQUEMENT pour les vraies clientes (jamais Admin ni Couturière)
+  const [contactName, setContactName] = useState<string>(() => getClientAuthUser()?.fullName ?? "")
+  const [contactEmail, setContactEmail] = useState<string>(() => getClientAuthUser()?.email ?? "")
+  const [contactPhone, setContactPhone] = useState<string>(() => getClientAuthUser()?.phone ?? "")
+
+  useEffect(() => {
+    if (authUser && !isStaffUser(authUser)) {
+      setContactName(authUser.fullName ?? "")
+      setContactEmail(authUser.email ?? "")
+      setContactPhone(authUser.phone ?? "")
+    } else {
+      setContactName("")
+      setContactEmail("")
+      setContactPhone("")
+    }
+  }, [authUser])
   const [contactPhoneCountry, setContactPhoneCountry] = useState<string>("")
   const [contactOccasion, setContactOccasion] = useState<string>("")
   const [contactSelectedDate, setContactSelectedDate] = useState<Date | null>(null)
@@ -3663,8 +3675,13 @@ export default function Home() {
     e.preventDefault()
     if (contactSubmitState === "sending") return
 
-    if (!getAuthUser()) {
+    const currentAuth = getAuthUser()
+    if (!currentAuth) {
       navigate("/auth?mode=register&reason=contact&next=/home")
+      return
+    }
+    if (isStaffUser(currentAuth)) {
+      setContactError("Mode Visite Atelier — Les comptes Admin et Couturière ne peuvent pas soumettre de demande client.")
       return
     }
 
@@ -7408,7 +7425,57 @@ export default function Home() {
                 </div>
 
                 <form className="contact-form-fields" onSubmit={handleContactSubmit} noValidate>
-                  <div className="contact-fields-grid">
+                  {isStaffUser(authUser) && (
+                    <div
+                      role="status"
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "0.85rem",
+                        flexWrap: "wrap",
+                        padding: "0.85rem 1.05rem",
+                        borderRadius: "14px",
+                        background: "rgba(244, 236, 225, 0.1)",
+                        border: "1px dashed rgba(216, 200, 184, 0.45)",
+                        color: "#f4ece1",
+                        fontSize: "0.78rem",
+                        lineHeight: 1.45,
+                      }}
+                    >
+                      <span>
+                        <strong>Mode Visite ({authUser ? roleLabelFr(authUser.role) : "Atelier"})</strong> — La vitrine est en consultation uniquement. Les demandes et dossiers se gèrent depuis votre Dashboard Atelier.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => navigate("/dashboard")}
+                        style={{
+                          padding: "0.42rem 0.9rem",
+                          borderRadius: "999px",
+                          border: "1px solid rgba(216, 200, 184, 0.55)",
+                          background: "#f4ece1",
+                          color: "#181410",
+                          fontSize: "0.74rem",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        Ouvrir le Dashboard
+                      </button>
+                    </div>
+                  )}
+                  <fieldset
+                    disabled={isStaffUser(authUser)}
+                    style={{
+                      border: "none",
+                      padding: 0,
+                      margin: 0,
+                      display: "contents",
+                      ...(isStaffUser(authUser) ? { opacity: 0.45 } : {}),
+                    }}
+                  >
+                  <div className="contact-fields-grid" style={isStaffUser(authUser) ? { opacity: 0.45, pointerEvents: "none" } : undefined}>
                     {/* Nom complet - Effect 21 */}
                     <div className="input-effect-wrap">
                       <div className="effect-21-icon">
@@ -7710,6 +7777,7 @@ export default function Home() {
                       Réponse personnalisée sous 24h ouvrées · Confidentialité absolue
                     </span>
                   </div>
+                  </fieldset>
                 </form>
 
                 {contactSubmitState === "sent" && (
