@@ -39,6 +39,13 @@ body {
   overflow-x: clip;
 }
 
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+}
+
 
 /* CSS personnalisé pour les inputs animés */
 .input-effect {

@@ -13835,3 +13835,17 @@
   opacity: 0.75;
   line-height: 1.45;
 }
+
+.header-bubble-popover button,
+.header-notif-item,
+.header-notif-body strong,
+.header-notif-body span {
+  font-family: var(--font-sans, 'Poppins', sans-serif);
+}
+
+.header-notif-body span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
