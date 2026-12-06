@@ -7587,16 +7587,22 @@
 .cd-notif-panel {
   position: fixed;
   z-index: 9990;
-  width: min(400px, calc(100vw - 24px));
+  width: min(410px, calc(100vw - 24px));
   max-height: 76vh;
   display: flex;
   flex-direction: column;
   border-radius: 20px;
-  background: var(--cd-surface);
+  background: var(--cd-card, #fdfaf5);
   border: 1px solid var(--cd-line);
-  box-shadow: 0 24px 60px -16px rgba(18, 14, 10, 0.32);
+  box-shadow: 0 26px 64px -14px rgba(18, 14, 10, 0.36);
   overflow: hidden;
   color: var(--cd-ink);
+}
+
+.cd-root[data-theme="dark"] .cd-notif-panel {
+  background: #1b1815;
+  border-color: rgba(216, 200, 184, 0.18);
+  box-shadow: 0 28px 68px -12px rgba(0, 0, 0, 0.72);
 }
 
 .cd-notif-head {

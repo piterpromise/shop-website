@@ -619,6 +619,9 @@ export function Modal({
   onSubmit?: () => void;
   panelClassName?: string;
 }) {
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLFormElement>(null);
+
   useEffect(() => {
     if (!open) return;
     const html = document.documentElement;
@@ -635,11 +638,39 @@ export function Modal({
     };
   }, [open, onClose]);
 
+  useLayoutEffect(() => {
+    if (!open || !backdropRef.current || !panelRef.current) return;
+    const backdrop = backdropRef.current;
+    const panel = panelRef.current;
+    const children = panel.querySelectorAll(
+      ".cd-msg-sheet, .cd-msg-composer, .cd-chat-box, .cd-chat-bubble"
+    );
+    const tl = gsap.timeline();
+    tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power2.out" }, 0).fromTo(
+      panel,
+      { opacity: 0, y: 24, scale: 0.95 },
+      { opacity: 1, y: 0, scale: 1, duration: 0.42, ease: "power3.out", clearProps: "transform" },
+      0.04
+    );
+    if (children.length > 0) {
+      tl.fromTo(
+        children,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, duration: 0.34, stagger: 0.045, ease: "power3.out", clearProps: "transform,opacity" },
+        0.16
+      );
+    }
+    return () => {
+      tl.kill();
+    };
+  }, [open]);
+
   if (!open) return null;
   const root = document.querySelector(".cd-root") ?? document.body;
   return createPortal(
-    <div className="cd-modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div ref={backdropRef} className="cd-modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <form
+        ref={panelRef}
         className={cx("cd-modal-panel", panelClassName)}
         onSubmit={(e) => {
           e.preventDefault();

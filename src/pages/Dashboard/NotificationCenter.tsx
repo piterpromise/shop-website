@@ -223,11 +223,22 @@ export default function NotificationCenter({
 
   useLayoutEffect(() => {
     if (!open || !panelRef.current) return;
-    gsap.fromTo(
-      panelRef.current,
-      { opacity: 0, y: -8, scale: 0.97 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.24, ease: "power3.out", clearProps: "transform" }
+    const panel = panelRef.current;
+    const items = panel.querySelectorAll(".cd-notif-head, .cd-notif-tabs, .cd-notif-item");
+    const tl = gsap.timeline();
+    tl.fromTo(
+      panel,
+      { opacity: 0, y: -14, scale: 0.93, transformOrigin: "top right" },
+      { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power3.out", clearProps: "transform" }
+    ).fromTo(
+      items,
+      { opacity: 0, y: 8 },
+      { opacity: 1, y: 0, duration: 0.26, stagger: 0.035, ease: "power3.out", clearProps: "transform,opacity" },
+      0.08
     );
+    return () => {
+      tl.kill();
+    };
   }, [open]);
 
   const handleOpenNotif = (item: NotifItem) => {
