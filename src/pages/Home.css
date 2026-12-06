@@ -10573,7 +10573,7 @@
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 270px;
+  min-height: 230px;
   border-radius: 0;
   overflow: hidden;
   border: none;
@@ -10759,7 +10759,7 @@
   flex-direction: column;
   box-sizing: border-box;
   border-radius: 26px;
-  padding: 2.35rem 2.5rem;
+  padding: 1.95rem 2.25rem;
   background: linear-gradient(
     150deg,
     var(--hero-diamond-color, #29251c) 0%,
@@ -10832,7 +10832,7 @@
   gap: 0.18rem;
   padding: 0.36rem;
   border-radius: 9999px;
-  margin-bottom: 2rem;
+  margin-bottom: 1.6rem;
   background: color-mix(in srgb, var(--hero-accent-light, #f4ece1) 6%, rgba(0, 0, 0, 0.28));
   border: 1px solid color-mix(in srgb, var(--hero-accent-glow, #d8c8b8) 28%, transparent);
   box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.32);
@@ -10882,15 +10882,25 @@
 .contact-form-fields {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex: 1;
-  gap: 2.35rem;
+  gap: 1.65rem;
 }
 
 .contact-fields-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.35rem 1.5rem;
+  gap: 1.65rem 1.35rem;
+}
+
+.contact-form-fields .contact-textarea-wrap,
+.contact-form-fields .contact-submit-row {
+  margin-top: 0;
+}
+
+.contact-form-fields .contact-submit-row {
+  margin-top: auto;
+  padding-top: 0.25rem;
 }
 
 /* Effect-21 Adaptive Hero Colors inside Contact Form Card */
@@ -10933,7 +10943,7 @@
 .contact-form-card .has-content.effect-21 ~ label,
 .contact-form-card .contact-textarea:focus ~ label,
 .contact-form-card .has-content.contact-textarea ~ label {
-  top: -22px;
+  top: -19px;
   left: 0;
   transform: translateY(0);
   line-height: 1.2;
