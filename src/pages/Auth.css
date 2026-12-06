@@ -1624,3 +1624,40 @@
 .auth-form-card.is-register-mode .auth-submit-btn {
   margin-top: 0.35rem;
 }
+
+
+/* Espacement généreux entre les champs et leurs labels flottants + badge pays téléphone */
+.auth-form {
+  gap: 2rem !important;
+}
+
+.auth-form-card.is-register-mode .auth-form {
+  gap: 2.1rem !important;
+}
+
+.auth-form .col-3.input-effect {
+  margin-top: 0.25rem;
+}
+
+.auth-input-country-badge {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  background: rgba(155, 82, 44, 0.12);
+  border: 1px solid rgba(155, 82, 44, 0.24);
+  color: #7c4122;
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.auth-form .effect-21.has-right-badge {
+  padding-right: 5.8rem !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}

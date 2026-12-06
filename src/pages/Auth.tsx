@@ -30,6 +30,116 @@ const ROLE_OPTIONS: { value: UserRole; label: string; desc: string; icon: IconDe
   { value: "admin", label: "Admin", desc: "Direction Maison (code HOST- requis)", icon: faCrown },
 ]
 
+const PHONE_COUNTRIES: {
+  code: string
+  tag: string
+  group: (rest: string) => string
+}[] = [
+  {
+    code: "237",
+    tag: "🇨🇲 +237",
+    group: (r) => {
+      const d = r.slice(0, 9)
+      return [d.slice(0, 1), d.slice(1, 3), d.slice(3, 5), d.slice(5, 7), d.slice(7, 9)]
+        .filter(Boolean)
+        .join(" ")
+    },
+  },
+  {
+    code: "225",
+    tag: "🇨🇮 +225",
+    group: (r) => (r.slice(0, 10).match(/.{1,2}/g) || []).join(" "),
+  },
+  {
+    code: "221",
+    tag: "🇸🇳 +221",
+    group: (r) => [r.slice(0, 2), r.slice(2, 5), r.slice(5, 7), r.slice(7, 9)].filter(Boolean).join(" "),
+  },
+  {
+    code: "241",
+    tag: "🇬🇦 +241",
+    group: (r) => (r.slice(0, 8).match(/.{1,2}/g) || []).join(" "),
+  },
+  {
+    code: "242",
+    tag: "🇨🇬 +242",
+    group: (r) => [r.slice(0, 2), r.slice(2, 5), r.slice(5, 9)].filter(Boolean).join(" "),
+  },
+  {
+    code: "243",
+    tag: "🇨🇩 +243",
+    group: (r) => [r.slice(0, 3), r.slice(3, 6), r.slice(6, 9)].filter(Boolean).join(" "),
+  },
+  {
+    code: "228",
+    tag: "🇹🇬 +228",
+    group: (r) => (r.slice(0, 8).match(/.{1,2}/g) || []).join(" "),
+  },
+  {
+    code: "229",
+    tag: "🇧🇯 +229",
+    group: (r) => (r.slice(0, 10).match(/.{1,2}/g) || []).join(" "),
+  },
+  {
+    code: "212",
+    tag: "🇲🇦 +212",
+    group: (r) => {
+      const c = r.startsWith("0") ? r.slice(1) : r
+      return [c.slice(0, 1), ...(c.slice(1, 9).match(/.{1,2}/g) || [])].filter(Boolean).join(" ")
+    },
+  },
+  {
+    code: "32",
+    tag: "🇧🇪 +32",
+    group: (r) => [r.slice(0, 3), r.slice(3, 5), r.slice(5, 7), r.slice(7, 9)].filter(Boolean).join(" "),
+  },
+  {
+    code: "41",
+    tag: "🇨🇭 +41",
+    group: (r) => [r.slice(0, 2), r.slice(2, 5), r.slice(5, 7), r.slice(7, 9)].filter(Boolean).join(" "),
+  },
+  {
+    code: "44",
+    tag: "🇬🇧 +44",
+    group: (r) => [r.slice(0, 4), r.slice(4, 7), r.slice(7, 10)].filter(Boolean).join(" "),
+  },
+  {
+    code: "1",
+    tag: "🇨🇦 +1",
+    group: (r) => [r.slice(0, 3), r.slice(3, 6), r.slice(6, 10)].filter(Boolean).join(" "),
+  },
+]
+
+function formatAuthPhone(raw: string): { formatted: string; countryTag: string } {
+  const digits = raw.replace(/\D/g, "")
+  if (!digits) return { formatted: "", countryTag: "" }
+
+  // Détection directe d'un indicatif pays connu
+  for (const country of PHONE_COUNTRIES) {
+    if (digits.startsWith(country.code)) {
+      const rest = digits.slice(country.code.length)
+      const grouped = country.group(rest)
+      return {
+        formatted: grouped ? `+${country.code} ${grouped}` : `+${country.code} `,
+        countryTag: country.tag,
+      }
+    }
+  }
+
+  // Numéro local camerounais commençant par 6 ou 2 -> auto +237
+  if (/^[62]\d{0,8}$/.test(digits)) {
+    const cam = PHONE_COUNTRIES[0]
+    const grouped = cam.group(digits)
+    return {
+      formatted: `+237 ${grouped}`,
+      countryTag: cam.tag,
+    }
+  }
+
+  const fallback = (digits.slice(0, 15).match(/.{1,3}/g) || []).join(" ")
+  return { formatted: `+${fallback}`, countryTag: "🌍 Intl" }
+}
+
 type ValidationState = "neutral" | "invalid" | "warning" | "valid"
 
 interface AnimatedInputProps {
@@ -37,6 +147,9 @@ interface AnimatedInputProps {
   type?: string
   value: string
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
+  onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void
+  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"]
+  rightBadge?: string
   isPassword?: boolean
   icon: IconDefinition
   validationState: ValidationState
@@ -49,6 +162,9 @@ const AnimatedInput = ({
   type = "text",
   value,
   onChange,
+  onKeyDown,
+  inputMode,
+  rightBadge,
   isPassword = false,
   icon,
   validationState,
@@ -83,16 +199,26 @@ const AnimatedInput = ({
 
       <input
         className={`effect-21 ${hasContent ? "has-content" : ""} ${
-          isPassword && !showPassword ? "font-mono-spaced" : ""
-        } ${isPassword && isAnimatingToggle && hasContent ? "text-transparent" : "text-black"}`}
+          rightBadge ? "has-right-badge" : ""
+        } ${isPassword && !showPassword ? "font-mono-spaced" : ""} ${
+          isPassword && isAnimatingToggle && hasContent ? "text-transparent" : "text-black"
+        }`}
         type={inputType}
+        inputMode={inputMode}
         value={value}
         onChange={onChange}
+        onKeyDown={onKeyDown}
         placeholder=""
         autoComplete="off"
       />
 
       <label>{label}</label>
+
+      {rightBadge && hasContent && (
+        <span className="auth-input-country-badge" aria-hidden="true">
+          {rightBadge}
+        </span>
+      )}
 
       <span className="focus-border">
         <i></i>
@@ -174,6 +300,7 @@ export default function Auth() {
   const [password, setPassword] = useState("")
   const [name, setName] = useState("")
   const [phone, setPhone] = useState("")
+  const [phoneCountryTag, setPhoneCountryTag] = useState("")
   const [role, setRole] = useState<UserRole>("cliente")
   const [roleOpen, setRoleOpen] = useState(false)
   const [roleMenuCoords, setRoleMenuCoords] = useState<{ top: number; left: number; width: number }>({
@@ -563,8 +690,32 @@ export default function Auth() {
                   <AnimatedInput
                     label="Phone Number"
                     type="tel"
+                    inputMode="tel"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    rightBadge={phoneCountryTag}
+                    onKeyDown={(e) => {
+                      if (e.ctrlKey || e.metaKey || e.altKey) return
+                      const allowed = [
+                        "Backspace",
+                        "Delete",
+                        "Tab",
+                        "ArrowLeft",
+                        "ArrowRight",
+                        "Home",
+                        "End",
+                        "Enter",
+                        "+",
+                        " ",
+                      ]
+                      if (!allowed.includes(e.key) && !/^\d$/.test(e.key)) {
+                        e.preventDefault()
+                      }
+                    }}
+                    onChange={(e) => {
+                      const res = formatAuthPhone(e.target.value)
+                      setPhone(res.formatted)
+                      setPhoneCountryTag(res.countryTag)
+                    }}
                     icon={faPhone}
                     validationState={phoneVal.state}
                     validationHint={phoneVal.hint}
