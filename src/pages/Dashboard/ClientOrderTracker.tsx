@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
+import { ScrollTrigger } from "gsap/ScrollTrigger"
+
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger)
+}
 import {
   Activity,
   AlertTriangle,
@@ -444,35 +449,100 @@ export default function ClientOrderTracker({
           },
           0.28
         )
-        .fromTo(
-          ".cot-order-card, .cot-fitting-card",
-          { y: 24, scale: 0.96, opacity: 0 },
-          {
-            y: 0,
-            scale: 1,
-            opacity: 1,
-            duration: 0.34,
-            stagger: 0.05,
-            ease: "power3.out",
-            clearProps: "transform,opacity",
-          },
-          0.32
-        )
-
-      // Animation des jauges circulaires SVG sur chaque commande
-      el.querySelectorAll<SVGCircleElement>(".cot-ring-fill").forEach((circle) => {
-        const target = Number(circle.dataset.offset ?? 0)
-        const total = Number(circle.dataset.total ?? 176)
-        gsap.fromTo(
-          circle,
-          { strokeDashoffset: total },
-          { strokeDashoffset: target, duration: 0.62, delay: 0.34, ease: "power3.out" }
-        )
-      })
     }, rootRef)
 
     return () => ctx.revert()
   }, [])
+
+  // GSAP ScrollTrigger bidirectionnel (scroll-down & scroll-up) sur les cartes en bas de page
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const ctx = gsap.context(() => {
+      el.querySelectorAll<HTMLElement>(".cot-section").forEach((sec) => {
+        const head = sec.querySelector<HTMLElement>(".cot-section-head")
+        const cards = sec.querySelectorAll<HTMLElement>(".cot-order-card, .cot-fitting-card, .cot-empty-card")
+
+        if (head) {
+          gsap.fromTo(
+            head,
+            { y: 28, opacity: 0 },
+            {
+              y: 0,
+              opacity: 1,
+              duration: 0.42,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: head,
+                start: "top 92%",
+                end: "bottom 6%",
+                toggleActions: "play reverse play reverse",
+                fastScrollEnd: true,
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+
+        if (cards.length > 0) {
+          gsap.fromTo(
+            cards,
+            { y: 44, scale: 0.955, opacity: 0 },
+            {
+              y: 0,
+              scale: 1,
+              opacity: 1,
+              duration: 0.46,
+              stagger: 0.07,
+              ease: "power3.out",
+              force3D: true,
+              scrollTrigger: {
+                trigger: cards[0],
+                start: "top 92%",
+                end: "bottom 5%",
+                toggleActions: "play reverse play reverse",
+                fastScrollEnd: true,
+                invalidateOnRefresh: true,
+              },
+            }
+          )
+        }
+      })
+
+      // Animation des jauges circulaires SVG synchronisée au scroll
+      el.querySelectorAll<SVGCircleElement>(".cot-ring-fill").forEach((circle) => {
+        const target = Number(circle.dataset.offset ?? 0)
+        const total = Number(circle.dataset.total ?? 176)
+        const card = circle.closest(".cot-order-card")
+        gsap.fromTo(
+          circle,
+          { strokeDashoffset: total },
+          {
+            strokeDashoffset: target,
+            duration: 0.65,
+            ease: "power3.out",
+            scrollTrigger: card
+              ? {
+                  trigger: card,
+                  start: "top 92%",
+                  end: "bottom 5%",
+                  toggleActions: "play reverse play reverse",
+                  fastScrollEnd: true,
+                  invalidateOnRefresh: true,
+                }
+              : undefined,
+          }
+        )
+      })
+    }, rootRef)
+
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 120)
+    return () => {
+      window.clearTimeout(refreshId)
+      ctx.revert()
+    }
+  }, [myOrders.length, myFittings.length])
 
   // Toute nouvelle chorégraphie GSAP de sortie "Divergence & Voile de Soie"
   const leaveWithGsap = (to: string) => {

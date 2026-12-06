@@ -393,29 +393,32 @@
   color: var(--cot-card);
 }
 
-/* Double graphique 50% / 50% */
+/* Double graphique 50% / 50% — hauteur agrandie pour occuper tout le premier écran (above-the-fold) */
 .cot-charts-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
   align-items: stretch;
+  min-height: clamp(410px, 52vh, 560px);
 }
 
 @media (max-width: 1024px) {
   .cot-charts-grid {
     grid-template-columns: 1fr;
+    min-height: auto;
   }
 }
 
 /* Courbe de progression */
 .cot-spline-card {
-  padding: 1.45rem 1.65rem;
+  padding: 1.75rem 1.9rem;
   border-radius: 26px;
   background: var(--cot-card);
   border: 1px solid var(--cot-line);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-height: 100%;
 }
 
 .cot-pct-pill.is-tone-ahead {
@@ -520,13 +523,17 @@
 
 .cot-spline-wrap {
   width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 0.75rem 0;
   overflow-x: auto;
 }
 
 .cot-spline-svg {
   width: 100%;
   min-width: 0;
-  height: auto;
+  height: clamp(235px, 31vh, 330px);
   display: block;
 }
 
