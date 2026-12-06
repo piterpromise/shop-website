@@ -26,12 +26,14 @@
   --cot-line: rgba(216, 200, 184, 0.14);
 }
 
-/* Voile de soie GSAP pour entrée / sortie cinématique */
+/* Voile de soie GSAP pour entrée / sortie cinématique (invisible par défaut) */
 .cot-curtain {
   position: fixed;
   inset: 0;
   z-index: 120;
   pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
   background: linear-gradient(145deg, #1b1612 0%, #2b2119 52%, #171310 100%);
   will-change: clip-path, opacity;
 }

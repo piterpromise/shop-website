@@ -78,7 +78,6 @@ export default function ClientOrderTracker({
   const toggleSliderRef = useRef<HTMLSpanElement>(null)
   const toggleBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
   const curtainRef = useRef<HTMLDivElement>(null)
-  const hasEnteredRef = useRef(false)
 
   useEffect(() => {
     const onScroll = () => setHeaderScrolled(window.scrollY > 14)
@@ -331,26 +330,22 @@ export default function ClientOrderTracker({
     }
   }, [activeOrder?.id, activeStageIndex, deadlineAnalysis.workPct, deadlineAnalysis.timeElapsedPct])
 
-  // Toute nouvelle chorégraphie GSAP d'entrée "Voile de Soie & Convergence" (100% GPU, rapide et fluide)
+  // Toute nouvelle chorégraphie GSAP d'entrée "Voile de Soie & Convergence" (100% GPU, compatible React StrictMode)
   useLayoutEffect(() => {
     const el = rootRef.current
-    if (!el || hasEnteredRef.current) return
-    hasEnteredRef.current = true
+    if (!el) return
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { force3D: true, overwrite: "auto" } })
       const curtain = curtainRef.current
       if (curtain) {
         tl.fromTo(
           curtain,
-          { clipPath: "inset(0% 0% 0% 0%)", opacity: 1 },
+          { clipPath: "inset(0% 0% 0% 0%)", autoAlpha: 1 },
           {
             clipPath: "inset(0% 0% 100% 0%)",
-            opacity: 0.92,
-            duration: 0.44,
+            autoAlpha: 0,
+            duration: 0.42,
             ease: "expo.inOut",
-            onComplete: () => {
-              gsap.set(curtain, { opacity: 0 })
-            },
           },
           0
         )
@@ -518,8 +513,8 @@ export default function ClientOrderTracker({
     if (curtain) {
       tl.fromTo(
         curtain,
-        { clipPath: "inset(100% 0% 0% 0%)", opacity: 1 },
-        { clipPath: "inset(0% 0% 0% 0%)", opacity: 1, duration: 0.28, ease: "expo.inOut" },
+        { clipPath: "inset(100% 0% 0% 0%)", autoAlpha: 1 },
+        { clipPath: "inset(0% 0% 0% 0%)", autoAlpha: 1, duration: 0.28, ease: "expo.inOut" },
         0.08
       )
     }
