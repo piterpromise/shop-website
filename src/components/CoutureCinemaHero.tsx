@@ -61,7 +61,7 @@ interface CoutureCinemaHeroProps {
   onPrimaryCta: () => void
 }
 
-const AUTOPLAY_DURATION = 7.5
+const AUTOPLAY_DURATION = 180
 const PORTAL_DURATION = 0.64
 const CURSOR_IDLE_RESUME_MS = 450
 
