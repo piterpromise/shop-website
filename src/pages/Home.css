@@ -10893,14 +10893,27 @@
   gap: 1.65rem 1.35rem;
 }
 
-.contact-form-fields .contact-textarea-wrap,
-.contact-form-fields .contact-submit-row {
-  margin-top: 0;
+.contact-form-fields .contact-textarea-wrap {
+  margin-top: 0.55rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-form-fields .contact-textarea-wrap .input-effect {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.contact-form-fields .contact-textarea {
+  flex: 1;
+  min-height: 150px;
 }
 
 .contact-form-fields .contact-submit-row {
-  margin-top: auto;
-  padding-top: 0.25rem;
+  margin-top: 0.25rem;
+  padding-top: 0.15rem;
 }
 
 /* Effect-21 Adaptive Hero Colors inside Contact Form Card */
