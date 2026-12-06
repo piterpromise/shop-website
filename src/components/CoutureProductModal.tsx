@@ -314,6 +314,13 @@ export default function CoutureProductModal({
     return () => {
       window.removeEventListener("keydown", handleKeyDown)
       openTl.kill()
+      if (origin.sourceEl) {
+        gsap.set(origin.sourceEl, {
+          autoAlpha: 1,
+          pointerEvents: "auto",
+          clearProps: "opacity,visibility,pointerEvents",
+        })
+      }
     }
   }, [product, origin])
 
@@ -342,7 +349,11 @@ export default function CoutureProductModal({
 
     if (!popupEl || !imageColEl || !backdropEl) {
       if (sourceEl) {
-        gsap.set(sourceEl, { autoAlpha: 1, pointerEvents: "auto" })
+        gsap.set(sourceEl, {
+          autoAlpha: 1,
+          pointerEvents: "auto",
+          clearProps: "opacity,visibility,pointerEvents",
+        })
       }
       onClose()
       return
@@ -358,7 +369,11 @@ export default function CoutureProductModal({
     const closeTl = gsap.timeline({
       onComplete: () => {
         if (sourceEl) {
-          gsap.set(sourceEl, { autoAlpha: 1, pointerEvents: "auto" })
+          gsap.set(sourceEl, {
+            autoAlpha: 1,
+            pointerEvents: "auto",
+            clearProps: "opacity,visibility,pointerEvents",
+          })
         }
         onClose()
       },
@@ -650,6 +665,13 @@ export default function CoutureProductModal({
                     product.colors[selectedColorIndex]?.name || "Sur-Mesure"
                   const chosenSize = selectedSize || product.sizes[0] || "Sur-Mesure"
                   if (onOrderModel) {
+                    if (origin?.sourceEl) {
+                      gsap.set(origin.sourceEl, {
+                        autoAlpha: 1,
+                        pointerEvents: "auto",
+                        clearProps: "opacity,visibility,pointerEvents",
+                      })
+                    }
                     onOrderModel(product, chosenColor, chosenSize)
                     return
                   }
