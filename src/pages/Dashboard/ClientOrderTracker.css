@@ -14,7 +14,7 @@
   background-color: var(--cot-bg);
   color: var(--cot-ink);
   font-family: var(--font-sans, "Poppins", sans-serif);
-  padding: 1.5rem 0 4rem;
+  padding: 5.75rem 0 4rem;
 }
 
 .cot-root.is-dark {
@@ -27,19 +27,41 @@
 }
 
 .cot-shell {
-  width: min(1180px, 92%);
+  width: 90vw;
+  max-width: 1760px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: 1.45rem;
 }
 
 .cot-header {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90vw;
+  max-width: 1760px;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   flex-wrap: wrap;
+  padding: 0.62rem 1.15rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--cot-card) 94%, transparent);
+  border: 1px solid var(--cot-line);
+  box-shadow: 0 10px 28px -18px rgba(24, 20, 16, 0.16);
+  transition: background-color 0.28s ease, box-shadow 0.28s ease, backdrop-filter 0.28s ease, border-color 0.28s ease;
+}
+
+.cot-header.is-scrolled {
+  background: color-mix(in srgb, var(--cot-card) 72%, transparent);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border-color: color-mix(in srgb, var(--cot-accent) 20%, var(--cot-line));
+  box-shadow: 0 16px 38px -16px rgba(24, 20, 16, 0.26);
 }
 
 .cot-header-left,
@@ -244,12 +266,208 @@
   color: var(--cot-muted);
 }
 
+/* Menu Toggle des tenues commandées */
+.cot-outfit-toggle-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 1rem;
+  border-radius: 20px;
+  background: var(--cot-card);
+  border: 1px solid var(--cot-line);
+}
+
+.cot-outfit-toggle-caption {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cot-muted);
+  white-space: nowrap;
+}
+
+.cot-outfit-toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--cot-surface);
+  border: 1px solid var(--cot-line);
+  overflow-x: auto;
+  scrollbar-width: none;
+  max-width: 100%;
+}
+
+.cot-outfit-toggle-track::-webkit-scrollbar {
+  display: none;
+}
+
+.cot-outfit-toggle-slider {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 999px;
+  background: var(--cot-ink);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.cot-outfit-toggle-btn {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.42rem 0.85rem 0.42rem 0.48rem;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  color: var(--cot-ink);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.22s ease;
+}
+
+.cot-outfit-toggle-btn.is-active {
+  color: var(--cot-card);
+}
+
+.cot-toggle-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+}
+
+.cot-toggle-label {
+  max-width: 210px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cot-toggle-pct {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(184, 93, 56, 0.16);
+  color: var(--cot-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.cot-outfit-toggle-btn.is-active .cot-toggle-pct {
+  background: rgba(255, 255, 255, 0.18);
+  color: var(--cot-card);
+}
+
+/* Double graphique 50% / 50% */
+.cot-charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+@media (max-width: 1024px) {
+  .cot-charts-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* Courbe de progression */
 .cot-spline-card {
-  padding: 1.6rem 1.85rem;
+  padding: 1.45rem 1.65rem;
   border-radius: 26px;
   background: var(--cot-card);
   border: 1px solid var(--cot-line);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.cot-pct-pill.is-tone-ahead {
+  background: rgba(46, 125, 91, 0.15);
+  color: #2e7d5b;
+}
+
+.cot-pct-pill.is-tone-watch {
+  background: rgba(217, 119, 6, 0.16);
+  color: #b45309;
+}
+
+.cot-ratio-legend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  margin-top: 0.85rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--cot-line);
+  font-size: 0.76rem;
+  color: var(--cot-muted);
+}
+
+.cot-ratio-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+.cot-ratio-stat strong {
+  color: var(--cot-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.cot-ratio-swatch {
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  display: inline-block;
+  background: var(--cot-accent);
+}
+
+.cot-ratio-swatch.is-tone-ahead {
+  background: #2e7d5b;
+}
+
+.cot-ratio-swatch.is-tone-watch {
+  background: #d97706;
+}
+
+.cot-ratio-swatch.is-target {
+  background: transparent;
+  border-top: 2.5px dashed var(--cot-muted);
+  height: 0;
+}
+
+.cot-ratio-verdict {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(184, 93, 56, 0.12);
+  color: var(--cot-accent);
+}
+
+.cot-ratio-verdict.is-tone-ahead {
+  background: rgba(46, 125, 91, 0.14);
+  color: #2e7d5b;
+}
+
+.cot-ratio-verdict.is-tone-watch {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
 }
 
 .cot-section-head {
@@ -284,7 +502,7 @@
 
 .cot-spline-svg {
   width: 100%;
-  min-width: 560px;
+  min-width: 0;
   height: auto;
   display: block;
 }
@@ -301,21 +519,50 @@
   font-weight: 700;
 }
 
-/* Cartes de commandes */
+/* Cartes de commandes — 3 cartes sur une ligne sur desktop */
 .cot-orders-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1.15rem;
 }
 
+@media (max-width: 1180px) {
+  .cot-orders-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 740px) {
+  .cot-orders-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cot-shell,
+  .cot-header {
+    width: 94vw;
+  }
+}
+
 .cot-order-card {
-  padding: 1.45rem 1.55rem;
+  padding: 1.35rem 1.4rem;
   border-radius: 22px;
   background: var(--cot-card);
-  border: 1px solid var(--cot-line);
+  border: 1.5px solid var(--cot-line);
   display: flex;
   flex-direction: column;
-  gap: 1.15rem;
+  gap: 1.05rem;
+  cursor: pointer;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease, transform 0.22s ease;
+}
+
+.cot-order-card:hover {
+  border-color: color-mix(in srgb, var(--cot-accent) 42%, var(--cot-line));
+  transform: translateY(-2px);
+}
+
+.cot-order-card.is-selected {
+  border-color: var(--cot-accent);
+  box-shadow: 0 14px 34px -20px rgba(184, 93, 56, 0.36);
 }
 
 .cot-order-top {

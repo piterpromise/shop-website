@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import { useNavigate } from "react-router-dom"
 import gsap from "gsap"
 import {
+  Activity,
   AlertTriangle,
   ArrowLeft,
   CalendarDays,
@@ -70,7 +71,19 @@ export default function ClientOrderTracker({
   const [liveData, setLiveData] = useState<DashData>(data)
   const [syncing, setSyncing] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [selectedOrderId, setSelectedOrderId] = useState<string>("")
+  const [headerScrolled, setHeaderScrolled] = useState(false)
   const exitingRef = useRef(false)
+  const toggleBarRef = useRef<HTMLDivElement>(null)
+  const toggleSliderRef = useRef<HTMLSpanElement>(null)
+  const toggleBtnRefs = useRef<Record<string, HTMLButtonElement | null>>({})
+
+  useEffect(() => {
+    const onScroll = () => setHeaderScrolled(window.scrollY > 14)
+    onScroll()
+    window.addEventListener("scroll", onScroll, { passive: true })
+    return () => window.removeEventListener("scroll", onScroll)
+  }, [])
 
   useEffect(() => {
     setLiveData(data)
@@ -129,6 +142,22 @@ export default function ClientOrderTracker({
       .sort((a, b) => a.date.localeCompare(b.date))
   }, [liveData.fittings, user])
 
+  // Sélection par défaut de la première tenue pour piloter les 2 graphiques
+  useEffect(() => {
+    if (myOrders.length === 0) {
+      if (selectedOrderId) setSelectedOrderId("")
+      return
+    }
+    if (!selectedOrderId || !myOrders.some((o) => o.id === selectedOrderId)) {
+      setSelectedOrderId(myOrders[0].id)
+    }
+  }, [myOrders, selectedOrderId])
+
+  const activeOrder = useMemo(
+    () => myOrders.find((o) => o.id === selectedOrderId) ?? myOrders[0] ?? null,
+    [myOrders, selectedOrderId]
+  )
+
   const avgProgress = useMemo(() => {
     if (myOrders.length === 0) return myFittings.length > 0 ? 20 : 0
     const sum = myOrders.reduce((acc, o) => acc + getOrderProgressPct(o), 0)
@@ -137,14 +166,64 @@ export default function ClientOrderTracker({
 
   const nextFitting = myFittings.find((f) => f.status !== "ANNULE") ?? null
 
-  // Courbe SVG d'avancement sur les 5 étapes couture
+  // Courbe SVG d'avancement sur les 5 étapes couture (synchronisée sur la tenue choisie)
+  const activeOrderPct = activeOrder ? getOrderProgressPct(activeOrder) : avgProgress
   const activeStageIndex = useMemo(() => {
-    if (myOrders.length === 0) return myFittings.length > 0 ? 0 : -1
-    const maxIdx = Math.max(
-      ...myOrders.map((o) => (o.status === "LIVREE" ? 4 : Math.max(0, STEPS.indexOf(o.step))))
-    )
-    return maxIdx
-  }, [myOrders, myFittings.length])
+    if (activeOrder) {
+      return activeOrder.status === "LIVREE" ? 4 : Math.max(0, STEPS.indexOf(activeOrder.step))
+    }
+    return myFittings.length > 0 ? 0 : -1
+  }, [activeOrder, myFittings.length])
+
+  // Analyse Ratio Échéance vs Évolution du travail pour la tenue sélectionnée
+  const deadlineAnalysis = useMemo(() => {
+    if (!activeOrder) {
+      return {
+        workPct: 0,
+        timeElapsedPct: 0,
+        paceRatio: 100,
+        remainingDays: 0,
+        delayDays: 0,
+        effectiveDue: "",
+        tone: "on-track" as "ahead" | "on-track" | "watch",
+        statusLabel: "En attente de commande",
+      }
+    }
+    const workPct = getOrderProgressPct(activeOrder)
+    const delayDays = activeOrder.delayDays ?? 0
+    const effectiveDue = delayDays > 0 ? addDaysIso(activeOrder.dueDate, delayDays) : activeOrder.dueDate
+    const remainingDays = daysUntil(effectiveDue)
+    const cycleDays = Math.max(21, remainingDays + 14)
+    const timeElapsedPct =
+      remainingDays <= 0
+        ? 100
+        : Math.max(8, Math.min(96, Math.round(((cycleDays - remainingDays) / cycleDays) * 100)))
+    const paceRatio = Math.min(180, Math.round((workPct / Math.max(10, timeElapsedPct)) * 100))
+
+    let tone: "ahead" | "on-track" | "watch" = "on-track"
+    let statusLabel = "Rythme conforme à l'échéance"
+    if (workPct >= 95 || paceRatio >= 112) {
+      tone = "ahead"
+      statusLabel = "En avance sur l'échéance"
+    } else if (delayDays > 0 || paceRatio < 82) {
+      tone = "watch"
+      statusLabel =
+        delayDays > 0
+          ? `Marge d'imprévu (+${delayDays}j)`
+          : "Cadence atelier à surveiller"
+    }
+
+    return {
+      workPct,
+      timeElapsedPct,
+      paceRatio,
+      remainingDays,
+      delayDays,
+      effectiveDue,
+      tone,
+      statusLabel,
+    }
+  }, [activeOrder])
 
   const stageNodes = useMemo(
     () => [
@@ -161,43 +240,107 @@ export default function ClientOrderTracker({
     "M 40 120 C 110 114, 120 102, 185 96 C 250 90, 265 76, 330 68 C 395 60, 410 48, 475 42 C 540 36, 560 26, 620 20"
   const areaPath = `${splinePath} L 620 148 L 40 148 Z`
 
-  // Chorégraphie GSAP d'entrée (rapide, fluide, 100% GPU)
+  // Courbes SVG du graphique Ratio Échéance vs Évolution du travail (viewBox 0 0 560 165)
+  const ratioGeometry = useMemo(() => {
+    const startX = 42
+    const endX = 520
+    const baseY = 132
+    const topY = 22
+    const spanY = baseY - topY
+
+    const toY = (pct: number) => Math.round(baseY - (Math.max(0, Math.min(100, pct)) / 100) * spanY)
+    const timeX = Math.round(startX + (deadlineAnalysis.timeElapsedPct / 100) * (endX - startX))
+    const timeY = toY(deadlineAnalysis.timeElapsedPct)
+    const workY = toY(deadlineAnalysis.workPct)
+
+    // Courbe cible (échéance idéale de 0% à 100%)
+    const targetPath = `M ${startX} ${baseY} C 180 ${baseY - 26}, 360 ${topY + 26}, ${endX} ${topY}`
+    // Courbe réelle d'avancement travail jusqu'au point temps actuel
+    const midX = Math.round((startX + timeX) / 2)
+    const midY = Math.round((baseY + workY) / 2 + 8)
+    const workPath = `M ${startX} ${baseY} Q ${midX} ${midY}, ${timeX} ${workY}`
+    const workArea = `${workPath} L ${timeX} ${baseY} L ${startX} ${baseY} Z`
+
+    return { startX, endX, baseY, topY, timeX, timeY, workY, targetPath, workPath, workArea }
+  }, [deadlineAnalysis.timeElapsedPct, deadlineAnalysis.workPct])
+
+  // Glissement GSAP de la pastille active dans le menu toggle des tenues
+  useLayoutEffect(() => {
+    if (!activeOrder) return
+    const slider = toggleSliderRef.current
+    const btn = toggleBtnRefs.current[activeOrder.id]
+    if (!slider || !btn) return
+    gsap.to(slider, {
+      x: btn.offsetLeft,
+      width: btn.offsetWidth,
+      opacity: 1,
+      duration: 0.3,
+      ease: "power3.out",
+      force3D: true,
+      overwrite: "auto",
+    })
+  }, [activeOrder, myOrders.length])
+
+  // Ré-animation GSAP fluide des 2 courbes dès qu'on change de tenue dans le toggle
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    const splineEl = el.querySelector<SVGPathElement>(".cot-spline-active")
+    if (splineEl) {
+      try {
+        const len = splineEl.getTotalLength()
+        const targetOffset =
+          activeStageIndex < 0
+            ? len
+            : len * (1 - Math.min(1, (activeStageIndex + 1) / STEPS.length))
+        gsap.killTweensOf(splineEl)
+        gsap.fromTo(
+          splineEl,
+          { strokeDasharray: len, strokeDashoffset: len },
+          { strokeDashoffset: targetOffset, duration: 0.52, ease: "power3.out" }
+        )
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const ratioEl = el.querySelector<SVGPathElement>(".cot-ratio-work-path")
+    if (ratioEl) {
+      try {
+        const len = ratioEl.getTotalLength()
+        gsap.killTweensOf(ratioEl)
+        gsap.fromTo(
+          ratioEl,
+          { strokeDasharray: len, strokeDashoffset: len },
+          { strokeDashoffset: 0, duration: 0.56, ease: "power3.out" }
+        )
+      } catch {
+        /* ignore */
+      }
+    }
+
+    const dots = el.querySelectorAll<SVGGElement>(".cot-stage-dot, .cot-ratio-dot")
+    if (dots.length > 0) {
+      gsap.fromTo(
+        dots,
+        { scale: 0.65, opacity: 0.2, transformOrigin: "center center" },
+        { scale: 1, opacity: 1, duration: 0.28, stagger: 0.03, ease: "back.out(1.7)", clearProps: "transform,opacity" }
+      )
+    }
+  }, [activeOrder?.id, activeStageIndex, deadlineAnalysis.workPct, deadlineAnalysis.timeElapsedPct])
+
+  // Chorégraphie GSAP d'entrée initiale (rapide, fluide, 100% GPU)
   useLayoutEffect(() => {
     const el = rootRef.current
     if (!el) return
     const ctx = gsap.context(() => {
       const tl = gsap.timeline({ defaults: { force3D: true, overwrite: "auto" } })
-      const pathEl = el.querySelector<SVGPathElement>(".cot-spline-active")
-      if (pathEl) {
-        try {
-          const len = pathEl.getTotalLength()
-          const targetOffset =
-            activeStageIndex < 0
-              ? len
-              : len * (1 - Math.min(1, (activeStageIndex + 1) / STEPS.length))
-          gsap.set(pathEl, { strokeDasharray: len, strokeDashoffset: len })
-          tl.to(
-            pathEl,
-            { strokeDashoffset: targetOffset, duration: 0.72, ease: "power3.out" },
-            0.18
-          )
-        } catch {
-          /* ignore */
-        }
-      }
-
       tl.fromTo(
-        ".cot-header",
-        { y: -14, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.28, ease: "power3.out", clearProps: "transform,opacity" },
+        ".cot-hero-card",
+        { y: 18, scale: 0.985, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "power3.out", clearProps: "transform,opacity" },
         0
       )
-        .fromTo(
-          ".cot-hero-card",
-          { y: 18, scale: 0.98, opacity: 0 },
-          { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "power3.out", clearProps: "transform,opacity" },
-          0.05
-        )
         .fromTo(
           ".cot-kpi",
           { y: 14, scale: 0.96, opacity: 0 },
@@ -210,26 +353,13 @@ export default function ClientOrderTracker({
             ease: "power3.out",
             clearProps: "transform,opacity",
           },
+          0.06
+        )
+        .fromTo(
+          ".cot-outfit-toggle-bar, .cot-spline-card",
+          { y: 16, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.32, stagger: 0.05, ease: "power3.out", clearProps: "transform,opacity" },
           0.1
-        )
-        .fromTo(
-          ".cot-spline-card",
-          { y: 18, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.34, ease: "power3.out", clearProps: "transform,opacity" },
-          0.14
-        )
-        .fromTo(
-          ".cot-stage-dot",
-          { scale: 0, opacity: 0, transformOrigin: "center center" },
-          {
-            scale: 1,
-            opacity: 1,
-            duration: 0.26,
-            stagger: 0.045,
-            ease: "back.out(1.8)",
-            clearProps: "transform,opacity",
-          },
-          0.26
         )
         .fromTo(
           ".cot-order-card, .cot-fitting-card",
@@ -237,12 +367,12 @@ export default function ClientOrderTracker({
           {
             y: 0,
             opacity: 1,
-            duration: 0.32,
-            stagger: 0.05,
+            duration: 0.3,
+            stagger: 0.045,
             ease: "power3.out",
             clearProps: "transform,opacity",
           },
-          0.22
+          0.18
         )
 
       // Animation des jauges circulaires SVG sur chaque commande
@@ -252,13 +382,13 @@ export default function ClientOrderTracker({
         gsap.fromTo(
           circle,
           { strokeDashoffset: total },
-          { strokeDashoffset: target, duration: 0.65, delay: 0.28, ease: "power3.out" }
+          { strokeDashoffset: target, duration: 0.6, delay: 0.22, ease: "power3.out" }
         )
       })
     }, rootRef)
 
     return () => ctx.revert()
-  }, [activeStageIndex, myOrders.length, myFittings.length])
+  }, [myOrders.length, myFittings.length])
 
   // Chorégraphie GSAP de sortie avant navigation
   const leaveWithGsap = (to: string) => {
@@ -288,8 +418,8 @@ export default function ClientOrderTracker({
   return (
     <div ref={rootRef} className={`cot-root ${theme === "dark" ? "is-dark" : ""}`}>
       <div className="cot-shell">
-        {/* Barre supérieure dédiée Cliente */}
-        <header className="cot-header">
+        {/* Barre supérieure dédiée Cliente (90vw, fixed, légèrement transparente au scroll) */}
+        <header className={`cot-header ${headerScrolled ? "is-scrolled" : ""}`}>
           <div className="cot-header-left">
             <button
               type="button"
@@ -379,93 +509,293 @@ export default function ClientOrderTracker({
           </div>
         </section>
 
-        {/* Courbe visuelle animée des 5 étapes de confection */}
-        <section className="cot-spline-card">
-          <div className="cot-section-head">
-            <div>
-              <span className="cot-kicker">
-                <Scissors size={13} /> Courbe de Progression Haute Couture
-              </span>
-              <h2>Parcours de confection de votre silhouette</h2>
-            </div>
-            <span className="cot-pct-pill">{avgProgress}% complété</span>
-          </div>
-
-          <div className="cot-spline-wrap">
-            <svg viewBox="0 0 660 165" className="cot-spline-svg" role="img" aria-label="Courbe d'avancement des étapes couture">
-              <defs>
-                <linearGradient id="cotAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#b85d38" stopOpacity="0.26" />
-                  <stop offset="100%" stopColor="#b85d38" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-
-              {/* Lignes repères horizontales */}
-              {[35, 75, 115].map((y) => (
-                <line
-                  key={y}
-                  x1="28"
-                  y1={y}
-                  x2="632"
-                  y2={y}
-                  stroke="currentColor"
-                  strokeOpacity="0.08"
-                  strokeDasharray="4 6"
-                />
-              ))}
-
-              {/* Aire douce + courbe de fond */}
-              <path d={areaPath} fill="url(#cotAreaGrad)" />
-              <path
-                d={splinePath}
-                fill="none"
-                stroke="currentColor"
-                strokeOpacity="0.14"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-
-              {/* Courbe active dessinée par GSAP */}
-              <path
-                className="cot-spline-active"
-                d={splinePath}
-                fill="none"
-                stroke="#b85d38"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-              />
-
-              {/* Jalons des 5 étapes */}
-              {stageNodes.map((n, idx) => {
-                const reached = idx <= activeStageIndex
-                const current = idx === activeStageIndex
+        {/* Menu Toggle par tenue pour basculer les 2 courbes */}
+        {myOrders.length > 0 && (
+          <div className="cot-outfit-toggle-bar" role="tablist" aria-label="Sélectionner une tenue pour analyser sa courbe">
+            <span className="cot-outfit-toggle-caption">Tenue analysée</span>
+            <div ref={toggleBarRef} className="cot-outfit-toggle-track">
+              <span ref={toggleSliderRef} className="cot-outfit-toggle-slider" aria-hidden="true" />
+              {myOrders.map((o) => {
+                const isSelected = activeOrder?.id === o.id
+                const shortTitle = o.creation.split("(")[0].trim()
+                const pct = getOrderProgressPct(o)
                 return (
-                  <g key={n.step} className="cot-stage-dot">
-                    {current && (
-                      <circle cx={n.x} cy={n.y} r="13" fill="#b85d38" fillOpacity="0.18" />
-                    )}
-                    <circle
-                      cx={n.x}
-                      cy={n.y}
-                      r={current ? 7 : 5.5}
-                      fill={reached ? "#b85d38" : "var(--cot-card)"}
-                      stroke="#b85d38"
-                      strokeWidth="2.5"
-                    />
-                    <text
-                      x={n.x}
-                      y="156"
-                      textAnchor="middle"
-                      className={`cot-stage-label ${reached ? "is-reached" : ""}`}
-                    >
-                      {STEP_LABEL[n.step]}
-                    </text>
-                  </g>
+                  <button
+                    key={o.id}
+                    ref={(el) => {
+                      toggleBtnRefs.current[o.id] = el
+                    }}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`cot-outfit-toggle-btn ${isSelected ? "is-active" : ""}`}
+                    onClick={() => setSelectedOrderId(o.id)}
+                  >
+                    {o.image && <img src={o.image} alt="" className="cot-toggle-thumb" />}
+                    <span className="cot-toggle-label">{shortTitle}</span>
+                    <span className="cot-toggle-pct">{pct}%</span>
+                  </button>
                 )
               })}
-            </svg>
+            </div>
           </div>
-        </section>
+        )}
+
+        {/* Double Graphique 50% / 50% : Courbe de confection + Ratio Échéance / Travail */}
+        <div className="cot-charts-grid">
+          {/* Gauche 50% : Courbe visuelle animée des 5 étapes de confection */}
+          <section className="cot-spline-card">
+            <div className="cot-section-head">
+              <div>
+                <span className="cot-kicker">
+                  <Scissors size={13} /> Courbe de Progression Haute Couture
+                </span>
+                <h2>
+                  {activeOrder
+                    ? activeOrder.creation.split("(")[0].trim()
+                    : "Parcours de confection de votre silhouette"}
+                </h2>
+              </div>
+              <span className="cot-pct-pill">{activeOrderPct}% complété</span>
+            </div>
+
+            <div className="cot-spline-wrap">
+              <svg viewBox="0 0 660 165" className="cot-spline-svg" role="img" aria-label="Courbe d'avancement des étapes couture">
+                <defs>
+                  <linearGradient id="cotAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#b85d38" stopOpacity="0.26" />
+                    <stop offset="100%" stopColor="#b85d38" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {/* Lignes repères horizontales */}
+                {[35, 75, 115].map((y) => (
+                  <line
+                    key={y}
+                    x1="28"
+                    y1={y}
+                    x2="632"
+                    y2={y}
+                    stroke="currentColor"
+                    strokeOpacity="0.08"
+                    strokeDasharray="4 6"
+                  />
+                ))}
+
+                {/* Aire douce + courbe de fond */}
+                <path d={areaPath} fill="url(#cotAreaGrad)" />
+                <path
+                  d={splinePath}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.14"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+
+                {/* Courbe active dessinée par GSAP */}
+                <path
+                  className="cot-spline-active"
+                  d={splinePath}
+                  fill="none"
+                  stroke="#b85d38"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+
+                {/* Jalons des 5 étapes */}
+                {stageNodes.map((n, idx) => {
+                  const reached = idx <= activeStageIndex
+                  const current = idx === activeStageIndex
+                  return (
+                    <g key={n.step} className="cot-stage-dot">
+                      {current && (
+                        <circle cx={n.x} cy={n.y} r="13" fill="#b85d38" fillOpacity="0.18" />
+                      )}
+                      <circle
+                        cx={n.x}
+                        cy={n.y}
+                        r={current ? 7 : 5.5}
+                        fill={reached ? "#b85d38" : "var(--cot-card)"}
+                        stroke="#b85d38"
+                        strokeWidth="2.5"
+                      />
+                      <text
+                        x={n.x}
+                        y="156"
+                        textAnchor="middle"
+                        className={`cot-stage-label ${reached ? "is-reached" : ""}`}
+                      >
+                        {STEP_LABEL[n.step]}
+                      </text>
+                    </g>
+                  )
+                })}
+              </svg>
+            </div>
+          </section>
+
+          {/* Droite 50% : Ratio Date d'échéance vs Évolution du travail */}
+          <section className="cot-spline-card cot-ratio-card">
+            <div className="cot-section-head">
+              <div>
+                <span className="cot-kicker">
+                  <Activity size={13} /> Cadence &amp; Échéance Atelier
+                </span>
+                <h2>Ratio Échéance vs Évolution du travail</h2>
+              </div>
+              <span className={`cot-pct-pill is-tone-${deadlineAnalysis.tone}`}>
+                Ratio {deadlineAnalysis.paceRatio}%
+              </span>
+            </div>
+
+            <div className="cot-spline-wrap">
+              <svg
+                viewBox="0 0 560 165"
+                className="cot-spline-svg cot-ratio-svg"
+                role="img"
+                aria-label="Analyse du ratio entre la date d'échéance et l'évolution du travail"
+              >
+                <defs>
+                  <linearGradient id="cotRatioGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop
+                      offset="0%"
+                      stopColor={deadlineAnalysis.tone === "ahead" ? "#2e7d5b" : deadlineAnalysis.tone === "watch" ? "#d97706" : "#b85d38"}
+                      stopOpacity="0.24"
+                    />
+                    <stop offset="100%" stopColor="#b85d38" stopOpacity="0" />
+                  </linearGradient>
+                </defs>
+
+                {[22, 58, 95, 132].map((y) => (
+                  <line
+                    key={y}
+                    x1="42"
+                    y1={y}
+                    x2="520"
+                    y2={y}
+                    stroke="currentColor"
+                    strokeOpacity="0.08"
+                    strokeDasharray="4 6"
+                  />
+                ))}
+
+                {/* Axe vertical "Aujourd'hui" */}
+                <line
+                  x1={ratioGeometry.timeX}
+                  y1={ratioGeometry.topY}
+                  x2={ratioGeometry.timeX}
+                  y2={ratioGeometry.baseY}
+                  stroke="currentColor"
+                  strokeOpacity="0.22"
+                  strokeDasharray="3 4"
+                />
+
+                {/* Courbe cible (rythme idéal jusqu'à l'échéance) */}
+                <path
+                  d={ratioGeometry.targetPath}
+                  fill="none"
+                  stroke="currentColor"
+                  strokeOpacity="0.28"
+                  strokeWidth="2.4"
+                  strokeDasharray="6 6"
+                  strokeLinecap="round"
+                />
+
+                {/* Aire + courbe réelle d'évolution du travail */}
+                <path d={ratioGeometry.workArea} fill="url(#cotRatioGrad)" />
+                <path
+                  className="cot-ratio-work-path"
+                  d={ratioGeometry.workPath}
+                  fill="none"
+                  stroke={
+                    deadlineAnalysis.tone === "ahead"
+                      ? "#2e7d5b"
+                      : deadlineAnalysis.tone === "watch"
+                        ? "#d97706"
+                        : "#b85d38"
+                  }
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+
+                {/* Point échéance théorique */}
+                <g className="cot-ratio-dot">
+                  <circle
+                    cx={ratioGeometry.timeX}
+                    cy={ratioGeometry.timeY}
+                    r="5"
+                    fill="var(--cot-card)"
+                    stroke="var(--cot-muted)"
+                    strokeWidth="2.2"
+                  />
+                </g>
+
+                {/* Point avancement réel du travail */}
+                <g className="cot-ratio-dot">
+                  <circle
+                    cx={ratioGeometry.timeX}
+                    cy={ratioGeometry.workY}
+                    r="12"
+                    fill={
+                      deadlineAnalysis.tone === "ahead"
+                        ? "#2e7d5b"
+                        : deadlineAnalysis.tone === "watch"
+                          ? "#d97706"
+                          : "#b85d38"
+                    }
+                    fillOpacity="0.18"
+                  />
+                  <circle
+                    cx={ratioGeometry.timeX}
+                    cy={ratioGeometry.workY}
+                    r="6.5"
+                    fill={
+                      deadlineAnalysis.tone === "ahead"
+                        ? "#2e7d5b"
+                        : deadlineAnalysis.tone === "watch"
+                          ? "#d97706"
+                          : "#b85d38"
+                    }
+                    stroke="var(--cot-card)"
+                    strokeWidth="2.2"
+                  />
+                </g>
+
+                {/* Jalons d'axes */}
+                <text x="42" y="154" textAnchor="start" className="cot-stage-label">
+                  Début
+                </text>
+                <text x={ratioGeometry.timeX} y="154" textAnchor="middle" className="cot-stage-label is-reached">
+                  Aujourd&apos;hui ({deadlineAnalysis.timeElapsedPct}%)
+                </text>
+                <text x="520" y="154" textAnchor="end" className="cot-stage-label">
+                  {activeOrder
+                    ? `Échéance (${deadlineAnalysis.remainingDays >= 0 ? `J-${deadlineAnalysis.remainingDays}` : "Passée"})`
+                    : "Échéance"}
+                </text>
+              </svg>
+            </div>
+
+            <div className="cot-ratio-legend">
+              <div className="cot-ratio-stat">
+                <i className={`cot-ratio-swatch is-tone-${deadlineAnalysis.tone}`} />
+                <span>
+                  Travail : <strong>{deadlineAnalysis.workPct}%</strong>
+                </span>
+              </div>
+              <div className="cot-ratio-stat">
+                <i className="cot-ratio-swatch is-target" />
+                <span>
+                  Temps écoulé : <strong>{deadlineAnalysis.timeElapsedPct}%</strong>
+                </span>
+              </div>
+              <span className={`cot-ratio-verdict is-tone-${deadlineAnalysis.tone}`}>
+                {deadlineAnalysis.statusLabel}
+              </span>
+            </div>
+          </section>
+        </div>
 
         {/* Cartes détaillées de progression de ses commandes */}
         <section className="cot-section">
@@ -513,7 +843,11 @@ export default function ClientOrderTracker({
                 const paidPct = o.total > 0 ? Math.min(100, Math.round((o.deposit / o.total) * 100)) : 0
 
                 return (
-                  <article key={o.id} className="cot-order-card">
+                  <article
+                    key={o.id}
+                    className={`cot-order-card ${activeOrder?.id === o.id ? "is-selected" : ""}`}
+                    onClick={() => setSelectedOrderId(o.id)}
+                  >
                     <div className="cot-order-top">
                       <div className="cot-order-identity">
                         {o.image && (
