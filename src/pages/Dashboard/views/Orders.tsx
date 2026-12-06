@@ -1,9 +1,33 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ChevronRight, Clock3, Euro, Gem, Hash, Mail, Pencil, Plus, Scissors, Search, Trash2, User, Wallet, Workflow } from "lucide-react";
+import { CalendarDays, ChevronRight, Clock3, Euro, Gem, Hash, Mail, Pencil, Plus, Scissors, Search, Trash2, User, Wallet, Workflow } from "lucide-react";
 import { Chips, Confirm, Empty, Field20, Field21, Modal, PageHead, Select21, cx } from "../ui";
 import { STATUS_LABEL, STEPS, STEP_LABEL, daysUntil, euro, fmtDay, isoDay, uid, useDash, type Order, type OrderStatus, type Step } from "../store";
 
 type Filter = "ALL" | OrderStatus;
+
+function parseStructuredNotes(rawNotes: string): { entries: { label: string; value: string }[]; raw: string } {
+  const clean = (rawNotes || "").trim();
+  if (!clean) return { entries: [], raw: "" };
+  const segments = clean
+    .split(/\s*\|\s*/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (segments.length <= 1) return { entries: [], raw: clean };
+
+  const entries: { label: string; value: string }[] = [];
+  for (const seg of segments) {
+    if (/^image du mod[eè]le/i.test(seg)) continue;
+    const colonIdx = seg.indexOf(":");
+    if (colonIdx > 0 && colonIdx < 48) {
+      const label = seg.slice(0, colonIdx).trim();
+      const value = seg.slice(colonIdx + 1).trim();
+      if (value) entries.push({ label, value });
+    } else {
+      entries.push({ label: "Note", value: seg });
+    }
+  }
+  return { entries, raw: "" };
+}
 
 export default function Orders() {
   const { data, update, intent, clearIntent, notify, privateMode } = useDash();
@@ -220,48 +244,157 @@ export default function Orders() {
           </>
         }
       >
-        <div className="cd-form-grid">
-          <Field21 label="N° de dossier" icon={Hash} value={form.ref} onChange={(v) => set("ref", v)} />
-          <Field21 label="Échéance" icon={CalendarDays} type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} />
-          <Field21 label="Cliente" icon={User} value={form.client} onChange={(v) => set("client", v)} required autoFocus />
-          <Field21 label="E-mail" icon={Mail} type="email" value={form.email} onChange={(v) => set("email", v)} />
-          <Select21
-            className="cd-span-2"
-            label="Création commandée"
-            icon={Gem}
-            value={form.creation}
-            onChange={(v) => {
-              const c = data.creations.find((x) => x.title === v);
-              setForm((f) => ({ ...f, creation: v, total: c && !editing ? c.price : f.total }));
-            }}
-            options={[...new Set([...data.creations.map((c) => c.title), form.creation])].filter(Boolean).map((t) => ({ value: t, label: t }))}
-          />
-          <Field21 label="Montant total (€)" icon={Euro} type="number" min={0} value={String(form.total || "")} onChange={(v) => set("total", Number(v) || 0)} />
-          <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
-          <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
-          <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
-          <Select21
-            label="Marge d'erreur (imprévu)"
-            icon={Clock3}
-            value={String(form.delayDays ?? 0)}
-            onChange={(v) => set("delayDays", Number(v) || 0)}
-            options={[
-              { value: "0", label: "Aucune (date respectée)" },
-              { value: "1", label: "+1 jour d'imprévu" },
-              { value: "2", label: "+2 jours d'imprévu" },
-              { value: "3", label: "+3 jours d'imprévu" },
-              { value: "5", label: "+5 jours d'imprévu" },
-              { value: "7", label: "+1 semaine (7 jours)" },
-            ]}
-          />
-          <Field21
-            label="Motif imprévu (optionnel)"
-            icon={AlertTriangle}
-            value={form.delayReason ?? ""}
-            onChange={(v) => set("delayReason", v)}
-          />
-          <Field20 className="cd-span-2" label="Notes & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
-        </div>
+        {editing ? (
+          <div className="cd-order-modal-stack">
+            {/* 1. Informations Cliente & Commande (Lecture seule — non modifiables) */}
+            <div className="cd-order-readonly-card">
+              <div className="cd-order-section-label">Informations de la commande (cliente)</div>
+              <div className="cd-order-info-list">
+                <div className="cd-order-info-row">
+                  <span className="cd-order-info-k">Numéro de dossier</span>
+                  <span className="cd-order-info-dots" aria-hidden="true" />
+                  <span className="cd-order-info-v is-mono">{form.ref}</span>
+                </div>
+                <div className="cd-order-info-row">
+                  <span className="cd-order-info-k">Cliente</span>
+                  <span className="cd-order-info-dots" aria-hidden="true" />
+                  <span className="cd-order-info-v">{form.client || "—"}</span>
+                </div>
+                <div className="cd-order-info-row">
+                  <span className="cd-order-info-k">E-mail</span>
+                  <span className="cd-order-info-dots" aria-hidden="true" />
+                  <span className="cd-order-info-v">{form.email || "—"}</span>
+                </div>
+                {(() => {
+                  const parsed = parseStructuredNotes(form.notes);
+                  const phoneFromNotes = parsed.entries.find((e) => /t[eé]l[eé]phone/i.test(e.label))?.value;
+                  const resolvedPhone = form.phone || phoneFromNotes || "";
+                  return resolvedPhone ? (
+                    <div className="cd-order-info-row">
+                      <span className="cd-order-info-k">Téléphone</span>
+                      <span className="cd-order-info-dots" aria-hidden="true" />
+                      <span className="cd-order-info-v is-mono">{resolvedPhone}</span>
+                    </div>
+                  ) : null;
+                })()}
+                <div className="cd-order-info-row">
+                  <span className="cd-order-info-k">Création commandée</span>
+                  <span className="cd-order-info-dots" aria-hidden="true" />
+                  <span className="cd-order-info-v">{form.creation || "—"}</span>
+                </div>
+                <div className="cd-order-info-row">
+                  <span className="cd-order-info-k">Montant total</span>
+                  <span className="cd-order-info-dots" aria-hidden="true" />
+                  <span className="cd-order-info-v is-strong">{money(form.total)}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. Notes, Modèles & Mensurations (Lecture seule structurée) */}
+            {(() => {
+              const parsed = parseStructuredNotes(form.notes);
+              const filteredEntries = parsed.entries.filter((e) => !/t[eé]l[eé]phone/i.test(e.label));
+              if (filteredEntries.length === 0 && !parsed.raw) return null;
+              return (
+                <div className="cd-order-notes-card">
+                  <div className="cd-order-section-label">Détails, modèles &amp; mensurations</div>
+                  {filteredEntries.length > 0 ? (
+                    <div className="cd-order-notes-list">
+                      {filteredEntries.map((entry, idx) => (
+                        <div key={`${entry.label}-${idx}`} className="cd-order-note-item">
+                          <span className="cd-order-note-label">{entry.label}</span>
+                          <span className="cd-order-note-val">{entry.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="cd-order-notes-raw">{parsed.raw}</p>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* 3. Suivi Atelier, Acompte & Imprévus (Modifiables par la couturière) */}
+            <div className="cd-order-section-label" style={{ marginTop: 4 }}>
+              Suivi atelier, acompte &amp; imprévus (modifiable)
+            </div>
+            <div className="cd-form-grid">
+              <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
+              <Field21 label="Échéance" icon={CalendarDays} type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} />
+              <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
+              <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+              <Select21
+                className="cd-span-2"
+                label="Marge d'erreur (imprévu)"
+                icon={Clock3}
+                value={String(form.delayDays ?? 0)}
+                onChange={(v) => set("delayDays", Number(v) || 0)}
+                options={[
+                  { value: "0", label: "Aucune (date respectée)" },
+                  { value: "1", label: "+1 jour d'imprévu" },
+                  { value: "2", label: "+2 jours d'imprévu" },
+                  { value: "3", label: "+3 jours d'imprévu" },
+                  { value: "5", label: "+5 jours d'imprévu" },
+                  { value: "7", label: "+1 semaine (7 jours)" },
+                ]}
+              />
+              <Field20
+                className="cd-span-2"
+                label="Motif imprévu (optionnel)"
+                value={form.delayReason ?? ""}
+                onChange={(v) => set("delayReason", v)}
+                multiline
+                rows={4}
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="cd-form-grid">
+            <Field21 label="N° de dossier" icon={Hash} value={form.ref} onChange={(v) => set("ref", v)} />
+            <Field21 label="Échéance" icon={CalendarDays} type="date" value={form.dueDate} onChange={(v) => set("dueDate", v)} />
+            <Field21 label="Cliente" icon={User} value={form.client} onChange={(v) => set("client", v)} required autoFocus />
+            <Field21 label="E-mail" icon={Mail} type="email" value={form.email} onChange={(v) => set("email", v)} />
+            <Select21
+              className="cd-span-2"
+              label="Création commandée"
+              icon={Gem}
+              value={form.creation}
+              onChange={(v) => {
+                const c = data.creations.find((x) => x.title === v);
+                setForm((f) => ({ ...f, creation: v, total: c && !editing ? c.price : f.total }));
+              }}
+              options={[...new Set([...data.creations.map((c) => c.title), form.creation])].filter(Boolean).map((t) => ({ value: t, label: t }))}
+            />
+            <Field21 label="Montant total (€)" icon={Euro} type="number" min={0} value={String(form.total || "")} onChange={(v) => set("total", Number(v) || 0)} />
+            <Field21 label="Acompte versé (€)" icon={Wallet} type="number" min={0} value={String(form.deposit || "")} onChange={(v) => set("deposit", Number(v) || 0)} />
+            <Select21 label="Étape d'atelier" icon={Workflow} value={form.step} onChange={(v) => set("step", v as Step)} options={STEPS.map((s) => ({ value: s, label: STEP_LABEL[s] }))} />
+            <Select21 label="Statut" icon={Scissors} value={form.status} onChange={(v) => set("status", v as OrderStatus)} options={(Object.keys(STATUS_LABEL) as OrderStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))} />
+            <Select21
+              className="cd-span-2"
+              label="Marge d'erreur (imprévu)"
+              icon={Clock3}
+              value={String(form.delayDays ?? 0)}
+              onChange={(v) => set("delayDays", Number(v) || 0)}
+              options={[
+                { value: "0", label: "Aucune (date respectée)" },
+                { value: "1", label: "+1 jour d'imprévu" },
+                { value: "2", label: "+2 jours d'imprévu" },
+                { value: "3", label: "+3 jours d'imprévu" },
+                { value: "5", label: "+5 jours d'imprévu" },
+                { value: "7", label: "+1 semaine (7 jours)" },
+              ]}
+            />
+            <Field20
+              className="cd-span-2"
+              label="Motif imprévu (optionnel)"
+              value={form.delayReason ?? ""}
+              onChange={(v) => set("delayReason", v)}
+              multiline
+              rows={4}
+            />
+            <Field20 className="cd-span-2" label="Notes & mensurations" value={form.notes} onChange={(v) => set("notes", v)} multiline rows={3} />
+          </div>
+        )}
       </Modal>
 
       <Confirm
