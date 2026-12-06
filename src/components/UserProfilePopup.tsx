@@ -34,10 +34,10 @@ export default function UserProfilePopup({
   const navigate = useNavigate()
   const [cropOpen, setCropOpen] = useState(false)
   const [savingAvatar, setSavingAvatar] = useState(false)
-  const [pos, setPos] = useState<{ top: number; right: number; pointerRight: number }>({
+  const [pos, setPos] = useState<{ top: number; left: number; pointerLeft: number }>({
     top: 74,
-    right: 24,
-    pointerRight: 20,
+    left: 24,
+    pointerLeft: 320,
   })
 
   const cardRef = useRef<HTMLDivElement>(null)
@@ -48,14 +48,15 @@ export default function UserProfilePopup({
     if (!anchor) return
     const rect = anchor.getBoundingClientRect()
     const cardWidth = Math.min(370, window.innerWidth - 24)
-    const right = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, window.innerWidth - rect.right))
     const anchorCenterX = rect.left + rect.width / 2
-    const cardRightEdge = window.innerWidth - right
-    const pointerRight = Math.max(16, Math.min(cardWidth - 28, cardRightEdge - anchorCenterX - 7))
+    // Place le bord droit de la carte juste au-delà de l'avatar pour que le pointeur reste bien dans la zone droite
+    const idealLeft = rect.right + 14 - cardWidth
+    const left = Math.max(12, Math.min(window.innerWidth - cardWidth - 12, idealLeft))
+    const pointerLeft = Math.max(24, Math.min(cardWidth - 34, anchorCenterX - left - 7))
     setPos({
-      top: rect.bottom + 14,
-      right,
-      pointerRight,
+      top: rect.bottom + 12,
+      left,
+      pointerLeft,
     })
   }
 
@@ -184,16 +185,15 @@ export default function UserProfilePopup({
       <div
         ref={cardRef}
         className="upp-popover"
-        style={{ top: pos.top, right: pos.right }}
+        style={{ top: pos.top, left: pos.left }}
         role="dialog"
         aria-label="Profil utilisateur"
       >
         <span
           className="upp-pointer"
-          style={{ right: pos.pointerRight }}
+          style={{ left: pos.pointerLeft }}
           aria-hidden="true"
         />
-        <div className="upp-ribbon" aria-hidden="true" />
         <button
           type="button"
           className="upp-close"

@@ -17,7 +17,7 @@
   font-family: "Poppins", sans-serif;
 }
 
-/* Petit pointeur triangulaire orienté vers la photo de profil */
+/* Petit pointeur triangulaire orienté exactement sur le centre de la photo */
 .upp-pointer {
   position: absolute;
   top: -7px;
@@ -29,17 +29,6 @@
   transform: rotate(45deg);
   pointer-events: none;
   z-index: 2;
-}
-
-.upp-ribbon {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 3px;
-  border-radius: 22px 22px 0 0;
-  background: linear-gradient(90deg, #9b522c, #d8c8b8, #181410);
-  pointer-events: none;
 }
 
 .upp-close {
