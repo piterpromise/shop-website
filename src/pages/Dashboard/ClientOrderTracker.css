@@ -588,48 +588,51 @@
   }
 
   .cot-back-btn {
-    padding: 0.44rem 0.72rem;
-    font-size: 0.76rem;
-    gap: 0.32rem;
-    white-space: nowrap;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    justify-content: center;
+    flex-shrink: 0;
   }
 
-  .cot-brand img {
-    width: 32px;
-    height: 32px;
-  }
-
-  .cot-brand strong {
-    font-size: 0.96rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 118px;
-  }
-
-  .cot-brand small,
+  .cot-back-btn span,
+  .cot-brand > div,
   .cot-user-meta,
   .cot-live-pill span {
     display: none;
   }
 
+  .cot-brand {
+    flex-shrink: 0;
+  }
+
+  .cot-brand img {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
   .cot-live-pill {
-    padding: 0.42rem 0.55rem;
-    gap: 0.3rem;
+    padding: 0.42rem 0.62rem;
+    gap: 0.32rem;
+    flex-shrink: 0;
   }
 
   .cot-icon-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
   }
 
   .cot-user-pill {
-    padding: 0.2rem;
+    padding: 0.18rem;
+    flex-shrink: 0;
   }
 
   .cot-user-avatar {
     width: 32px;
     height: 32px;
+    flex-shrink: 0;
   }
 
   /* Hero & KPIs compacts */
@@ -682,10 +685,11 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  /* Courbes lisibles et proportionnées sur mobile */
+  /* Courbes calibrées 100% dans l'écran mobile sans débordement */
   .cot-spline-card {
     padding: 1.15rem 0.95rem;
     border-radius: 20px;
+    overflow: hidden;
   }
 
   .cot-section-head {
@@ -704,19 +708,24 @@
   }
 
   .cot-spline-wrap {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 0.35rem 0 0.6rem;
-    scrollbar-width: thin;
+    overflow: hidden;
+    padding: 0.25rem 0;
   }
 
   .cot-spline-svg {
-    min-width: 540px;
-    height: 195px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
   }
 
   .cot-stage-label {
-    font-size: 12.5px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .cot-ratio-card .cot-stage-label {
+    font-size: 14.5px;
   }
 
   .cot-ratio-legend {
