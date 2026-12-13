@@ -83,6 +83,24 @@ function getPool(): Pool {
   return poolInstance;
 }
 
+let schemaInitPromise: Promise<void> | null = null;
+async function ensureDatabaseInitialized(pool: Pool): Promise<void> {
+  if (!schemaInitPromise) {
+    schemaInitPromise = (async () => {
+      const check = await pool.query(`SELECT to_regclass('public.users') AS users_table`);
+      if (check.rows[0]?.users_table) return;
+      const sqlPath = path.resolve(process.cwd(), "prisma", "init-site-db.sql");
+      if (!fs.existsSync(sqlPath)) return;
+      const sql = fs.readFileSync(sqlPath, "utf-8");
+      await pool.query(sql);
+    })().catch((err) => {
+      schemaInitPromise = null;
+      throw err;
+    });
+  }
+  await schemaInitPromise;
+}
+
 function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -364,6 +382,8 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
     const pool = getPool();
 
       try {
+        await ensureDatabaseInitialized(pool);
+
         // 1. Health & live table counts
         if (pathname === "/api/site/health" && method === "GET") {
           const r = await pool.query(`
