@@ -89,7 +89,22 @@
   border-bottom: 1px solid rgba(116, 99, 79, 0.16);
 }
 
+.cart-submit-label-desktop {
+  display: inline;
+}
+
+.cart-submit-label-mobile {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .cart-submit-label-desktop {
+    display: none !important;
+  }
+
+  .cart-submit-label-mobile {
+    display: inline !important;
+  }
   .catalog-navbar {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -1625,7 +1640,22 @@
 /* --------------------------------------------------------------------------
    RESPONSIVE MOBILE (<= 768px) — Largeur 95% identique à .home-main mobile
    -------------------------------------------------------------------------- */
+.cart-submit-label-desktop {
+  display: inline;
+}
+
+.cart-submit-label-mobile {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .cart-submit-label-desktop {
+    display: none !important;
+  }
+
+  .cart-submit-label-mobile {
+    display: inline !important;
+  }
   .catalog-nav-inner,
   .catalog-main-container,
   .catalog-footer-inner {
@@ -3657,7 +3687,22 @@
   }
 }
 
+.cart-submit-label-desktop {
+  display: inline;
+}
+
+.cart-submit-label-mobile {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  .cart-submit-label-desktop {
+    display: none !important;
+  }
+
+  .cart-submit-label-mobile {
+    display: inline !important;
+  }
   /* Navbar Catalogue & Panier : icônes parfaitement centrées dans leurs cercles */
   .catalog-page .catalog-navbar .home-nav-pill-btn {
     width: 2.2rem !important;

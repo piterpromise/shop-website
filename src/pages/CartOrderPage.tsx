@@ -2143,10 +2143,10 @@ export default function CartOrderPage() {
                         "Initialisation..."
                       ) : (
                         <>
-                          <span className="hidden sm:inline">
+                          <span className="cart-submit-label-desktop">
                             Procéder au Règlement ({activeMethodObj.label}) &amp; Vérifier
                           </span>
-                          <span className="sm:hidden">
+                          <span className="cart-submit-label-mobile">
                             Régler ({activeMethodObj.label})
                           </span>
                         </>
