@@ -1448,9 +1448,15 @@ export default function CartOrderPage() {
                               cursor: "pointer",
                             }}
                           >
-                            ✓ Simuler Validation PIN{" "}
-                            {pendingPayment.paymentResponse.ussdCode || "*126#"}{" "}
-                            ({pendingPayment.paymentResponse.amountXaf} XAF)
+                            <span className="cart-submit-label-desktop">
+                              ✓ Simuler Validation PIN{" "}
+                              {pendingPayment.paymentResponse.ussdCode || "*126#"}{" "}
+                              ({pendingPayment.paymentResponse.amountXaf} XAF)
+                            </span>
+                            <span className="cart-submit-label-mobile">
+                              ✓ Simuler PIN{" "}
+                              {pendingPayment.paymentResponse.ussdCode || "*126#"}
+                            </span>
                           </button>
 
                           <button
@@ -1547,9 +1553,18 @@ export default function CartOrderPage() {
                         }`}
                       />
                       <span className="cart-submit-btn-label">
-                        {isVerifyingStatus
-                          ? "Vérification auprès de l'opérateur Mobile Money..."
-                          : "Confirmer le Paiement & Débloquer le Bordereau"}
+                        {isVerifyingStatus ? (
+                          "Vérification..."
+                        ) : (
+                          <>
+                            <span className="cart-submit-label-desktop">
+                              Confirmer le Paiement &amp; Débloquer le Bordereau
+                            </span>
+                            <span className="cart-submit-label-mobile">
+                              Confirmer &amp; Débloquer
+                            </span>
+                          </>
+                        )}
                       </span>
                       <ArrowUpRight
                         size={17}
@@ -1565,7 +1580,12 @@ export default function CartOrderPage() {
                         setVerificationFeedback(null)
                       }}
                     >
-                      Modifier le mode de paiement ou le numéro
+                      <span className="cart-submit-label-desktop">
+                        Modifier le mode de paiement ou le numéro
+                      </span>
+                      <span className="cart-submit-label-mobile">
+                        Modifier le paiement
+                      </span>
                     </button>
                   </div>
                 </div>

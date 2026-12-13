@@ -3860,6 +3860,47 @@
     font-size: 0.88rem;
   }
 
+  /* Étape Paiement (Payment Gate) & Bordereau sur mobile : zéro débordement */
+  .cart-dedicated-page .couture-cart-payment-gate,
+  .cart-dedicated-page .couture-cart-receipt-stage {
+    padding: 0.75rem 0.55rem 1rem !important;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .cart-dedicated-page .payment-gate-columns,
+  .cart-dedicated-page .receipt-grid-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 0.85rem;
+    width: 100%;
+  }
+
+  .cart-dedicated-page .payment-gate-card,
+  .cart-dedicated-page .payment-api-status-box,
+  .cart-dedicated-page .ussd-simulator-box,
+  .cart-dedicated-page .payment-gate-actions,
+  .cart-dedicated-page .receipt-summary-card,
+  .cart-dedicated-page .receipt-banner-box {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0.8rem 0.7rem;
+    overflow: hidden;
+  }
+
+  .cart-dedicated-page .payment-gate-card *,
+  .cart-dedicated-page .payment-api-status-box * {
+    max-width: 100%;
+    overflow-wrap: break-word;
+  }
+
+  .cart-dedicated-page .ussd-simulator-box button {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
   /* Redesign carte modèle sur mobile : grande image en haut + détails en dessous */
   .cart-dedicated-page .cart-selected-model-card {
     display: flex;
