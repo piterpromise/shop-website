@@ -1,6 +1,6 @@
 import { type SharedCartItem, getProductCoutureSpecs } from "@/data/catalog"
 
-export const MAISON_WHATSAPP_NUMBER = "236640927576"
+export const MAISON_WHATSAPP_NUMBER = "237672415718"
 
 export interface WhatsAppOrderPayload {
   orderRef: string
