@@ -945,18 +945,27 @@ export default function ClientOrderTracker({
                   />
                 </g>
 
-                {/* Jalons d'axes */}
-                <text x="42" y="154" textAnchor="start" className="cot-stage-label">
-                  Début
-                </text>
-                <text x={ratioGeometry.timeX} y="154" textAnchor="middle" className="cot-stage-label is-reached">
+                {/* Jalons d'axes (anti-chevauchement aux extrémités 0% et 100%) */}
+                {ratioGeometry.timeX > 115 && (
+                  <text x="42" y="154" textAnchor="start" className="cot-stage-label">
+                    Début
+                  </text>
+                )}
+                <text
+                  x={ratioGeometry.timeX <= 115 ? 42 : ratioGeometry.timeX >= 415 ? 520 : ratioGeometry.timeX}
+                  y="154"
+                  textAnchor={ratioGeometry.timeX <= 115 ? "start" : ratioGeometry.timeX >= 415 ? "end" : "middle"}
+                  className="cot-stage-label is-reached"
+                >
                   Aujourd&apos;hui ({deadlineAnalysis.timeElapsedPct}%)
                 </text>
-                <text x="520" y="154" textAnchor="end" className="cot-stage-label">
-                  {activeOrder
-                    ? `Échéance (${deadlineAnalysis.remainingDays >= 0 ? `J-${deadlineAnalysis.remainingDays}` : "Passée"})`
-                    : "Échéance"}
-                </text>
+                {ratioGeometry.timeX < 415 && (
+                  <text x="520" y="154" textAnchor="end" className="cot-stage-label">
+                    {activeOrder
+                      ? `Échéance (${deadlineAnalysis.remainingDays >= 0 ? `J-${deadlineAnalysis.remainingDays}` : "Passée"})`
+                      : "Échéance"}
+                  </text>
+                )}
               </svg>
             </div>
 
