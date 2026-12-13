@@ -89,6 +89,7 @@ type FastMailAttachment = {
   path?: string;
   cid?: string;
   contentType?: string;
+  publicUrl?: string;
 };
 
 type FastMailPayload = {
@@ -108,21 +109,28 @@ async function sendMailFast(payload: FastMailPayload): Promise<{ ok: boolean; id
     let htmlContent = payload.html;
     const brevoAttachments: { name: string; content: string }[] = [];
 
+    const brevoAllowedExts = new Set([".jpg", ".jpeg", ".png", ".gif", ".bmp", ".pdf"]);
     for (const att of payload.attachments ?? []) {
+      const ext = path.extname(att.filename).toLowerCase();
       let buf: Buffer | null = null;
       if (Buffer.isBuffer(att.content)) buf = att.content;
       else if (typeof att.content === "string") buf = Buffer.from(att.content);
       else if (att.path && fs.existsSync(att.path)) buf = fs.readFileSync(att.path);
-      if (!buf) continue;
-      const b64 = buf.toString("base64");
-      const ext = path.extname(att.filename).toLowerCase();
-      const mime =
-        att.contentType ||
-        (ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
+
       if (att.cid) {
-        htmlContent = htmlContent.split(`cid:${att.cid}`).join(`data:${mime};base64,${b64}`);
+        if (att.publicUrl) {
+          htmlContent = htmlContent.split(`cid:${att.cid}`).join(att.publicUrl);
+        } else if (buf) {
+          const b64 = buf.toString("base64");
+          const mime =
+            att.contentType ||
+            (ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
+          htmlContent = htmlContent.split(`cid:${att.cid}`).join(`data:${mime};base64,${b64}`);
+        }
       }
-      brevoAttachments.push({ name: att.filename, content: b64 });
+      if (buf && brevoAllowedExts.has(ext)) {
+        brevoAttachments.push({ name: att.filename, content: buf.toString("base64") });
+      }
     }
 
     const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -605,6 +613,11 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             await client.query("BEGIN");
             for (const o of incomingOrders) {
               const id = String(o.id || `or_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`);
+              let orderRef = String(o.ref || id).trim();
+              const existingRef = await client.query(`SELECT id FROM orders WHERE ref = $1 LIMIT 1`, [orderRef]);
+              if (existingRef.rows[0] && existingRef.rows[0].id !== id) {
+                orderRef = `${orderRef}-${Math.random().toString(36).slice(2, 5).toUpperCase()}`;
+              }
               await client.query(
                 `INSERT INTO orders
                   (id, ref, client, email, phone, creation, image, model_ref, color_name, size,
@@ -633,7 +646,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
                    updated_at = NOW()`,
                 [
                   id,
-                  o.ref ?? id,
+                  orderRef,
                   o.client ?? "",
                   o.email ?? "",
                   o.phone ?? "",
@@ -876,16 +889,26 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
           const publicDir = path.resolve(process.cwd(), "public");
-          const attachments: Array<{ filename: string; path: string; cid: string }> = [];
+          const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+          const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+          const publicBaseUrl =
+            host && !host.startsWith("127.0.0.1") && !host.startsWith("localhost") ? `${proto}://${host}` : "";
+          const attachments: FastMailAttachment[] = [];
           const modelsHtml = items
             .map((it, idx) => {
               const cid = `model_${idx + 1}@maison`;
-              const relImg = String(it.image ?? "").replace(/^\/+/, "");
+              const rawImg = String(it.image ?? "").trim();
+              const relImg = rawImg.replace(/^\/+/, "");
               const absImg = relImg ? path.resolve(publicDir, relImg) : "";
               const hasLocalImg =
                 Boolean(absImg) &&
                 absImg.startsWith(publicDir + path.sep) &&
                 fs.existsSync(absImg);
+              const publicUrl = /^https?:\/\//i.test(rawImg)
+                ? rawImg
+                : publicBaseUrl && relImg
+                  ? `${publicBaseUrl}/${relImg}`
+                  : "";
               if (hasLocalImg) {
                 const ext = path.extname(absImg) || ".webp";
                 const safeModel = String(it.model || `modele_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
@@ -893,6 +916,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
                   filename: `${safeModel}${ext}`,
                   path: absImg,
                   cid,
+                  publicUrl,
                 });
               }
 
