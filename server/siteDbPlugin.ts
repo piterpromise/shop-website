@@ -101,6 +101,54 @@ type FastMailPayload = {
 };
 
 async function sendMailFast(payload: FastMailPayload): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const brevoKey = getEnvValue("BREVO_API_KEY");
+  if (brevoKey) {
+    const senderEmail = getEnvValue("BREVO_SENDER_EMAIL") || getEnvValue("ADMIN_EMAIL") || "maisonincandescence@gmail.com";
+    const senderName = getEnvValue("BREVO_SENDER_NAME") || "Maison Incandescence";
+    let htmlContent = payload.html;
+    const brevoAttachments: { name: string; content: string }[] = [];
+
+    for (const att of payload.attachments ?? []) {
+      let buf: Buffer | null = null;
+      if (Buffer.isBuffer(att.content)) buf = att.content;
+      else if (typeof att.content === "string") buf = Buffer.from(att.content);
+      else if (att.path && fs.existsSync(att.path)) buf = fs.readFileSync(att.path);
+      if (!buf) continue;
+      const b64 = buf.toString("base64");
+      const ext = path.extname(att.filename).toLowerCase();
+      const mime =
+        att.contentType ||
+        (ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg");
+      if (att.cid) {
+        htmlContent = htmlContent.split(`cid:${att.cid}`).join(`data:${mime};base64,${b64}`);
+      }
+      brevoAttachments.push({ name: att.filename, content: b64 });
+    }
+
+    const resp = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": brevoKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email: payload.to }],
+        ...(payload.replyTo ? { replyTo: { email: payload.replyTo } } : {}),
+        subject: payload.subject,
+        htmlContent,
+        ...(payload.text ? { textContent: payload.text } : {}),
+        ...(brevoAttachments.length > 0 ? { attachment: brevoAttachments } : {}),
+      }),
+    });
+    const json = (await resp.json().catch(() => ({}))) as { messageId?: string; message?: string; code?: string };
+    if (resp.ok) {
+      return { ok: true, id: json.messageId };
+    }
+    return { ok: false, error: json.message || json.code || `Brevo HTTP ${resp.status}` };
+  }
+
   const resendKey = getEnvValue("RESEND_API_KEY");
   if (resendKey) {
     const from = getEnvValue("RESEND_FROM") || "Maison Incandescence <onboarding@resend.dev>";
