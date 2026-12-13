@@ -43,6 +43,8 @@ function loadDatabaseUrl(): string {
   return "postgresql://site_admin:site_couture_2026@127.0.0.1:5433/site";
 }
 
+let cachedSmtp: { key: string; from: string; transporter: ReturnType<typeof nodemailer.createTransport> } | null = null;
+
 function createSmtpTransporter() {
   const smtpUser = getEnvValue("SMTP_USER");
   const smtpPass = getEnvValue("SMTP_PASS");
@@ -59,15 +61,26 @@ function createSmtpTransporter() {
   if (!smtpHost) return null;
   if (!smtpPort) smtpPort = 587;
 
-  return {
-    from: getEnvValue("SMTP_FROM") || smtpUser,
-    transporter: nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass },
-    }),
-  };
+  const key = `${smtpHost}:${smtpPort}:${smtpUser}:${smtpPass}`;
+  if (cachedSmtp && cachedSmtp.key === key) {
+    return { from: cachedSmtp.from, transporter: cachedSmtp.transporter };
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: smtpHost,
+    port: smtpPort,
+    secure: smtpPort === 465,
+    pool: true,
+    maxConnections: 5,
+    maxMessages: 100,
+    connectionTimeout: 5_000,
+    greetingTimeout: 5_000,
+    socketTimeout: 10_000,
+    auth: { user: smtpUser, pass: smtpPass },
+  });
+  const from = getEnvValue("SMTP_FROM") || smtpUser;
+  cachedSmtp = { key, from, transporter };
+  return { from, transporter };
 }
 
 let poolInstance: Pool | null = null;
@@ -625,49 +638,43 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
 
           const smtp = createSmtpTransporter();
           let dispatched = false;
-          let smtpError = "";
+          const smtpError = smtp ? "" : "SMTP non configuré sur le serveur.";
           if (smtp) {
-            try {
-              await Promise.all([
-                smtp.transporter.sendMail({
-                  from: `"Maison Incandescence" <${smtp.from}>`,
-                  to: clientEmail,
-                  subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
-                  html: wrapMail(
-                    "Votre demande d'essayage est bien enregistrée",
-                    `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
-                  ),
-                }),
-                smtp.transporter.sendMail({
-                  from: `"Maison Incandescence" <${smtp.from}>`,
-                  to: adminTo,
-                  replyTo: clientEmail,
-                  subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
-                  html: wrapMail(
-                    "Nouvelle réservation d'essayage",
-                    `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
-                  ),
-                }),
-              ]);
-              dispatched = true;
-            } catch (mailErr) {
-              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
-              console.error("[site-db] SMTP sendMail error:", smtpError);
-            }
+            dispatched = true;
+            void Promise.all([
+              smtp.transporter.sendMail({
+                from: `"Maison Incandescence" <${smtp.from}>`,
+                to: clientEmail,
+                subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
+                html: wrapMail(
+                  "Votre demande d'essayage est bien enregistrée",
+                  `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
+                ),
+              }),
+              smtp.transporter.sendMail({
+                from: `"Maison Incandescence" <${smtp.from}>`,
+                to: adminTo,
+                replyTo: clientEmail,
+                subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
+                html: wrapMail(
+                  "Nouvelle réservation d'essayage",
+                  `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
+                ),
+              }),
+            ]).catch((mailErr) => {
+              const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
+              console.error("[site-db] SMTP sendMail error:", msg);
+            });
           }
 
-          await pool.query(
-            `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'fittings', $1)`,
-            [
-              `${
-                dispatched
-                  ? "Envoyé"
-                  : smtpError
-                    ? `Erreur SMTP (${smtpError})`
-                    : "Enregistré (SMTP à configurer dans .env)"
-              } -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
-            ]
-          );
+          void pool
+            .query(
+              `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'fittings', $1)`,
+              [
+                `${dispatched ? "Envoyé (async)" : smtpError || "Non envoyé"} -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
+              ]
+            )
+            .catch(() => {});
 
           return sendJson(res, 200, {
             ok: true,
@@ -838,34 +845,32 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
           if (smtp) {
-            try {
-              const jobs = [
+            const jobs = [
+              smtp.transporter.sendMail({
+                from: `"Maison Incandescence" <${smtp.from}>`,
+                to: adminTo,
+                replyTo: emailRegex.test(clientEmail) ? clientEmail : undefined,
+                subject: `Fiche Confection ${orderRef} — ${clientName} (${items.length} modèle${items.length > 1 ? "s" : ""})`,
+                html: htmlBody,
+                attachments,
+              }),
+            ];
+            if (emailRegex.test(clientEmail)) {
+              jobs.push(
                 smtp.transporter.sendMail({
                   from: `"Maison Incandescence" <${smtp.from}>`,
-                  to: adminTo,
-                  replyTo: emailRegex.test(clientEmail) ? clientEmail : undefined,
-                  subject: `Fiche Confection ${orderRef} — ${clientName} (${items.length} modèle${items.length > 1 ? "s" : ""})`,
+                  to: clientEmail,
+                  subject: `Votre Bordereau Maison Incandescence — Dossier ${orderRef}`,
                   html: htmlBody,
                   attachments,
-                }),
-              ];
-              if (emailRegex.test(clientEmail)) {
-                jobs.push(
-                  smtp.transporter.sendMail({
-                    from: `"Maison Incandescence" <${smtp.from}>`,
-                    to: clientEmail,
-                    subject: `Votre Bordereau Maison Incandescence — Dossier ${orderRef}`,
-                    html: htmlBody,
-                    attachments,
-                  })
-                );
-              }
-              await Promise.all(jobs);
-              dispatched = true;
-            } catch (mailErr) {
-              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
-              console.error("[site-db] Order SMTP sendMail error:", smtpError);
+                })
+              );
             }
+            dispatched = true;
+            void Promise.all(jobs).catch((mailErr) => {
+              const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
+              console.error("[site-db] Order SMTP sendMail error:", msg);
+            });
           } else {
             smtpError = "SMTP non configuré sur le serveur.";
           }
@@ -873,6 +878,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           return sendJson(res, dispatched ? 200 : 500, {
             ok: dispatched,
             dispatched,
+            queued: dispatched,
             attachmentsCount: attachments.length,
             error: smtpError || undefined,
           });
@@ -895,11 +901,12 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
 
           const smtp = createSmtpTransporter();
           let dispatched = false;
-          let smtpError = "";
-          let sentMessageId = "";
+          const smtpError = smtp ? "" : "SMTP non configuré";
+          const sentMessageId = "";
           if (smtp && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
-            try {
-              const info = await smtp.transporter.sendMail({
+            dispatched = true;
+            void smtp.transporter
+              .sendMail({
                 from: `"Maison Incandescence" <${smtp.from}>`,
                 to,
                 subject: `Re : ${subject}`,
@@ -912,20 +919,20 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
                     <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.</p>
                   </div>
                 `,
+              })
+              .catch((mailErr) => {
+                const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
+                console.error("[site-db] SMTP reply error:", msg);
               });
-              dispatched = true;
-              sentMessageId = info.messageId || "";
-            } catch (mailErr) {
-              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
-              console.error("[site-db] SMTP reply error:", smtpError);
-            }
           }
-          await pool.query(
-            `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'messages', $1)`,
-            [
-              `${dispatched ? "Réponse envoyée" : smtpError ? `Erreur SMTP (${smtpError})` : "Non envoyé"} -> ${to} (${subject})`,
-            ]
-          );
+          void pool
+            .query(
+              `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'messages', $1)`,
+              [
+                `${dispatched ? "Réponse envoyée (async)" : smtpError || "Non envoyé"} -> ${to} (${subject})`,
+              ]
+            )
+            .catch(() => {});
           return sendJson(res, 200, {
             ok: true,
             dispatched,

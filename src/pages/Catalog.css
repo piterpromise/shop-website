@@ -3968,9 +3968,15 @@
     overflow-wrap: break-word;
   }
 
-  .cart-dedicated-page .ussd-simulator-box button {
+  .cart-dedicated-page .ussd-simulator-box button,
+  .cart-dedicated-page .receipt-actions-row button {
     min-width: 0 !important;
     width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+    font-size: 0.84rem;
   }
 
   /* Redesign carte modèle sur mobile : grande image en haut + détails en dessous */
