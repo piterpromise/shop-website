@@ -1,29 +1,15 @@
 /**
  * ============================================================================
- * MAISON INCANDESCENCE — SERVICE D'AGRÉGATION & APIS DE PAIEMENT CAMEROUN
+ * MAISON INCANDESCENCE — MODULE DE PAIEMENT (EN ATTENTE DES CLÉS API OFFICIELLES)
  *
- * Passerelle Officielle : CamerPay (https://camerpay.biz)
- * Endpoints :
- *   - POST https://camerpay.biz/api/payment/initiate
- *   - GET  https://camerpay.biz/api/payment/{uuid}/status
- *
- * Méthodes supportées par CamerPay :
- *   - "mtn_momo"      : MTN Mobile Money Cameroun (*126#)
- *   - "orange_money"  : Orange Money Cameroun (#150#)
- *
- * Important : Le marchand encaisse directement sur son compte CamerPay.
- * Il n'y a pas de transfert P2P entre numéros de téléphone privés.
+ * Les appels distants vers les agrégateurs tiers sont volontairement mis en pause
+ * (`LIVE_AGGREGATOR_GATEWAY_ENABLED = false`) jusqu'à l'activation de nos
+ * propres clés API officielles (MTN MoMo / Orange Money / Carte).
  * ============================================================================
  */
 
-export const CAMERPAY_SANDBOX_TOKEN =
-  "1445|YPw941zKAzt7ytFNUbAQIu9H6M4sPhuBB6q8G26W6b40804e"
-
-export const DEFAULT_TEST_API_TOKEN =
-  "1446|9OLii41w2dxgbHw0KqlEqYCeRGxwkn1iCO0IAoeO7c3fbf67"
-
-export const CAMERPAY_DEFAULT_API_URL = "https://camerpay.biz/api/payment/initiate"
-export const CAMERPAY_DEFAULT_CALLBACK_URL = "https://camerpay.biz/webhook/camerpay"
+export const LIVE_AGGREGATOR_GATEWAY_ENABLED = false
+export const DEFAULT_TEST_API_TOKEN = ""
 
 export type AggregatorProviderId =
   | "CAMERPAY_AGGREGATOR"
@@ -61,10 +47,10 @@ export function getMerchantPaymentConfig(): MerchantPaymentConfig {
     merchantDisplayName:
       env.VITE_MERCHANT_NAME || "Maison Incandescence · Atelier Yaoundé",
     provider: "CAMERPAY",
-    campayEnvironment: "LIVE",
-    campayToken: env.VITE_CAMERPAY_TOKEN || DEFAULT_TEST_API_TOKEN,
-    customEndpointUrl: env.VITE_PAYMENT_AGGREGATOR_URL || CAMERPAY_DEFAULT_API_URL,
-    callbackUrl: env.VITE_PAYMENT_CALLBACK_URL || CAMERPAY_DEFAULT_CALLBACK_URL,
+    campayEnvironment: "DEMO",
+    campayToken: env.VITE_PAYMENT_API_TOKEN || "",
+    customEndpointUrl: env.VITE_PAYMENT_API_URL || "",
+    callbackUrl: env.VITE_PAYMENT_CALLBACK_URL || "",
     receiverMomoNumber: "+237 6 78 11 00 14",
     receiverOmNumber: "+237 6 90 00 00 00",
     campayAppUsername: "",
@@ -181,23 +167,23 @@ export const PAYMENT_GATEWAY_REGISTRY: Record<
   MOMO: {
     channel: "MOMO",
     aggregatorId: "CAMERPAY_AGGREGATOR",
-    aggregatorName: "CamerPay (MTN Mobile Money)",
+    aggregatorName: "MTN Mobile Money (Direct)",
     operatorCode: "MTN_MOMO_CMR",
     operatorName: "MTN Mobile Money Cameroun",
     ussdShortcode: "*126#",
-    endpointUrl: "https://camerpay.biz/api/payment/initiate",
-    protocolBadge: "CamerPay API · Méthode mtn_momo · USSD Push *126#",
+    endpointUrl: "",
+    protocolBadge: "MTN Mobile Money · USSD *126# (Vérification manuelle)",
     supportedPrefixes: "67X / 650-654 / 680-683",
   },
   OM: {
     channel: "OM",
     aggregatorId: "CAMERPAY_AGGREGATOR",
-    aggregatorName: "CamerPay (Orange Money)",
+    aggregatorName: "Orange Money (Direct)",
     operatorCode: "ORANGE_MONEY_CMR",
     operatorName: "Orange Money Cameroun",
     ussdShortcode: "#150#",
-    endpointUrl: "https://camerpay.biz/api/payment/initiate",
-    protocolBadge: "CamerPay API · Méthode orange_money · USSD #150#",
+    endpointUrl: "",
+    protocolBadge: "Orange Money · USSD #150# (Vérification manuelle)",
     supportedPrefixes: "69X / 655-659 / 686-689",
   },
   CASH: {
@@ -212,11 +198,11 @@ export const PAYMENT_GATEWAY_REGISTRY: Record<
   AUTRES: {
     channel: "AUTRES",
     aggregatorId: "STRIPE_BANK_GATEWAY",
-    aggregatorName: "CamerPay / Virement Bancaire & Carte",
+    aggregatorName: "Virement Bancaire / Carte",
     operatorCode: "BANK_WIRE_STRIPE",
     operatorName: "Virement Bancaire SEPA / UBA & Carte Bancaire",
-    endpointUrl: "https://camerpay.biz/api/payment/initiate",
-    protocolBadge: "CamerPay Webhook · Virement / Carte Internationale",
+    endpointUrl: "",
+    protocolBadge: "Virement Bancaire / Carte Internationale",
   },
 }
 
@@ -306,30 +292,30 @@ export async function initiateAggregatedPayment(
   const customerPhone9 = e164NoPlus.replace(/^237/, "").slice(-9)
   const e164WithPlus = customerPhone9 ? `+237 ${customerPhone9}` : targetPhone
 
-  // Le compte récepteur est le compte marchand CamerPay de l'atelier
-  const receiverWallet = `Compte Marchand CamerPay (${cfg.merchantDisplayName})`
+  // Le compte récepteur officiel de la Maison
+  const receiverWallet = `${cfg.merchantDisplayName}`
 
   const txSuffix = Math.random().toString(36).substring(2, 8).toUpperCase()
   const transactionId = `TX-${req.channel}-${Date.now().toString().slice(-5)}-${txSuffix}`
-  const aggregatorRef = `CPAY-${gateway.operatorCode}-${txSuffix}`
+  const aggregatorRef = `ATELIER-${gateway.operatorCode}-${txSuffix}`
 
-  const activeToken = cfg.campayToken.trim() || DEFAULT_TEST_API_TOKEN
-  const masked = maskToken(activeToken)
+  const activeToken = cfg.campayToken.trim()
+  const masked = activeToken ? maskToken(activeToken) : "EN_ATTENTE_CLE_API"
   const authHeaderValue = activeToken.includes("|")
     ? `Bearer ${activeToken}`
     : `Token ${activeToken}`
 
-  // 1. Appel vers l'API officielle CamerPay (POST https://camerpay.biz/api/payment/initiate)
-  if (req.channel === "MOMO" || req.channel === "OM") {
-    const camerpayMethod = req.channel === "MOMO" ? "mtn_momo" : "orange_money"
+  // 1. Passerelle API distante (en pause tant que LIVE_AGGREGATOR_GATEWAY_ENABLED === false)
+  if (LIVE_AGGREGATOR_GATEWAY_ENABLED && activeToken && cfg.customEndpointUrl?.trim() && (req.channel === "MOMO" || req.channel === "OM")) {
+    const methodKey = req.channel === "MOMO" ? "mtn_momo" : "orange_money"
     const returnUrl =
       typeof window !== "undefined"
         ? `${window.location.origin}/panier`
-        : "https://camerpay.biz"
-    const callbackUrl = cfg.callbackUrl || CAMERPAY_DEFAULT_CALLBACK_URL
+        : ""
+    const callbackUrl = cfg.callbackUrl || ""
 
-    const camerpayPayload = {
-      payment_method: camerpayMethod,
+    const apiPayload = {
+      payment_method: methodKey,
       amount: amountXaf,
       currency: "XAF",
       customer_phone: customerPhone9,
@@ -338,10 +324,8 @@ export async function initiateAggregatedPayment(
       merchant_return_url: returnUrl,
       source: "api",
     }
-    const httpPayloadPreview = JSON.stringify(camerpayPayload, null, 2)
-
-    const rawEndpoint = cfg.customEndpointUrl?.trim() || CAMERPAY_DEFAULT_API_URL
-    const endpointToCall = rawEndpoint.replace(/\/+$/, "")
+    const httpPayloadPreview = JSON.stringify(apiPayload, null, 2)
+    const endpointToCall = cfg.customEndpointUrl.trim().replace(/\/+$/, "")
 
     try {
       const response = await fetch(endpointToCall, {
@@ -351,7 +335,7 @@ export async function initiateAggregatedPayment(
           Accept: "application/json",
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(camerpayPayload),
+        body: JSON.stringify(apiPayload),
       })
 
       const data = (await response.json()) as {
@@ -360,13 +344,8 @@ export async function initiateAggregatedPayment(
         status?: string
         pay_url?: string
         redirect_url?: string
-        message?: string
-        error?: string
-        reason?: string
-        errors?: Record<string, string[]>
       }
 
-      // Cas Succès CamerPay (201 Created ou 200 OK)
       if (response.ok && (data.success || data.transaction_uuid)) {
         const ref = data.transaction_uuid || transactionId
         testTransactionStatusStore.set(ref, {
@@ -374,12 +353,11 @@ export async function initiateAggregatedPayment(
           operatorRef: ref,
         })
 
-        const payUrl = data.pay_url || data.redirect_url
         return {
           success: true,
           transactionId: ref,
           aggregatorRef: ref,
-          aggregatorName: `CamerPay Live API (${masked})`,
+          aggregatorName: `${gateway.aggregatorName} (${masked})`,
           operatorName: gateway.operatorName,
           channel: req.channel,
           senderPhone: e164WithPlus,
@@ -390,64 +368,34 @@ export async function initiateAggregatedPayment(
           currency: "XAF",
           status: "AWAITING_USSD_APPROVAL",
           ussdCode: gateway.ussdShortcode,
-          customerInstruction: `Transaction CamerPay enregistrée avec succès (UUID : ${ref}). Montant : ${amountXaf.toLocaleString("fr-FR")} XAF.`,
-          apiDiagnosticMessage: `CamerPay 201 OK · UUID: ${ref} · Méthode: ${camerpayMethod} · Montant: ${amountXaf} XAF.`,
+          customerInstruction: `Transaction enregistrée (Réf : ${ref}). Montant : ${amountXaf.toLocaleString("fr-FR")} XAF.`,
+          apiDiagnosticMessage: `API 201 OK · Réf: ${ref} · Méthode: ${methodKey} · Montant: ${amountXaf} XAF.`,
           maskedTokenUsed: masked,
           httpPayloadPreview,
           timestamp: new Date().toISOString(),
-          checkoutUrl: payUrl,
+          checkoutUrl: data.pay_url || data.redirect_url,
           rawGatewayMode: "LIVE_API",
         }
       }
-
-      // Cas 403 KYC obligatoire en mode Live sur CamerPay
-      if (
-        data.error === "onboarding_required" ||
-        data.reason === "kyc_not_verified"
-      ) {
-        testTransactionStatusStore.set(transactionId, {
-          status: "PENDING",
-          operatorRef: transactionId,
-        })
-
-        return {
-          success: true,
-          transactionId,
-          aggregatorRef,
-          aggregatorName: `CamerPay KYC Requis (${masked})`,
-          operatorName: gateway.operatorName,
-          channel: req.channel,
-          senderPhone: e164WithPlus,
-          receiverName: cfg.merchantDisplayName,
-          receiverWallet,
-          amountEur,
-          amountXaf,
-          currency: "XAF",
-          status: "AWAITING_USSD_APPROVAL",
-          ussdCode: gateway.ussdShortcode,
-          customerInstruction:
-            "Votre compte CamerPay est en attente de vérification de vos documents KYC (CNI/Passport). Pour tester immédiatement sans attendre la validation KYC, vous pouvez générer un Token en mode 'Sandbox' sur votre tableau de bord CamerPay.",
-          apiDiagnosticMessage: `CamerPay réponse 403 : "${data.message || "KYC non validé"}". Vous pouvez simuler la validation ci-dessous.`,
-          maskedTokenUsed: masked,
-          httpPayloadPreview,
-          timestamp: new Date().toISOString(),
-          rawGatewayMode: "TEST_TOKEN_ACTIVE",
-        }
-      }
-
-      // Si autre message d'erreur CamerPay (ex: validation 422)
-      if (data.errors) {
-        const errorMsg = Object.entries(data.errors)
-          .map(([k, v]) => `${k}: ${v.join(", ")}`)
-          .join(" | ")
-        throw new Error(errorMsg)
-      }
     } catch (err: unknown) {
-      console.warn("CamerPay API dispatch:", err)
+      console.warn("Payment API dispatch:", err)
     }
+  }
 
-    // 2. Mode Simulation locale si l'appel distant échoue ou en sandbox
-    await new Promise((resolve) => setTimeout(resolve, 400))
+  // 2. Mode Encaissement Direct (en attente de nos propres clés API officielles)
+  if (req.channel === "MOMO" || req.channel === "OM") {
+    const httpPayloadPreview = JSON.stringify(
+      {
+        channel: req.channel,
+        amount_xaf: amountXaf,
+        currency: "XAF",
+        customer_phone: customerPhone9 || e164WithPlus,
+        order_ref: req.orderRef,
+        gateway_status: "PAUSED_AWAITING_OFFICIAL_API_KEYS",
+      },
+      null,
+      2
+    )
     testTransactionStatusStore.set(transactionId, {
       status: "PENDING",
       operatorRef: transactionId,
@@ -457,7 +405,7 @@ export async function initiateAggregatedPayment(
       success: true,
       transactionId,
       aggregatorRef,
-      aggregatorName: `CamerPay Simulateur (${masked})`,
+      aggregatorName: gateway.aggregatorName,
       operatorName: gateway.operatorName,
       channel: req.channel,
       senderPhone: e164WithPlus,
@@ -468,8 +416,8 @@ export async function initiateAggregatedPayment(
       currency: "XAF",
       status: "AWAITING_USSD_APPROVAL",
       ussdCode: gateway.ussdShortcode,
-      customerInstruction: `Invite USSD de test (${amountXaf.toLocaleString("fr-FR")} XAF) préparée pour ${e164WithPlus}. Validez via le simulateur ci-dessous pour débloquer le bordereau.`,
-      apiDiagnosticMessage: `Token actif : ${masked} · Mode simulation USSD activé.`,
+      customerInstruction: `Effectuez le transfert de ${amountXaf.toLocaleString("fr-FR")} XAF via ${gateway.ussdShortcode} puis saisissez votre référence SMS opérateur ci-dessous pour débloquer votre bordereau.`,
+      apiDiagnosticMessage: `Passerelle API automatique en pause (en attente de nos clés API officielles).`,
       maskedTokenUsed: masked,
       httpPayloadPreview,
       timestamp: new Date().toISOString(),
@@ -543,13 +491,13 @@ export async function checkRealCampayTransactionStatus(
     }
   }
 
-  // 2. Si c'est un UUID de transaction CamerPay -> interrogation GET https://camerpay.biz/api/payment/{uuid}/status
+  // 2. Si passerelle distante réactivée avec nos propres clés API -> interrogation statut
   const cfg = getMerchantPaymentConfig()
-  const activeToken = cfg.campayToken.trim() || DEFAULT_TEST_API_TOKEN
-  const isCamerpayUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reference)
+  const activeToken = cfg.campayToken.trim()
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reference)
 
-  if (activeToken && isCamerpayUuid) {
-    const rawEndpoint = cfg.customEndpointUrl?.trim() || CAMERPAY_DEFAULT_API_URL
+  if (LIVE_AGGREGATOR_GATEWAY_ENABLED && activeToken && cfg.customEndpointUrl?.trim() && isUuid) {
+    const rawEndpoint = cfg.customEndpointUrl.trim()
     const base = rawEndpoint.replace(/\/api\/payment\/initiate\/?$/, "").replace(/\/+$/, "")
     const statusUrl = `${base}/api/payment/${reference}/status`
 
@@ -579,14 +527,14 @@ export async function checkRealCampayTransactionStatus(
             transactionId: reference,
             status: "SUCCESSFUL",
             operatorTxCode: reference,
-            message: `Paiement confirmé sur CamerPay (UUID : ${reference}).`,
+            message: `Paiement confirmé (Réf : ${reference}).`,
           }
         }
         if (st === "failed" || st === "cancelled" || st === "rejected") {
           return {
             transactionId: reference,
             status: "FAILED",
-            message: "La transaction a été annulée ou rejetée sur CamerPay.",
+            message: "La transaction a été annulée ou rejetée.",
           }
         }
       }
@@ -599,6 +547,6 @@ export async function checkRealCampayTransactionStatus(
     transactionId: reference,
     status: "PENDING",
     message:
-      "En attente de validation du Push USSD (*126# / #150#) ou de simulation sur CamerPay.",
+      "En attente de votre référence de transaction SMS opérateur.",
   }
 }

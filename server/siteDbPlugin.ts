@@ -353,16 +353,15 @@ async function persistCollection(pool: Pool, key: string, value: unknown) {
   }
 }
 
-export function siteDbApiPlugin(): Plugin {
-  const attachMiddleware = (middlewares: { use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void }) => {
-    middlewares.use(async (req, res, next) => {
-      const urlRaw = req.url || "";
-      if (!urlRaw.startsWith("/api/site")) return next();
+export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResponse): Promise<boolean> {
+  const urlRaw = req.url || "";
+  if (!urlRaw.startsWith("/api/site")) return false;
 
-      const parsed = new URL(urlRaw, "http://127.0.0.1");
-      const pathname = parsed.pathname;
-      const method = (req.method || "GET").toUpperCase();
-      const pool = getPool();
+  await (async () => {
+    const parsed = new URL(urlRaw, "http://127.0.0.1");
+    const pathname = parsed.pathname;
+    const method = (req.method || "GET").toUpperCase();
+    const pool = getPool();
 
       try {
         // 1. Health & live table counts
@@ -1333,6 +1332,15 @@ export function siteDbApiPlugin(): Plugin {
         const msg = err instanceof Error ? err.message : String(err);
         return sendJson(res, 500, { ok: false, error: msg });
       }
+    })();
+  return true;
+}
+
+export function siteDbApiPlugin(): Plugin {
+  const attachMiddleware = (middlewares: { use: (fn: (req: IncomingMessage, res: ServerResponse, next: () => void) => void) => void }) => {
+    middlewares.use(async (req, res, next) => {
+      const handled = await handleSiteApiRequest(req, res);
+      if (!handled) return next();
     });
   };
 

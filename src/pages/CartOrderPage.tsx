@@ -385,7 +385,7 @@ export default function CartOrderPage() {
   const activeReceiverWalletDisplay =
     paymentMethod === "CASH"
       ? `${merchantConfig.merchantDisplayName} (Caisse Atelier Yaoundé)`
-      : `Compte Marchand CamerPay (${merchantConfig.merchantDisplayName})`
+      : `${merchantConfig.merchantDisplayName}`
 
   // Animation GSAP d'apparition (clearProps: "transform" pour ne pas bloquer le z-index du calendrier)
   useEffect(() => {
@@ -1314,34 +1314,21 @@ export default function CartOrderPage() {
                         {pendingPayment.paymentResponse.receiverName}
                       </strong>
                       <span className="flow-node-sub">
-                        Encaissé sur le{" "}
+                        Encaissé sur le compte officiel{" "}
                         <strong>
-                          Compte Marchand CamerPay (Atelier Yaoundé)
+                          Maison Incandescence · Atelier Yaoundé
                         </strong>
-                        . CamerPay centralise les règlements MTN MoMo &amp; Orange Money sur votre solde professionnel unique.
+                        . Règlement sécurisé en attente d&apos;activation des clés API officielles opérateurs.
                       </span>
                     </div>
                   </div>
 
-                  {/* Diagnostic API en temps réel */}
-                  <div
-                    className={`payment-api-status-box ${
-                      (pendingPayment.paymentResponse.rawGatewayMode ===
-                        "LIVE_API" ||
-                        pendingPayment.paymentResponse.rawGatewayMode ===
-                          "TEST_TOKEN_ACTIVE") &&
-                      pendingPayment.paymentResponse.status !== "API_ERROR"
-                        ? "is-live"
-                        : "is-sandbox"
-                    }`}
-                  >
+                  {/* Statut Passerelle Directe */}
+                  <div className="payment-api-status-box is-sandbox">
                     <div className="api-status-head">
                       <ShieldCheck size={16} />
                       <strong>
-                        {pendingPayment.paymentResponse.rawGatewayMode ===
-                        "LIVE_API"
-                          ? `CamerPay API Connectée — Transaction en cours (UUID: ${pendingPayment.paymentResponse.transactionId})`
-                          : `Passerelle CamerPay Active (${pendingPayment.paymentResponse.maskedTokenUsed})`}
+                        Passerelle API Directe (Clés officielles en cours d&apos;activation)
                       </strong>
                     </div>
                     <p>{pendingPayment.paymentResponse.apiDiagnosticMessage}</p>
@@ -1349,222 +1336,7 @@ export default function CartOrderPage() {
                       <strong>Instruction :</strong>{" "}
                       {pendingPayment.paymentResponse.customerInstruction}
                     </p>
-
-                    {pendingPayment.paymentResponse.checkoutUrl && (
-                      <div style={{ marginTop: "0.6rem" }}>
-                        <a
-                          href={pendingPayment.paymentResponse.checkoutUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "0.45rem",
-                            padding: "0.55rem 0.95rem",
-                            borderRadius: "999px",
-                            backgroundColor: "#ea580c",
-                            color: "#ffffff",
-                            fontFamily: "'Quicksand', sans-serif",
-                            fontSize: "0.74rem",
-                            fontWeight: 700,
-                            letterSpacing: "0.02em",
-                            textDecoration: "none",
-                            boxShadow: "0 2px 8px rgba(234, 88, 12, 0.3)",
-                          }}
-                        >
-                          <ExternalLink size={13} />
-                          <span>Ouvrir la page de validation / simulation CamerPay ↗</span>
-                        </a>
-                      </div>
-                    )}
-
-                    <pre
-                      style={{
-                        marginTop: "0.55rem",
-                        padding: "0.55rem 0.7rem",
-                        borderRadius: "8px",
-                        backgroundColor: "rgba(28, 25, 21, 0.07)",
-                        fontSize: "0.68rem",
-                        overflowX: "auto",
-                        fontFamily: "monospace",
-                      }}
-                    >
-                      {pendingPayment.paymentResponse.httpPayloadPreview}
-                    </pre>
                   </div>
-
-                  {/* Bouton pour ouvrir/fermer la configuration Clé API Marchande */}
-                  <button
-                    type="button"
-                    className="payment-config-toggle-btn"
-                    onClick={() => setShowApiConfigDrawer((prev) => !prev)}
-                  >
-                    <KeyRound size={14} />
-                    <span>
-                      {showApiConfigDrawer
-                        ? "Masquer la configuration CamerPay"
-                        : `Paramètres API CamerPay (${
-                            merchantConfig.campayToken
-                              ? `${merchantConfig.campayToken.slice(0, 10)}...`
-                              : DEFAULT_TEST_API_TOKEN.slice(0, 10)
-                          })`}
-                    </span>
-                  </button>
-
-                  {showApiConfigDrawer && (
-                    <div className="payment-api-config-drawer">
-                      <h4>
-                        Passerelle Officielle CamerPay (https://camerpay.biz)
-                      </h4>
-                      <p>
-                        CamerPay agrège les paiements <strong>MTN Mobile Money</strong> (méthode <code>mtn_momo</code>) et <strong>Orange Money</strong> (méthode <code>orange_money</code>) directement sur le solde marchand de la Maison Incandescence.
-                      </p>
-
-                      <div
-                        style={{
-                          display: "flex",
-                          flexWrap: "wrap",
-                          gap: "0.5rem",
-                          marginBottom: "0.75rem",
-                        }}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSaveMerchantConfig({
-                              campayToken: "1445|YPw941zKAzt7ytFNUbAQIu9H6M4sPhuBB6q8G26W6b40804e",
-                              campayEnvironment: "DEMO",
-                            })
-                          }
-                          style={{
-                            padding: "0.4rem 0.75rem",
-                            borderRadius: "999px",
-                            border: "1px solid #74634f",
-                            backgroundColor:
-                              merchantConfig.campayToken.startsWith("1445")
-                                ? "#383129"
-                                : "#ffffff",
-                            color:
-                              merchantConfig.campayToken.startsWith("1445")
-                                ? "#ffffff"
-                                : "#383129",
-                            fontSize: "0.72rem",
-                            fontWeight: 700,
-                            fontFamily: "'Quicksand', sans-serif",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Mode Sandbox (Token 1445)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleSaveMerchantConfig({
-                              campayToken: "1446|9OLii41w2dxgbHw0KqlEqYCeRGxwkn1iCO0IAoeO7c3fbf67",
-                              campayEnvironment: "LIVE",
-                            })
-                          }
-                          style={{
-                            padding: "0.4rem 0.75rem",
-                            borderRadius: "999px",
-                            border: "1px solid #74634f",
-                            backgroundColor:
-                              merchantConfig.campayToken.startsWith("1446")
-                                ? "#383129"
-                                : "#ffffff",
-                            color:
-                              merchantConfig.campayToken.startsWith("1446")
-                                ? "#ffffff"
-                                : "#383129",
-                            fontSize: "0.72rem",
-                            fontWeight: 700,
-                            fontFamily: "'Quicksand', sans-serif",
-                            cursor: "pointer",
-                          }}
-                        >
-                          Mode Live (Token 1446 - KYC Requis)
-                        </button>
-                      </div>
-
-                      <div className="api-config-grid">
-                        <div>
-                          <label>Nom Marchand</label>
-                          <input
-                            type="text"
-                            value={merchantConfig.merchantDisplayName}
-                            onChange={(e) =>
-                              handleSaveMerchantConfig({
-                                merchantDisplayName: e.target.value,
-                              })
-                            }
-                          />
-                        </div>
-                        <div>
-                          <label>Environnement Actif</label>
-                          <select
-                            value={merchantConfig.campayEnvironment}
-                            onChange={(e) =>
-                              handleSaveMerchantConfig({
-                                campayEnvironment: e.target.value as
-                                  | "DEMO"
-                                  | "LIVE",
-                              })
-                            }
-                          >
-                            <option value="LIVE">
-                              LIVE (camerpay.biz - Production réelle)
-                            </option>
-                            <option value="DEMO">
-                              SANDBOX (Test &amp; Simulation sans débit)
-                            </option>
-                          </select>
-                        </div>
-                        <div className="api-config-full">
-                          <label>
-                            Token API CamerPay (Authorization: Bearer ...)
-                          </label>
-                          <input
-                            type="text"
-                            value={merchantConfig.campayToken}
-                            onChange={(e) =>
-                              handleSaveMerchantConfig({
-                                campayToken: e.target.value,
-                              })
-                            }
-                            placeholder="1446|9OLii41w2dxgbHw0KqlEqYCeRGxwkn1iCO0IAoeO7c3fbf67"
-                          />
-                        </div>
-                        <div className="api-config-full">
-                          <label>
-                            Endpoint d&apos;Initiation CamerPay
-                          </label>
-                          <input
-                            type="text"
-                            value={merchantConfig.customEndpointUrl || "https://camerpay.biz/api/payment/initiate"}
-                            onChange={(e) =>
-                              handleSaveMerchantConfig({
-                                customEndpointUrl: e.target.value,
-                              })
-                            }
-                            placeholder="https://camerpay.biz/api/payment/initiate"
-                          />
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="payment-test-500-btn"
-                        disabled={isSubmitting}
-                        onClick={() => startPaymentGate(500)}
-                      >
-                        <Send size={14} />
-                        <span>
-                          Relancer l&apos;appel API de retrait réel de 500 XAF
-                          sur {effectiveMomoPhone || "+237 6 78 11 00 14"}
-                        </span>
-                      </button>
-                    </div>
-                  )}
                 </div>
 
                 {/* Colonne Droite du Verrou : Validation effective pour débloquer le Bordereau */}
@@ -1581,38 +1353,27 @@ export default function CartOrderPage() {
                   paymentMethod === "AUTRES" ? (
                     <div className="payment-verification-form-box">
                       <p className="payment-gate-instruction">
-                        1. Validez le retrait de{" "}
+                        1. Effectuez le règlement de{" "}
                         <strong>
                           {pendingPayment.paymentResponse.amountXaf.toLocaleString(
                             "fr-FR"
                           )}{" "}
                           XAF
                         </strong>{" "}
-                        sur le numéro{" "}
+                        depuis le numéro{" "}
                         <strong>
                           {pendingPayment.paymentResponse.senderPhone}
                         </strong>{" "}
-                        en composant{" "}
+                        via{" "}
                         <strong>
                           {pendingPayment.paymentResponse.ussdCode || "*126#"}
                         </strong>{" "}
-                        pour créditer le compte marchand officiel de la Maison Incandescence sur CamerPay.
+                        vers la Maison Incandescence.
                       </p>
                       <p className="payment-gate-instruction">
-                        2. Avec le{" "}
-                        <strong>
-                          Token de Test intégré ({pendingPayment.paymentResponse.maskedTokenUsed || "1446|9OLii4...bf67"})
-                        </strong>
-                        , vous pouvez tester ci-dessous les deux réponses de
-                        l&apos;invite USSD{" "}
-                        <strong>
-                          {pendingPayment.paymentResponse.ussdCode || "*126#"}
-                        </strong>{" "}
-                        sur le{" "}
-                        <strong>
-                          {pendingPayment.paymentResponse.senderPhone}
-                        </strong>{" "}
-                        (ou saisir un ID de transaction SMS) :
+                        2. Saisissez la référence de transaction SMS opérateur
+                        reçue ci-dessous pour valider et générer votre
+                        Bordereau Officiel :
                       </p>
 
                       {/* Simulateur USSD *126# pour tester l'approbation ou le rejet avec le Token de Test */}
@@ -2295,9 +2056,7 @@ export default function CartOrderPage() {
                       <div>
                         <span>Statut Passerelle :</span>{" "}
                         <strong>
-                          {hasLiveAggregatorCredentials
-                            ? "Clé API Marchande active (Push USSD réel)"
-                            : "Mode Vérification (Clé API Campay/CinetPay configurable à l'étape suivante)"}
+                          En attente des clés API officielles opérateurs (vérification par référence SMS active)
                         </strong>
                         {detectedOperator !== "UNKNOWN" && (
                           <>
@@ -2311,25 +2070,6 @@ export default function CartOrderPage() {
                           </>
                         )}
                       </div>
-                    </div>
-
-                    {/* Bouton de test rapide 500 XAF sur le numéro MTN 678110014 */}
-                    <div className="aggregator-test-bar">
-                      <button
-                        type="button"
-                        className="payment-test-500-inline-btn"
-                        disabled={isSubmitting}
-                        onClick={() => {
-                          setMobileMoneyPhone("+237 6 78 11 00 14")
-                          startPaymentGate(500)
-                        }}
-                      >
-                        <Send size={13} />
-                        <span>
-                          Tester un retrait de 500 XAF sur le numéro MTN 678 11
-                          00 14
-                        </span>
-                      </button>
                     </div>
                   </div>
                 )}

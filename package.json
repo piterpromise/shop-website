@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr server/prodServer.ts --outDir dist-server",
+    "start": "node dist-server/prodServer.js",
     "preview": "vite preview",
     "format": "oxfmt"
   },
