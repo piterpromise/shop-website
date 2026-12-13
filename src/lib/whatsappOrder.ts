@@ -112,57 +112,58 @@ async function imageUrlToPngBlob(imageUrl: string): Promise<Blob | null> {
 export async function dispatchOrderToWhatsAppWithPhotos(
   payload: WhatsAppOrderPayload
 ): Promise<"shared-files" | "clipboard" | "text-only"> {
-  const pngBlobs: { file: File; blob: Blob }[] = []
-  for (let i = 0; i < payload.items.length; i++) {
-    const item = payload.items[i]
-    const blob = await imageUrlToPngBlob(item.product.image)
-    if (blob) {
-      const safeName = `${item.product.model || `modele_${i + 1}`}`.replace(/[^a-zA-Z0-9_-]/g, "_")
-      pngBlobs.push({
-        file: new File([blob], `${safeName}.png`, { type: "image/png" }),
-        blob,
-      })
-    }
-  }
-
   const text = buildMaisonWhatsAppOrderText(payload)
-  const files = pngBlobs.map((x) => x.file)
+  const firstItem = payload.items[0]
 
-  // 1. Web Share API avec fichiers réels (mobile / navigateurs compatibles)
-  if (
-    files.length > 0 &&
-    typeof navigator !== "undefined" &&
-    typeof navigator.share === "function" &&
-    typeof navigator.canShare === "function" &&
-    navigator.canShare({ files })
-  ) {
-    try {
-      await navigator.share({
-        title: `Fiche Confection ${payload.orderRef}`,
-        text,
-        files,
-      })
-      return "shared-files"
-    } catch {
-      /* si l'utilisateur annule ou navigateur refuse, on bascule sur presse-papier + wa.me */
-    }
-  }
-
-  // 2. Copie la photo du modèle dans le presse-papier (Ctrl+V dans WhatsApp) + ouvre wa.me
+  // 1. Copie synchrone avec Promise<Blob> dans ClipboardItem (préserve le geste utilisateur sur Chrome/Edge)
   let copiedToClipboard = false
   if (
-    pngBlobs.length > 0 &&
+    firstItem &&
     typeof navigator !== "undefined" &&
     navigator.clipboard &&
     typeof ClipboardItem !== "undefined"
   ) {
     try {
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": pngBlobs[0].blob }),
-      ])
+      const pngPromise = imageUrlToPngBlob(firstItem.product.image).then((b) => {
+        if (!b) throw new Error("image-load-failed")
+        return b
+      })
+      await navigator.clipboard.write([new ClipboardItem({ "image/png": pngPromise })])
       copiedToClipboard = true
     } catch {
       copiedToClipboard = false
+    }
+  }
+
+  // 2. Web Share API avec fichiers réels sur mobile (iOS/Android) uniquement si écran tactile
+  const isTouchMobile =
+    typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches
+  if (
+    isTouchMobile &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    const files: File[] = []
+    for (let i = 0; i < payload.items.length; i++) {
+      const item = payload.items[i]
+      const blob = await imageUrlToPngBlob(item.product.image)
+      if (blob) {
+        const safeName = `${item.product.model || `modele_${i + 1}`}`.replace(/[^a-zA-Z0-9_-]/g, "_")
+        files.push(new File([blob], `${safeName}.png`, { type: "image/png" }))
+      }
+    }
+    if (files.length > 0 && navigator.canShare({ files })) {
+      try {
+        await navigator.share({
+          title: `Fiche Confection ${payload.orderRef}`,
+          text,
+          files,
+        })
+        return "shared-files"
+      } catch {
+        /* fallback wa.me */
+      }
     }
   }
 

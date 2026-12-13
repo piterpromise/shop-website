@@ -723,57 +723,83 @@ export function siteDbApiPlugin(): Plugin {
               }
 
               return `
-                <div style="display:flex;gap:14px;padding:14px;margin-bottom:12px;border:1px solid #e4d8c8;border-radius:14px;background:#ffffff;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:separate;border-spacing:0;margin-bottom:18px;border:1px solid #e4d8c8;border-radius:16px;background:#ffffff;overflow:hidden;">
                   ${
                     hasLocalImg
-                      ? `<img src="cid:${cid}" alt="${esc(it.name || "Modèle")}" style="width:110px;height:140px;object-fit:cover;border-radius:10px;border:1px solid #eadfd2;flex-shrink:0;" />`
+                      ? `<tr>
+                          <td style="padding:0;background:#f4ece1;">
+                            <img src="cid:${cid}" alt="${esc(it.name || "Modèle")}" style="display:block;width:100%;max-width:100%;height:auto;max-height:480px;object-fit:cover;border:0;" />
+                          </td>
+                        </tr>`
                       : ""
                   }
-                  <div style="font-size:13px;line-height:1.55;color:#1a1714;">
-                    <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9b522c;">
-                      Modèle #${idx + 1} · Réf. ${esc(it.model || "—")}
-                    </div>
-                    <div style="font-size:16px;font-weight:700;margin:2px 0 6px;">${esc(it.name || "")}</div>
-                    <div><strong>Quantité :</strong> ×${Number(it.qty) || 1}</div>
-                    <div><strong>Nuance :</strong> ${esc(it.colorName || "Sur-Mesure")} · <strong>Patronage :</strong> ${esc(it.size || "Sur-Mesure")}</div>
-                    <div><strong>Étoffe &amp; Façonnage :</strong> ${esc(it.fabric || "")} (${esc(it.craftHours || "")})</div>
-                    <div><strong>Prix unitaire :</strong> ${esc(it.price || "")}</div>
-                  </div>
-                </div>
+                  <tr>
+                    <td style="padding:18px 20px;font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;color:#1a1714;">
+                      <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#9b522c;margin-bottom:4px;">
+                        Modèle #${idx + 1} · Réf. ${esc(it.model || "—")}
+                      </div>
+                      <div style="font-family:Georgia,'Times New Roman',serif;font-size:21px;font-weight:700;line-height:1.25;color:#1a1714;margin:0 0 12px;">
+                        ${esc(it.name || "")}
+                      </div>
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13.5px;">
+                        <tr>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#74634f;font-weight:600;width:38%;">Quantité</td>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#1a1714;font-weight:700;">×${Number(it.qty) || 1}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#74634f;font-weight:600;">Nuance / Couleur</td>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#1a1714;font-weight:600;">${esc(it.colorName || "Sur-Mesure")}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#74634f;font-weight:600;">Patronage / Taille</td>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#1a1714;font-weight:600;">${esc(it.size || "Sur-Mesure")}</td>
+                        </tr>
+                        <tr>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#74634f;font-weight:600;">Étoffe &amp; Façonnage</td>
+                          <td style="padding:7px 0;border-top:1px solid #efe6da;color:#1a1714;">${esc(it.fabric || "")} <span style="color:#74634f;">(${esc(it.craftHours || "")})</span></td>
+                        </tr>
+                        <tr>
+                          <td style="padding:7px 0 0;border-top:1px solid #efe6da;color:#74634f;font-weight:600;">Prix unitaire</td>
+                          <td style="padding:7px 0 0;border-top:1px solid #efe6da;color:#9b522c;font-weight:700;">${esc(it.price || "")}</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
               `;
             })
             .join("");
 
           const htmlBody = `
-            <div style="font-family:'Poppins',Arial,sans-serif;max-width:660px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+            <div style="font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;max-width:640px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
               <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Fiche de Confection Officielle</p>
-              <h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;color:#1a1714;">Dossier ${esc(orderRef)}</h2>
-              <p style="margin:0 0 18px;font-size:13px;color:#4a4035;">Preuve de paiement validée : <strong>${esc(operatorCode)}</strong></p>
+              <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:700;color:#1a1714;">Dossier ${esc(orderRef)}</h2>
+              <p style="margin:0 0 20px;font-size:13.5px;color:#4a4035;">Preuve de paiement validée : <strong style="color:#1a1714;">${esc(operatorCode)}</strong></p>
 
-              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">1. Coordonnées Cliente</h3>
-              <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Cliente</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${esc(clientName)}</strong></td></tr>
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Téléphone / WhatsApp</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${esc(clientPhone)}</strong></td></tr>
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">E-mail</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;">${esc(clientEmail)}</td></tr>
-                <tr><td style="padding:8px 12px;color:#74634f;font-weight:600;">Livraison souhaitée</td><td style="padding:8px 12px;"><strong>${esc(dueDateDisplay)}</strong></td></tr>
+              <h3 style="margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#9b522c;">1. Coordonnées Cliente</h3>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin-bottom:20px;font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13.5px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;width:38%;">Cliente</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${esc(clientName)}</strong></td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Téléphone / WhatsApp</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${esc(clientPhone)}</strong></td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">E-mail</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(clientEmail)}</td></tr>
+                <tr><td style="padding:9px 14px;color:#74634f;font-weight:600;">Livraison souhaitée</td><td style="padding:9px 14px;color:#1a1714;"><strong>${esc(dueDateDisplay)}</strong></td></tr>
               </table>
 
-              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">2. Modèle(s) à confectionner</h3>
+              <h3 style="margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#9b522c;">2. Modèle(s) à confectionner</h3>
               ${modelsHtml}
 
-              <h3 style="margin:18px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">3. Mesures &amp; Exigences Couture</h3>
-              <div style="padding:12px 14px;border-radius:12px;background:#ffffff;border:1px solid #eadfd2;font-size:13px;line-height:1.55;margin-bottom:18px;">
-                <div><strong>Mensurations :</strong> ${esc(measurements)}</div>
-                <div style="margin-top:6px;"><strong>Instructions couturière :</strong> ${esc(customNotes)}</div>
+              <h3 style="margin:20px 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#9b522c;">3. Mesures &amp; Exigences Couture</h3>
+              <div style="padding:14px 16px;border-radius:12px;background:#ffffff;border:1px solid #eadfd2;font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13.5px;line-height:1.6;margin-bottom:20px;color:#1a1714;">
+                <div><strong style="color:#74634f;">Mensurations :</strong> ${esc(measurements)}</div>
+                <div style="margin-top:8px;"><strong style="color:#74634f;">Instructions couturière :</strong> <strong>${esc(customNotes)}</strong></div>
               </div>
 
-              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">4. Règlement &amp; Traçabilité</h3>
-              <table style="width:100%;border-collapse:collapse;font-size:13px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Échéancier &amp; Canal</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;">${esc(scheduleLabel)} · ${esc(methodLabel)}</td></tr>
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Total commande</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${totalAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Montant réglé</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${paidAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
-                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Reste à régler</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${remainingXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
-                <tr><td style="padding:8px 12px;color:#74634f;font-weight:600;">Émetteur → Récepteur</td><td style="padding:8px 12px;">${esc(senderPhone)} → ${esc(receiverWallet)}</td></tr>
+              <h3 style="margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:0.1em;color:#9b522c;">4. Règlement &amp; Traçabilité</h3>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;font-size:13.5px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;width:38%;">Échéancier &amp; Canal</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;">${esc(scheduleLabel)} · ${esc(methodLabel)}</td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Total commande</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${totalAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Montant réglé</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${paidAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Reste à régler</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#9b522c;"><strong>${remainingXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:9px 14px;color:#74634f;font-weight:600;">Émetteur → Récepteur</td><td style="padding:9px 14px;color:#1a1714;">${esc(senderPhone)} → ${esc(receiverWallet)}</td></tr>
               </table>
             </div>
           `;
