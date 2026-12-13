@@ -136,10 +136,29 @@ async function sendMailFast(payload: FastMailPayload): Promise<{ ok: boolean; id
       }),
     });
     const json = (await resp.json().catch(() => ({}))) as { id?: string; message?: string; error?: string };
-    if (!resp.ok) {
-      return { ok: false, error: json.message || json.error || `Resend HTTP ${resp.status}` };
+    if (resp.ok) {
+      return { ok: true, id: json.id };
     }
-    return { ok: true, id: json.id };
+    const resendErr = json.message || json.error || `Resend HTTP ${resp.status}`;
+    // Si Resend est en mode sandbox (onboarding@resend.dev -> 403 pour d'autres destinataires), tenter fallback SMTP si dispo
+    const smtpFallback = createSmtpTransporter();
+    if (resp.status === 403 && smtpFallback) {
+      try {
+        const info = await smtpFallback.transporter.sendMail({
+          from: `"Maison Incandescence" <${smtpFallback.from}>`,
+          to: payload.to,
+          replyTo: payload.replyTo,
+          subject: payload.subject,
+          text: payload.text,
+          html: payload.html,
+          attachments: payload.attachments,
+        });
+        return { ok: true, id: info.messageId };
+      } catch {
+        // Garde le message Resend clair si SMTP aussi bloqué
+      }
+    }
+    return { ok: false, error: resendErr };
   }
 
   const smtp = createSmtpTransporter();
