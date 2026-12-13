@@ -1145,7 +1145,7 @@ export default function CartOrderPage() {
                       <strong>{receipt.paymentResponse.receiverWallet}</strong>
                     </div>
                     <div className="receipt-meta-row">
-                      <span>Référence Transaction Validée</span>
+                      <span>Référence</span>
                       <strong className="receipt-highlight-badge">
                         {receipt.operatorConfirmationCode}
                       </strong>
@@ -1225,7 +1225,7 @@ export default function CartOrderPage() {
                         if (res.ok) {
                           setDispatchNotice("✓ E-mail officiel envoyé à la Maison et à votre adresse avec la photo réelle du modèle embarquée !")
                         } else {
-                          window.location.href = receipt.mailtoUrl
+                          setDispatchNotice(`⚠ Envoi automatique indisponible : ${res.error || "vérifiez la configuration e-mail du serveur (RESEND_API_KEY / SMTP)."}`)
                         }
                       }}
                     >

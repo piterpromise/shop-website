@@ -83,6 +83,87 @@ function createSmtpTransporter() {
   return { from, transporter };
 }
 
+type FastMailAttachment = {
+  filename: string;
+  content?: Buffer | string;
+  path?: string;
+  cid?: string;
+  contentType?: string;
+};
+
+type FastMailPayload = {
+  to: string;
+  subject: string;
+  html: string;
+  text?: string;
+  replyTo?: string;
+  attachments?: FastMailAttachment[];
+};
+
+async function sendMailFast(payload: FastMailPayload): Promise<{ ok: boolean; id?: string; error?: string }> {
+  const resendKey = getEnvValue("RESEND_API_KEY");
+  if (resendKey) {
+    const from = getEnvValue("RESEND_FROM") || "Maison Incandescence <onboarding@resend.dev>";
+    const resendAttachments = (payload.attachments ?? [])
+      .map((att) => {
+        let buf: Buffer | null = null;
+        if (Buffer.isBuffer(att.content)) buf = att.content;
+        else if (typeof att.content === "string") buf = Buffer.from(att.content);
+        else if (att.path && fs.existsSync(att.path)) buf = fs.readFileSync(att.path);
+        if (!buf) return null;
+        return {
+          filename: att.filename,
+          content: buf.toString("base64"),
+          ...(att.cid ? { content_id: att.cid } : {}),
+        };
+      })
+      .filter((x): x is NonNullable<typeof x> => x !== null);
+
+    const resp = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [payload.to],
+        subject: payload.subject,
+        html: payload.html,
+        ...(payload.text ? { text: payload.text } : {}),
+        ...(payload.replyTo ? { reply_to: payload.replyTo } : {}),
+        ...(resendAttachments.length > 0 ? { attachments: resendAttachments } : {}),
+      }),
+    });
+    const json = (await resp.json().catch(() => ({}))) as { id?: string; message?: string; error?: string };
+    if (!resp.ok) {
+      return { ok: false, error: json.message || json.error || `Resend HTTP ${resp.status}` };
+    }
+    return { ok: true, id: json.id };
+  }
+
+  const smtp = createSmtpTransporter();
+  if (!smtp) {
+    return { ok: false, error: "Aucun service e-mail configuré (RESEND_API_KEY ou SMTP_USER/SMTP_PASS)." };
+  }
+  try {
+    const info = await smtp.transporter.sendMail({
+      from: `"Maison Incandescence" <${smtp.from}>`,
+      to: payload.to,
+      replyTo: payload.replyTo,
+      subject: payload.subject,
+      text: payload.text,
+      html: payload.html,
+      attachments: payload.attachments,
+    });
+    return { ok: true, id: info.messageId };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error("[site-db] SMTP sendMail error:", msg);
+    return { ok: false, error: `SMTP bloqué ou expiré (${msg}). Sur Railway, configurez RESEND_API_KEY.` };
+  }
+}
+
 let poolInstance: Pool | null = null;
 function getPool(): Pool {
   if (!poolInstance) {
@@ -636,42 +717,33 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             </div>
           `;
 
-          const smtp = createSmtpTransporter();
-          let dispatched = false;
-          const smtpError = smtp ? "" : "SMTP non configuré sur le serveur.";
-          if (smtp) {
-            dispatched = true;
-            void Promise.all([
-              smtp.transporter.sendMail({
-                from: `"Maison Incandescence" <${smtp.from}>`,
-                to: clientEmail,
-                subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
-                html: wrapMail(
-                  "Votre demande d'essayage est bien enregistrée",
-                  `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
-                ),
-              }),
-              smtp.transporter.sendMail({
-                from: `"Maison Incandescence" <${smtp.from}>`,
-                to: adminTo,
-                replyTo: clientEmail,
-                subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
-                html: wrapMail(
-                  "Nouvelle réservation d'essayage",
-                  `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
-                ),
-              }),
-            ]).catch((mailErr) => {
-              const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
-              console.error("[site-db] SMTP sendMail error:", msg);
-            });
-          }
+          const results = await Promise.all([
+            sendMailFast({
+              to: clientEmail,
+              subject: `Confirmation de votre essayage — ${dateLabel} à ${timeSlot}`,
+              html: wrapMail(
+                "Votre demande d'essayage est bien enregistrée",
+                `Bonjour ${esc(clientName)}, merci pour votre confiance. Voici le récapitulatif complet de votre séance d'essayage à notre atelier de Yaoundé :`
+              ),
+            }),
+            sendMailFast({
+              to: adminTo,
+              replyTo: clientEmail,
+              subject: `Nouvel essayage : ${clientName} — ${dateLabel} à ${timeSlot}`,
+              html: wrapMail(
+                "Nouvelle réservation d'essayage",
+                `Une nouvelle demande d'essayage vient d'être soumise depuis le Grand Catalogue :`
+              ),
+            }),
+          ]);
+          const dispatched = results.some((r) => r.ok);
+          const smtpError = results.find((r) => !r.ok)?.error || "";
 
           void pool
             .query(
               `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'fittings', $1)`,
               [
-                `${dispatched ? "Envoyé (async)" : smtpError || "Non envoyé"} -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
+                `${dispatched ? "Envoyé" : smtpError || "Non envoyé"} -> Cliente: ${clientEmail} & Admin: ${adminTo} (${fittingType}, ${dateLabel} ${timeSlot})`,
               ]
             )
             .catch(() => {});
@@ -839,48 +911,36 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             </div>
           `;
 
-          const smtp = createSmtpTransporter();
-          let dispatched = false;
-          let smtpError = "";
           const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-          if (smtp) {
-            const jobs = [
-              smtp.transporter.sendMail({
-                from: `"Maison Incandescence" <${smtp.from}>`,
-                to: adminTo,
-                replyTo: emailRegex.test(clientEmail) ? clientEmail : undefined,
-                subject: `Fiche Confection ${orderRef} — ${clientName} (${items.length} modèle${items.length > 1 ? "s" : ""})`,
+          const jobs = [
+            sendMailFast({
+              to: adminTo,
+              replyTo: emailRegex.test(clientEmail) ? clientEmail : undefined,
+              subject: `Fiche Confection ${orderRef} — ${clientName} (${items.length} modèle${items.length > 1 ? "s" : ""})`,
+              html: htmlBody,
+              attachments,
+            }),
+          ];
+          if (emailRegex.test(clientEmail)) {
+            jobs.push(
+              sendMailFast({
+                to: clientEmail,
+                subject: `Votre Bordereau Maison Incandescence — Dossier ${orderRef}`,
                 html: htmlBody,
                 attachments,
-              }),
-            ];
-            if (emailRegex.test(clientEmail)) {
-              jobs.push(
-                smtp.transporter.sendMail({
-                  from: `"Maison Incandescence" <${smtp.from}>`,
-                  to: clientEmail,
-                  subject: `Votre Bordereau Maison Incandescence — Dossier ${orderRef}`,
-                  html: htmlBody,
-                  attachments,
-                })
-              );
-            }
-            dispatched = true;
-            void Promise.all(jobs).catch((mailErr) => {
-              const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
-              console.error("[site-db] Order SMTP sendMail error:", msg);
-            });
-          } else {
-            smtpError = "SMTP non configuré sur le serveur.";
+              })
+            );
           }
+
+          const results = await Promise.all(jobs);
+          const dispatched = results.some((r) => r.ok);
+          const smtpError = results.find((r) => !r.ok)?.error || "";
 
           return sendJson(res, dispatched ? 200 : 500, {
             ok: dispatched,
             dispatched,
-            queued: dispatched,
             attachmentsCount: attachments.length,
-            error: smtpError || undefined,
+            error: dispatched ? undefined : smtpError,
           });
         }
 
@@ -899,37 +959,32 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           const esc = (s: string) =>
             s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-          const smtp = createSmtpTransporter();
           let dispatched = false;
-          const smtpError = smtp ? "" : "SMTP non configuré";
-          const sentMessageId = "";
-          if (smtp && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
-            dispatched = true;
-            void smtp.transporter
-              .sendMail({
-                from: `"Maison Incandescence" <${smtp.from}>`,
-                to,
-                subject: `Re : ${subject}`,
-                text: replyText,
-                html: `
-                  <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
-                    <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Conciergerie Yaoundé</p>
-                    <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
-                    <div style="font-size:14px;line-height:1.7;color:#2b241d;white-space:pre-line;">${esc(replyText)}</div>
-                    <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.</p>
-                  </div>
-                `,
-              })
-              .catch((mailErr) => {
-                const msg = mailErr instanceof Error ? mailErr.message : String(mailErr);
-                console.error("[site-db] SMTP reply error:", msg);
-              });
+          let smtpError = "";
+          let sentMessageId = "";
+          if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
+            const r = await sendMailFast({
+              to,
+              subject: `Re : ${subject}`,
+              text: replyText,
+              html: `
+                <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+                  <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Conciergerie Yaoundé</p>
+                  <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
+                  <div style="font-size:14px;line-height:1.7;color:#2b241d;white-space:pre-line;">${esc(replyText)}</div>
+                  <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.</p>
+                </div>
+              `,
+            });
+            dispatched = r.ok;
+            sentMessageId = r.id || "";
+            smtpError = r.error || "";
           }
           void pool
             .query(
               `INSERT INTO audit_logs (action, entity, summary) VALUES ('EMAIL', 'messages', $1)`,
               [
-                `${dispatched ? "Réponse envoyée (async)" : smtpError || "Non envoyé"} -> ${to} (${subject})`,
+                `${dispatched ? "Réponse envoyée" : smtpError || "Non envoyé"} -> ${to} (${subject})`,
               ]
             )
             .catch(() => {});

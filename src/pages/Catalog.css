@@ -3314,7 +3314,9 @@
 .cart-gate-subtle-back-row {
   display: flex;
   align-items: center;
-  margin-bottom: -0.65rem;
+  margin-top: 0.2rem;
+  margin-bottom: 0.25rem;
+  padding: 0.15rem 0;
 }
 
 .cart-gate-subtle-back-btn {
@@ -3966,6 +3968,12 @@
   .cart-dedicated-page .payment-api-status-box * {
     max-width: 100%;
     overflow-wrap: break-word;
+  }
+
+  .cart-dedicated-page .receipt-highlight-badge {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    padding: 0.28rem 0.65rem;
   }
 
   .cart-dedicated-page .ussd-simulator-box button,
