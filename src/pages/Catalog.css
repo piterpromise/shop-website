@@ -3311,6 +3311,43 @@
   gap: 1.45rem;
 }
 
+.cart-gate-subtle-back-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: -0.65rem;
+}
+
+.cart-gate-subtle-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.35rem;
+  border: none;
+  background: transparent;
+  color: #7c6d5d;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0.78;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease, color 0.2s ease;
+}
+
+.cart-gate-subtle-back-btn:hover {
+  opacity: 1;
+  color: #2c2721;
+  transform: translateX(-2px);
+}
+
+.catalog-page[data-theme="dark"] .cart-gate-subtle-back-btn {
+  color: #b8a898;
+}
+
+.catalog-page[data-theme="dark"] .cart-gate-subtle-back-btn:hover {
+  color: #f4ece1;
+}
+
 .payment-gate-lock-banner {
   display: flex;
   align-items: flex-start;

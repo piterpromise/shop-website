@@ -1253,6 +1253,20 @@ export default function CartOrderPage() {
                Empêche d'accéder au bordereau tant que le mode choisi n'est pas validé
                ================================================================ */
             <div className="cart-payment-gate-stage">
+              <div className="cart-gate-subtle-back-row">
+                <button
+                  type="button"
+                  className="cart-gate-subtle-back-btn"
+                  onClick={() => {
+                    setPendingPayment(null)
+                    setVerificationFeedback(null)
+                  }}
+                >
+                  <ArrowLeft size={13} />
+                  <span>Étape précédente</span>
+                </button>
+              </div>
+
               <div className="payment-gate-lock-banner cart-gsap-left-item">
                 <div className="payment-gate-lock-icon">
                   <Lock size={22} />
