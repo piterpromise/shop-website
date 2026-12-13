@@ -172,7 +172,7 @@ export const PAYMENT_GATEWAY_REGISTRY: Record<
     operatorName: "MTN Mobile Money Cameroun",
     ussdShortcode: "*126#",
     endpointUrl: "",
-    protocolBadge: "MTN Mobile Money · USSD *126# (Vérification manuelle)",
+    protocolBadge: "MTN Mobile Money · USSD *126#",
     supportedPrefixes: "67X / 650-654 / 680-683",
   },
   OM: {
@@ -183,7 +183,7 @@ export const PAYMENT_GATEWAY_REGISTRY: Record<
     operatorName: "Orange Money Cameroun",
     ussdShortcode: "#150#",
     endpointUrl: "",
-    protocolBadge: "Orange Money · USSD #150# (Vérification manuelle)",
+    protocolBadge: "Orange Money · USSD #150#",
     supportedPrefixes: "69X / 655-659 / 686-689",
   },
   CASH: {
