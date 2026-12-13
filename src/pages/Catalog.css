@@ -3881,10 +3881,12 @@
     font-size: 0.88rem;
   }
 
-  /* Étape Paiement (Payment Gate) & Bordereau sur mobile : cartes à 95% du parent, zéro débordement */
+  /* Étape Paiement (Payment Gate) & Bordereau sur mobile : cartes étirées jusqu'au fin bord du parent */
+  .cart-dedicated-page .cart-payment-gate-stage,
   .cart-dedicated-page .couture-cart-payment-gate,
   .cart-dedicated-page .couture-cart-receipt-stage {
-    padding: 0.6rem 2.5% 0.9rem !important;
+    padding: 0.65rem 0.45rem 0.95rem !important;
+    gap: 0.75rem;
     min-width: 0;
     width: 100%;
     box-sizing: border-box;
@@ -3897,7 +3899,18 @@
     width: 100%;
   }
 
+  .cart-dedicated-page .payment-gate-lock-banner {
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 0.8rem 0.72rem;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
   .cart-dedicated-page .payment-gate-card,
+  .cart-dedicated-page .payment-flow-diagram,
   .cart-dedicated-page .payment-flow-visual-card,
   .cart-dedicated-page .payment-api-status-box,
   .cart-dedicated-page .ussd-simulator-box,
@@ -3908,7 +3921,7 @@
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
-    padding: 0.75rem 0.65rem;
+    padding: 0.78rem 0.68rem;
     overflow: hidden;
   }
 
