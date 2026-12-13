@@ -3748,10 +3748,67 @@
     padding: 0.85rem 0.75rem;
   }
 
+  .cart-dedicated-page .tailor-box-head {
+    margin-bottom: 1.65rem;
+  }
+
+  .cart-dedicated-page .tailor-box-head span {
+    white-space: normal;
+  }
+
+  .cart-dedicated-page .cart-tailor-effect21-stack {
+    gap: 1.85rem;
+  }
+
+  .cart-dedicated-page .effect-21 {
+    font-size: 0.78rem;
+    padding: 11px 10px 11px 36px;
+  }
+
+  .cart-dedicated-page .effect-21-icon {
+    left: 11px;
+  }
+
+  /* Calendrier aligné 100% dans la largeur de l'input sur mobile */
+  .cart-dedicated-page .cart-calendar-dropdown {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 0.85rem 0.65rem !important;
+  }
+
+  /* Cartes de paiement : pas de débordement de texte */
+  .cart-dedicated-page .cart-method-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+
+  .cart-dedicated-page .cart-method-option-card {
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.68rem 0.68rem;
+    white-space: normal;
+    overflow: hidden;
+  }
+
+  .cart-dedicated-page .cart-method-option-card * {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
   /* Textes des boutons et badges sur une seule ligne */
-  .cart-dedicated-page button:not(.cart-schedule-card):not(.cart-method-card),
+  .cart-dedicated-page button:not(.cart-schedule-card):not(.cart-method-card):not(.cart-method-option-card),
   .cart-dedicated-page .cart-modal-count-pill {
     white-space: nowrap;
+  }
+
+  .cart-dedicated-page .cart-submit-atelier-btn {
+    padding: 0.9rem 1rem;
+    font-size: 0.88rem;
   }
 
   /* Redesign carte modèle sur mobile : grande image en haut + détails en dessous */

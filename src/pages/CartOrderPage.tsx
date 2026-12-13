@@ -2139,9 +2139,18 @@ export default function CartOrderPage() {
                     <span className="cart-submit-btn-bg" aria-hidden="true" />
                     <Wallet size={17} className="cart-submit-icon-left" />
                     <span className="cart-submit-btn-label">
-                      {isSubmitting
-                        ? "Initialisation de la passerelle de paiement..."
-                        : `Procéder au Règlement (${activeMethodObj.label}) & Vérifier`}
+                      {isSubmitting ? (
+                        "Initialisation..."
+                      ) : (
+                        <>
+                          <span className="hidden sm:inline">
+                            Procéder au Règlement ({activeMethodObj.label}) &amp; Vérifier
+                          </span>
+                          <span className="sm:hidden">
+                            Régler ({activeMethodObj.label})
+                          </span>
+                        </>
+                      )}
                     </span>
                     <ArrowUpRight
                       size={17}
