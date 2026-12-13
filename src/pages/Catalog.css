@@ -3163,6 +3163,30 @@
   gap: 0.65rem;
 }
 
+.receipt-whatsapp-btn {
+  flex: 1 1 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0.9rem 1.25rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1f7a4c 0%, #155c38 100%);
+  color: #ffffff;
+  text-decoration: none;
+  font-family: 'Poppins', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 12px 26px -12px rgba(21, 92, 56, 0.55);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.receipt-whatsapp-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow: 0 16px 32px -12px rgba(21, 92, 56, 0.65);
+}
+
 .receipt-mailto-btn {
   flex: 1;
   display: inline-flex;

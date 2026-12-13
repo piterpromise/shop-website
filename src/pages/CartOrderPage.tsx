@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { getAuthUser, getClientAuthUser, isStaffUser, roleLabelFr } from "@/lib/authSession"
 import { openVisitorWelcomeModal } from "@/components/VisitorWelcomeModal"
+import { buildMaisonWhatsAppOrderUrl } from "@/lib/whatsappOrder"
 import gsap from "gsap"
 import {
   ArrowLeft,
@@ -201,6 +202,7 @@ interface SubmittedOrderReceipt {
   measurements: string
   items: SharedCartItem[]
   mailtoUrl: string
+  whatsappUrl: string
   paymentResponse: PaymentInitResponse
 }
 
@@ -613,6 +615,28 @@ export default function CartOrderPage() {
     const mailtoUrl = `mailto:atelier@maisonincandescence.com?subject=${mailSubject}&body=${mailBody}`
 
     const snapshotItems = [...cartItems]
+    const resolvedNotes =
+      customNotes.trim() ||
+      "Réalisation sur-mesure fidèle au modèle avec ajustement morphologique en atelier."
+    const resolvedMeasurements =
+      measurements.trim() || "Prise de mesures à l'atelier de Yaoundé"
+    const whatsappUrl = buildMaisonWhatsAppOrderUrl({
+      orderRef,
+      clientName: resolvedName,
+      clientEmail: resolvedEmail,
+      clientPhone: resolvedPhone,
+      dueDateDisplay: dueDateHuman,
+      scheduleLabel: activeScheduleObj.label,
+      methodLabel: activeMethodObj.label,
+      totalAmountXaf: convertEurToXaf(totalAmount),
+      paidAmountXaf: paymentResponse.amountXaf,
+      senderPhone: paymentResponse.senderPhone,
+      receiverWallet: paymentResponse.receiverWallet,
+      operatorConfirmationCode: confirmedOperatorCode,
+      measurements: resolvedMeasurements,
+      customNotes: resolvedNotes,
+      items: snapshotItems,
+    })
 
     setPendingPayment(null)
     setReceipt({
@@ -627,13 +651,11 @@ export default function CartOrderPage() {
       paidAmountXaf: paymentResponse.amountXaf,
       operatorConfirmationCode: confirmedOperatorCode,
       dueDateDisplay: dueDateHuman,
-      customNotes:
-        customNotes.trim() ||
-        "Réalisation sur-mesure fidèle au modèle avec ajustement morphologique en atelier.",
-      measurements:
-        measurements.trim() || "Prise de mesures à l'atelier de Yaoundé",
+      customNotes: resolvedNotes,
+      measurements: resolvedMeasurements,
       items: snapshotItems,
       mailtoUrl,
+      whatsappUrl,
       paymentResponse,
     })
     handleClearCart()
@@ -1126,6 +1148,19 @@ export default function CartOrderPage() {
                   </div>
 
                   <div className="receipt-actions-row">
+                    <a
+                      href={receipt.whatsappUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="receipt-whatsapp-btn"
+                    >
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.46 1.33 4.97L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.82 14.08c-.25.7-1.45 1.34-2.01 1.42-.51.07-1.15.1-1.85-.12-.43-.14-.98-.32-1.69-.63-2.98-1.29-4.92-4.3-5.07-4.5-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.25.6.85 2.08.92 2.23.08.15.13.33.03.53-.1.2-.15.33-.3.5-.15.18-.32.4-.45.54-.15.15-.31.32-.13.62.18.3.8 1.31 1.71 2.12 1.18 1.05 2.17 1.37 2.47 1.52.3.15.48.13.66-.08.18-.2.76-.88.96-1.18.2-.3.4-.25.68-.15.28.1 1.76.83 2.06.98.3.15.5.23.57.35.08.13.08.73-.17 1.43z" />
+                      </svg>
+                      <span>Envoyer la commande sur WhatsApp</span>
+                      <ArrowUpRight size={15} />
+                    </a>
+
                     <a href={receipt.mailtoUrl} className="receipt-mailto-btn">
                       <Mail size={16} />
                       <span>
