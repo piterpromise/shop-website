@@ -19,6 +19,7 @@ import {
   getSharedCart,
   saveSharedCart,
   addToSharedCart,
+  syncSharedCartFromDb,
   getCatalogCategories,
   getCatalogProducts,
   type DressCategoryTab,
@@ -2447,11 +2448,17 @@ export default function Home() {
 
   useEffect(() => {
     const syncCart = () => setCartItems(getSharedCart())
+    const syncRemoteCart = () => {
+      void syncSharedCartFromDb().then((items) => setCartItems(items))
+    }
+    syncRemoteCart()
     window.addEventListener("maison-cart-updated", syncCart)
     window.addEventListener("storage", syncCart)
+    window.addEventListener("focus", syncRemoteCart)
     return () => {
       window.removeEventListener("maison-cart-updated", syncCart)
       window.removeEventListener("storage", syncCart)
+      window.removeEventListener("focus", syncRemoteCart)
     }
   }, [])
 

@@ -25,6 +25,7 @@ import {
   getSharedCart,
   saveSharedCart,
   addToSharedCart,
+  syncSharedCartFromDb,
   type DressCategoryTab,
   type SharedCartItem,
   type Product,
@@ -121,6 +122,9 @@ export default function Catalog() {
       refreshFromDb()
     }
     const syncCart = () => setCartItems(getSharedCart())
+    void syncSharedCartFromDb().then((items) => setCartItems(items))
+    const onFocusSync = () => void syncSharedCartFromDb().then((items) => setCartItems(items))
+    window.addEventListener("focus", onFocusSync)
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key.includes("categories")) syncCats()
       if (!e.key || e.key.includes("products") || e.key.includes("dashboard")) syncProds()
@@ -135,6 +139,7 @@ export default function Catalog() {
       window.removeEventListener("catalog-categories-updated", syncCats)
       window.removeEventListener("catalog-products-updated", syncProds)
       window.removeEventListener("maison-cart-updated", syncCart)
+      window.removeEventListener("focus", onFocusSync)
       window.removeEventListener("storage", onStorage)
     }
   }, [])

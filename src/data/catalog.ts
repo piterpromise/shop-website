@@ -1044,14 +1044,50 @@ export const getSharedCart = (): SharedCartItem[] => {
 export const saveSharedCart = (items: SharedCartItem[]): void => {
   if (typeof window === "undefined") return
   try {
+    const user = getAuthUser()
     const key = getUserCartKey()
-    if (!key) return
+    if (!key || !user?.id) return
     window.localStorage.setItem(key, JSON.stringify(items))
     const total = items.reduce((s, i) => s + i.qty, 0)
     window.localStorage.setItem("atelier-cart-count", String(total))
     window.dispatchEvent(new CustomEvent("maison-cart-updated"))
+    void fetch("/api/site/cart", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId: user.id, items }),
+      keepalive: true,
+    }).catch(() => {})
   } catch {
     // ignore
+  }
+}
+
+/** Synchronise le panier du compte connecté depuis PostgreSQL (multi-appareils) */
+export const syncSharedCartFromDb = async (): Promise<SharedCartItem[]> => {
+  if (typeof window === "undefined") return []
+  const user = getAuthUser()
+  const key = getUserCartKey()
+  if (!user?.id || !key) return []
+  try {
+    const res = await fetch(`/api/site/cart?userId=${encodeURIComponent(user.id)}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    })
+    if (!res.ok) return getSharedCart()
+    const json = (await res.json()) as { ok?: boolean; items?: SharedCartItem[] }
+    if (!json.ok || !Array.isArray(json.items)) return getSharedCart()
+    const remoteJson = JSON.stringify(json.items)
+    const localRaw = window.localStorage.getItem(key)
+    if (localRaw !== remoteJson) {
+      window.localStorage.setItem(key, remoteJson)
+      const total = json.items.reduce((s, i) => s + (i.qty || 1), 0)
+      window.localStorage.setItem("atelier-cart-count", String(total))
+      window.dispatchEvent(new CustomEvent("maison-cart-updated"))
+    }
+    return json.items
+  } catch {
+    return getSharedCart()
   }
 }
 

@@ -88,11 +88,20 @@ async function ensureDatabaseInitialized(pool: Pool): Promise<void> {
   if (!schemaInitPromise) {
     schemaInitPromise = (async () => {
       const check = await pool.query(`SELECT to_regclass('public.users') AS users_table`);
-      if (check.rows[0]?.users_table) return;
-      const sqlPath = path.resolve(process.cwd(), "prisma", "init-site-db.sql");
-      if (!fs.existsSync(sqlPath)) return;
-      const sql = fs.readFileSync(sqlPath, "utf-8");
-      await pool.query(sql);
+      if (!check.rows[0]?.users_table) {
+        const sqlPath = path.resolve(process.cwd(), "prisma", "init-site-db.sql");
+        if (fs.existsSync(sqlPath)) {
+          const sql = fs.readFileSync(sqlPath, "utf-8");
+          await pool.query(sql);
+        }
+      }
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS user_carts (
+          user_id TEXT PRIMARY KEY,
+          items JSONB NOT NULL DEFAULT '[]'::jsonb,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `);
     })().catch((err) => {
       schemaInitPromise = null;
       throw err;
@@ -1332,6 +1341,29 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           });
 
           return sendJson(res, 200, { ok: true, users: enriched, accessCodes: codesRes.rows });
+        }
+
+        // 5g. Synchronisation multi-appareils du panier utilisateur
+        if (pathname === "/api/site/cart" && method === "GET") {
+          const userId = String(parsed.searchParams.get("userId") ?? "").trim();
+          if (!userId) return sendJson(res, 200, { ok: true, items: [] });
+          const r = await pool.query(`SELECT items FROM user_carts WHERE user_id = $1 LIMIT 1`, [userId]);
+          const items = Array.isArray(r.rows[0]?.items) ? r.rows[0].items : [];
+          return sendJson(res, 200, { ok: true, items });
+        }
+
+        if (pathname === "/api/site/cart" && method === "PUT") {
+          const body = (await readJsonBody(req)) as { userId?: string; items?: unknown[] };
+          const userId = String(body.userId ?? "").trim();
+          if (!userId) return sendJson(res, 400, { ok: false, error: "userId requis" });
+          const items = Array.isArray(body.items) ? body.items : [];
+          await pool.query(
+            `INSERT INTO user_carts (user_id, items, updated_at)
+             VALUES ($1, $2::jsonb, NOW())
+             ON CONFLICT (user_id) DO UPDATE SET items = EXCLUDED.items, updated_at = NOW()`,
+            [userId, JSON.stringify(items)]
+          );
+          return sendJson(res, 200, { ok: true, items });
         }
 
         // 6. Clean reset (empties all tables, zero fake data)

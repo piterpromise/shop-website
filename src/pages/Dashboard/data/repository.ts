@@ -10,6 +10,7 @@ export async function fetchDashboardFromDb(): Promise<DashData | null> {
     const res = await fetch(`${API_BASE}/dashboard`, {
       method: "GET",
       headers: { Accept: "application/json" },
+      cache: "no-store",
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { ok?: boolean; data?: DashData };

@@ -52,6 +52,7 @@ import {
   getProductCoutureSpecs,
   getSharedCart,
   saveSharedCart,
+  syncSharedCartFromDb,
 } from "@/data/catalog"
 import {
   loadData,
@@ -249,11 +250,22 @@ export default function CartOrderPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" })
     const syncCart = () => setCartItems(getSharedCart())
+    const syncRemoteCart = () => {
+      void syncSharedCartFromDb().then((items) => setCartItems(items))
+    }
+    syncRemoteCart()
+    const onVisible = () => {
+      if (document.visibilityState === "visible") syncRemoteCart()
+    }
     window.addEventListener("maison-cart-updated", syncCart)
     window.addEventListener("storage", syncCart)
+    window.addEventListener("focus", syncRemoteCart)
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       window.removeEventListener("maison-cart-updated", syncCart)
       window.removeEventListener("storage", syncCart)
+      window.removeEventListener("focus", syncRemoteCart)
+      document.removeEventListener("visibilitychange", onVisible)
     }
   }, [])
 

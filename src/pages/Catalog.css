@@ -3656,3 +3656,115 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  /* Navbar Catalogue & Panier : icônes parfaitement centrées dans leurs cercles */
+  .catalog-page .catalog-navbar .home-nav-pill-btn {
+    width: 2.2rem !important;
+    min-width: 2.2rem !important;
+    height: 2.2rem !important;
+    padding: 0 !important;
+    flex-shrink: 0;
+  }
+
+  .catalog-page .catalog-navbar .home-nav-pill-btn .circle {
+    width: 100% !important;
+    height: 100% !important;
+  }
+
+  .catalog-page .catalog-navbar .home-nav-pill-btn .icon-wrap,
+  .catalog-page .catalog-navbar .home-nav-pill-btn:hover .icon-wrap {
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .catalog-page .catalog-navbar .home-nav-pill-btn .button-text {
+    display: none !important;
+  }
+
+  /* Conteneurs parents du Panier à 95% sur mobile */
+  .cart-dedicated-page .catalog-nav-inner,
+  .cart-dedicated-page .cart-dedicated-main-container,
+  .cart-dedicated-page .catalog-footer-inner {
+    width: 95% !important;
+    max-width: 95% !important;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .cart-dedicated-page .cart-dedicated-main-container {
+    padding-top: 4.9rem;
+    padding-bottom: 2.5rem;
+  }
+
+  .cart-dedicated-page .cart-dedicated-dossier-card {
+    width: 100%;
+    border-radius: 20px;
+  }
+
+  /* Panier direct sur mobile : suppression des textes superflus (responsive uniquement) */
+  .cart-dedicated-page .cart-dedicated-hero,
+  .cart-dedicated-page .cart-modal-brand-block > div,
+  .cart-dedicated-page .cart-col-section-head p {
+    display: none;
+  }
+
+  .cart-dedicated-page .cart-dedicated-card-header {
+    padding: 0.85rem 1rem;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .cart-dedicated-page .couture-cart-triptych-body {
+    padding: 1rem;
+    gap: 1.25rem;
+  }
+
+  /* Textes des boutons et badges sur une seule ligne */
+  .cart-dedicated-page button:not(.cart-schedule-card):not(.cart-method-card),
+  .cart-dedicated-page .cart-modal-count-pill {
+    white-space: nowrap;
+  }
+
+  /* Redesign carte modèle sur mobile : grande image en haut + détails en dessous */
+  .cart-dedicated-page .cart-selected-model-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.9rem;
+    padding: 0.9rem;
+    border-radius: 18px;
+  }
+
+  .cart-dedicated-page .cart-model-thumb-wrap {
+    width: 100%;
+    height: 245px;
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .cart-dedicated-page .cart-model-thumb-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: top center;
+  }
+
+  .cart-dedicated-page .cart-model-card-body {
+    width: 100%;
+  }
+
+  .cart-dedicated-page .cart-model-bottom-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: nowrap;
+  }
+
+  .cart-dedicated-page .cart-model-price {
+    white-space: nowrap;
+    font-size: 0.95rem;
+  }
+}

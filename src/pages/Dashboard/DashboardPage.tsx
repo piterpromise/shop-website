@@ -99,13 +99,20 @@ export default function DashboardPage() {
       });
     };
     refreshFromDb();
-    const timer = window.setInterval(refreshFromDb, 10000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") refreshFromDb();
+    };
+    const timer = window.setInterval(refreshFromDb, 8000);
     window.addEventListener("focus", refreshFromDb);
+    window.addEventListener("online", refreshFromDb);
+    document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("storage", refreshFromDb);
     return () => {
       active = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", refreshFromDb);
+      window.removeEventListener("online", refreshFromDb);
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("storage", refreshFromDb);
     };
   }, []);

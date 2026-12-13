@@ -31,6 +31,7 @@ import {
   euro,
   fmtDay,
   isoDay,
+  saveData,
   type DashData,
   type Order,
   type Step,
@@ -99,7 +100,10 @@ export default function ClientOrderTracker({
     setSyncing(true)
     try {
       const fresh = await fetchDashboardFromDb()
-      if (fresh) setLiveData(fresh)
+      if (fresh) {
+        setLiveData(fresh)
+        saveData(fresh)
+      }
     } catch {
       /* ignore transient */
     } finally {
@@ -107,17 +111,27 @@ export default function ClientOrderTracker({
     }
   }, [])
 
-  // Synchronisation temps réel toutes les 8s avec le Dashboard Couturière/Admin
+  // Synchronisation temps réel toutes les 8s + focus/visibilité avec le Dashboard Couturière/Admin
   useEffect(() => {
     void syncFromAtelier()
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void syncFromAtelier()
+    }
+    const onFocus = () => void syncFromAtelier()
     const timer = window.setInterval(() => {
       void syncFromAtelier()
     }, 8000)
     const onStorage = () => void syncFromAtelier()
     window.addEventListener("storage", onStorage)
+    window.addEventListener("focus", onFocus)
+    window.addEventListener("online", onFocus)
+    document.addEventListener("visibilitychange", onVisible)
     return () => {
       window.clearInterval(timer)
       window.removeEventListener("storage", onStorage)
+      window.removeEventListener("focus", onFocus)
+      window.removeEventListener("online", onFocus)
+      document.removeEventListener("visibilitychange", onVisible)
     }
   }, [syncFromAtelier])
 
