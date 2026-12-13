@@ -634,19 +634,19 @@
     height: 15px !important;
   }
 
-  .home-nav-pill-btn {
+  .home-page .home-nav-pill-btn {
     height: 2rem !important;
   }
 
-  .home-nav-pill-btn .circle {
+  .home-page .home-nav-pill-btn .circle {
     width: 2rem !important;
   }
 
-  .home-nav-pill-btn .icon-wrap {
+  .home-page .home-nav-pill-btn .icon-wrap {
     left: 0.52rem !important;
   }
 
-  .home-nav-pill-btn .button-text {
+  .home-page .home-nav-pill-btn .button-text {
     padding-left: 2.4rem !important;
     padding-right: 0.78rem !important;
     font-size: 0.72rem !important;

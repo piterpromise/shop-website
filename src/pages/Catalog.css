@@ -1681,13 +1681,14 @@
   }
 
   .catalog-page .home-nav-pill-btn .circle {
-    width: 100%;
+    width: 100% !important;
   }
 
   .catalog-page .home-nav-pill-btn .icon-wrap,
   .catalog-page .home-nav-pill-btn:hover .icon-wrap {
-    left: 50%;
-    transform: translate(-50%, -50%);
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
   }
 
   .catalog-page .home-nav-pill-btn .button-text {
