@@ -649,6 +649,181 @@ export function siteDbApiPlugin(): Plugin {
           });
         }
 
+        // 5b. Envoi d'e-mail de commande avec les vraies photos des modèles embarquées (CID + pièces jointes)
+        if (pathname === "/api/site/send-order-email" && method === "POST") {
+          const body = (await readJsonBody(req)) as {
+            orderRef?: string;
+            clientName?: string;
+            clientEmail?: string;
+            clientPhone?: string;
+            dueDateDisplay?: string;
+            scheduleLabel?: string;
+            methodLabel?: string;
+            totalAmountXaf?: number;
+            paidAmountXaf?: number;
+            senderPhone?: string;
+            receiverWallet?: string;
+            operatorConfirmationCode?: string;
+            measurements?: string;
+            customNotes?: string;
+            items?: Array<{
+              name?: string;
+              model?: string;
+              category?: string;
+              colorName?: string;
+              size?: string;
+              qty?: number;
+              price?: string;
+              fabric?: string;
+              craftHours?: string;
+              image?: string;
+            }>;
+          };
+
+          const orderRef = String(body.orderRef ?? "").trim();
+          const clientName = String(body.clientName ?? "").trim();
+          const clientEmail = String(body.clientEmail ?? "").trim();
+          const clientPhone = String(body.clientPhone ?? "").trim();
+          const dueDateDisplay = String(body.dueDateDisplay ?? "").trim();
+          const scheduleLabel = String(body.scheduleLabel ?? "").trim();
+          const methodLabel = String(body.methodLabel ?? "").trim();
+          const totalAmountXaf = Number(body.totalAmountXaf) || 0;
+          const paidAmountXaf = Number(body.paidAmountXaf) || 0;
+          const remainingXaf = Math.max(0, totalAmountXaf - paidAmountXaf);
+          const senderPhone = String(body.senderPhone ?? "").trim();
+          const receiverWallet = String(body.receiverWallet ?? "").trim();
+          const operatorCode = String(body.operatorConfirmationCode ?? "").trim();
+          const measurements = String(body.measurements ?? "").trim();
+          const customNotes = String(body.customNotes ?? "").trim();
+          const items = Array.isArray(body.items) ? body.items : [];
+
+          const adminTo = getEnvValue("ADMIN_EMAIL") || getEnvValue("SMTP_USER") || "maisonincandescence@gmail.com";
+          const esc = (s: string) =>
+            s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+          const publicDir = path.resolve(process.cwd(), "public");
+          const attachments: Array<{ filename: string; path: string; cid: string }> = [];
+          const modelsHtml = items
+            .map((it, idx) => {
+              const cid = `model_${idx + 1}@maison`;
+              const relImg = String(it.image ?? "").replace(/^\/+/, "");
+              const absImg = relImg ? path.resolve(publicDir, relImg) : "";
+              const hasLocalImg =
+                Boolean(absImg) &&
+                absImg.startsWith(publicDir + path.sep) &&
+                fs.existsSync(absImg);
+              if (hasLocalImg) {
+                const ext = path.extname(absImg) || ".webp";
+                const safeModel = String(it.model || `modele_${idx + 1}`).replace(/[^a-zA-Z0-9_-]/g, "_");
+                attachments.push({
+                  filename: `${safeModel}${ext}`,
+                  path: absImg,
+                  cid,
+                });
+              }
+
+              return `
+                <div style="display:flex;gap:14px;padding:14px;margin-bottom:12px;border:1px solid #e4d8c8;border-radius:14px;background:#ffffff;">
+                  ${
+                    hasLocalImg
+                      ? `<img src="cid:${cid}" alt="${esc(it.name || "Modèle")}" style="width:110px;height:140px;object-fit:cover;border-radius:10px;border:1px solid #eadfd2;flex-shrink:0;" />`
+                      : ""
+                  }
+                  <div style="font-size:13px;line-height:1.55;color:#1a1714;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#9b522c;">
+                      Modèle #${idx + 1} · Réf. ${esc(it.model || "—")}
+                    </div>
+                    <div style="font-size:16px;font-weight:700;margin:2px 0 6px;">${esc(it.name || "")}</div>
+                    <div><strong>Quantité :</strong> ×${Number(it.qty) || 1}</div>
+                    <div><strong>Nuance :</strong> ${esc(it.colorName || "Sur-Mesure")} · <strong>Patronage :</strong> ${esc(it.size || "Sur-Mesure")}</div>
+                    <div><strong>Étoffe &amp; Façonnage :</strong> ${esc(it.fabric || "")} (${esc(it.craftHours || "")})</div>
+                    <div><strong>Prix unitaire :</strong> ${esc(it.price || "")}</div>
+                  </div>
+                </div>
+              `;
+            })
+            .join("");
+
+          const htmlBody = `
+            <div style="font-family:'Poppins',Arial,sans-serif;max-width:660px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+              <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Fiche de Confection Officielle</p>
+              <h2 style="margin:0 0 8px;font-family:Georgia,serif;font-size:24px;color:#1a1714;">Dossier ${esc(orderRef)}</h2>
+              <p style="margin:0 0 18px;font-size:13px;color:#4a4035;">Preuve de paiement validée : <strong>${esc(operatorCode)}</strong></p>
+
+              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">1. Coordonnées Cliente</h3>
+              <table style="width:100%;border-collapse:collapse;margin-bottom:18px;font-size:13px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Cliente</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${esc(clientName)}</strong></td></tr>
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Téléphone / WhatsApp</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${esc(clientPhone)}</strong></td></tr>
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">E-mail</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;">${esc(clientEmail)}</td></tr>
+                <tr><td style="padding:8px 12px;color:#74634f;font-weight:600;">Livraison souhaitée</td><td style="padding:8px 12px;"><strong>${esc(dueDateDisplay)}</strong></td></tr>
+              </table>
+
+              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">2. Modèle(s) à confectionner</h3>
+              ${modelsHtml}
+
+              <h3 style="margin:18px 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">3. Mesures &amp; Exigences Couture</h3>
+              <div style="padding:12px 14px;border-radius:12px;background:#ffffff;border:1px solid #eadfd2;font-size:13px;line-height:1.55;margin-bottom:18px;">
+                <div><strong>Mensurations :</strong> ${esc(measurements)}</div>
+                <div style="margin-top:6px;"><strong>Instructions couturière :</strong> ${esc(customNotes)}</div>
+              </div>
+
+              <h3 style="margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:0.08em;color:#9b522c;">4. Règlement &amp; Traçabilité</h3>
+              <table style="width:100%;border-collapse:collapse;font-size:13px;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;">
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Échéancier &amp; Canal</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;">${esc(scheduleLabel)} · ${esc(methodLabel)}</td></tr>
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Total commande</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${totalAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Montant réglé</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${paidAmountXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Reste à régler</td><td style="padding:8px 12px;border-bottom:1px solid #eadfd2;"><strong>${remainingXaf.toLocaleString("fr-FR")} XAF</strong></td></tr>
+                <tr><td style="padding:8px 12px;color:#74634f;font-weight:600;">Émetteur → Récepteur</td><td style="padding:8px 12px;">${esc(senderPhone)} → ${esc(receiverWallet)}</td></tr>
+              </table>
+            </div>
+          `;
+
+          const smtp = createSmtpTransporter();
+          let dispatched = false;
+          let smtpError = "";
+          const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+          if (smtp) {
+            try {
+              const jobs = [
+                smtp.transporter.sendMail({
+                  from: `"Maison Incandescence" <${smtp.from}>`,
+                  to: adminTo,
+                  replyTo: emailRegex.test(clientEmail) ? clientEmail : undefined,
+                  subject: `Fiche Confection ${orderRef} — ${clientName} (${items.length} modèle${items.length > 1 ? "s" : ""})`,
+                  html: htmlBody,
+                  attachments,
+                }),
+              ];
+              if (emailRegex.test(clientEmail)) {
+                jobs.push(
+                  smtp.transporter.sendMail({
+                    from: `"Maison Incandescence" <${smtp.from}>`,
+                    to: clientEmail,
+                    subject: `Votre Bordereau Maison Incandescence — Dossier ${orderRef}`,
+                    html: htmlBody,
+                    attachments,
+                  })
+                );
+              }
+              await Promise.all(jobs);
+              dispatched = true;
+            } catch (mailErr) {
+              smtpError = mailErr instanceof Error ? mailErr.message : String(mailErr);
+              console.error("[site-db] Order SMTP sendMail error:", smtpError);
+            }
+          } else {
+            smtpError = "SMTP non configuré sur le serveur.";
+          }
+
+          return sendJson(res, dispatched ? 200 : 500, {
+            ok: dispatched,
+            dispatched,
+            attachmentsCount: attachments.length,
+            error: smtpError || undefined,
+          });
+        }
+
         // 5b. Envoi de réponse conciergerie par e-mail à la cliente
         if (pathname === "/api/site/send-reply-email" && method === "POST") {
           const body = (await readJsonBody(req)) as {

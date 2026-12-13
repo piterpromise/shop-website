@@ -3171,6 +3171,8 @@
   gap: 0.55rem;
   padding: 0.9rem 1.25rem;
   border-radius: 999px;
+  border: none;
+  cursor: pointer;
   background: linear-gradient(135deg, #1f7a4c 0%, #155c38 100%);
   color: #ffffff;
   text-decoration: none;
@@ -3195,6 +3197,8 @@
   gap: 0.5rem;
   padding: 0.8rem 1.15rem;
   border-radius: 999px;
+  border: none;
+  cursor: pointer;
   background-color: #231f19;
   color: #faf7f2;
   text-decoration: none;

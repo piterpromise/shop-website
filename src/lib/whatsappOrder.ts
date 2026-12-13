@@ -21,36 +21,36 @@ export interface WhatsAppOrderPayload {
 }
 
 /**
- * Génère un message WhatsApp ultra-lisible pour la Maison & la couturière phare,
- * utilisant le formatage natif WhatsApp (*gras*, _italique_, ```code```)
- * sur tous les mots-clés et informations critiques de confection.
+ * Génère un message WhatsApp ultra-lisible pour la Maison & la couturière phare.
+ * Utilise uniquement des symboles BMP universels (aucun emoji 4-octets qui se transforme en « ? »)
+ * et le formatage natif WhatsApp (*gras*, _italique_, ```code```).
  */
-export function buildMaisonWhatsAppOrderText(payload: WhatsAppOrderPayload): string {
-  const origin =
-    typeof window !== "undefined" ? window.location.origin : ""
+export function buildMaisonWhatsAppOrderText(
+  payload: WhatsAppOrderPayload,
+  imageHint = "Photo(s) du modèle jointe(s) ci-dessous"
+): string {
   const remainingXaf = Math.max(0, payload.totalAmountXaf - payload.paidAmountXaf)
 
   const lines: string[] = [
-    `✨ *MAISON INCANDESCENCE — FICHE DE CONFECTION* ✨`,
-    `━━━━━━━━━━━━━━━━━━━━━━`,
-    `📌 *DOSSIER N° :* \`\`\`${payload.orderRef}\`\`\``,
-    `✅ *PREUVE PAIEMENT :* \`\`\`${payload.operatorConfirmationCode}\`\`\``,
+    `*✦ MAISON INCANDESCENCE — FICHE DE CONFECTION ✦*`,
+    `────────────────────────`,
+    `◆ *DOSSIER N° :* \`\`\`${payload.orderRef}\`\`\``,
+    `▸ *PREUVE PAIEMENT :* \`\`\`${payload.operatorConfirmationCode}\`\`\``,
     ``,
-    `👤 *1. COORDONNÉES CLIENTE*`,
+    `*1. COORDONNÉES CLIENTE*`,
     `• *Nom complet :* *${payload.clientName}*`,
     `• *Téléphone / WhatsApp :* *${payload.clientPhone}*`,
     `• *E-mail :* ${payload.clientEmail || "Non renseigné"}`,
     `• *Date de livraison souhaitée :* *${payload.dueDateDisplay}*`,
     ``,
-    `👗 *2. MODÈLE(S) À CONFECTIONNER (${payload.items.length})*`,
+    `*2. MODÈLE(S) À CONFECTIONNER (${payload.items.length})*`,
   ]
 
   payload.items.forEach((item, idx) => {
     const specs = getProductCoutureSpecs(item.product)
-    const imgUrl = origin ? `${origin}${item.product.image}` : item.product.image
     lines.push(
       ``,
-      `*Modèle #${idx + 1} : ${item.product.name}*`,
+      `▸ *Modèle #${idx + 1} : ${item.product.name}*`,
       `• *Référence Atelier :* \`\`\`${item.product.model}\`\`\``,
       `• *Catégorie :* ${item.product.category}`,
       `• *Quantité :* *×${item.qty}*`,
@@ -58,17 +58,17 @@ export function buildMaisonWhatsAppOrderText(payload: WhatsAppOrderPayload): str
       `• *Patronage / Taille :* *${item.size}*`,
       `• *Étoffe & Façonnage :* ${specs.fabric} _(${specs.craftHours})_`,
       `• *Prix unitaire :* *${item.product.price}*`,
-      `• *Photo du modèle :* ${imgUrl}`
+      `• *Visuel :* _${imageHint}_`
     )
   })
 
   lines.push(
     ``,
-    `📏 *3. MESURES & EXIGENCES COUTURE*`,
+    `*3. MESURES & EXIGENCES COUTURE*`,
     `• *Mensurations :* *${payload.measurements}*`,
     `• *Instructions pour la couturière :* *${payload.customNotes}*`,
     ``,
-    `💳 *4. RÈGLEMENT & TRAÇABILITÉ*`,
+    `*4. RÈGLEMENT & TRAÇABILITÉ*`,
     `• *Échéancier :* *${payload.scheduleLabel}*`,
     `• *Moyen de paiement :* *${payload.methodLabel}*`,
     `• *Total commande :* *${payload.totalAmountXaf.toLocaleString("fr-FR")} XAF*`,
@@ -76,8 +76,8 @@ export function buildMaisonWhatsAppOrderText(payload: WhatsAppOrderPayload): str
     `• *Reste à régler :* *${remainingXaf.toLocaleString("fr-FR")} XAF*`,
     `• *Émetteur :* ${payload.senderPhone}`,
     `• *Récepteur :* ${payload.receiverWallet}`,
-    `━━━━━━━━━━━━━━━━━━━━━━`,
-    `_Message généré automatiquement depuis le Bordereau Officiel Maison Incandescence._`
+    `────────────────────────`,
+    `_Fiche transmise depuis Maison Incandescence._`
   )
 
   return lines.join("\n")
@@ -86,4 +86,137 @@ export function buildMaisonWhatsAppOrderText(payload: WhatsAppOrderPayload): str
 export function buildMaisonWhatsAppOrderUrl(payload: WhatsAppOrderPayload): string {
   const text = buildMaisonWhatsAppOrderText(payload)
   return `https://wa.me/${MAISON_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
+}
+
+async function imageUrlToPngBlob(imageUrl: string): Promise<Blob | null> {
+  try {
+    const res = await fetch(imageUrl)
+    if (!res.ok) return null
+    const srcBlob = await res.blob()
+    const bitmap = await createImageBitmap(srcBlob)
+    const canvas = document.createElement("canvas")
+    canvas.width = bitmap.width
+    canvas.height = bitmap.height
+    const ctx = canvas.getContext("2d")
+    if (!ctx) return null
+    ctx.drawImage(bitmap, 0, 0)
+    bitmap.close()
+    return await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((b) => resolve(b), "image/png", 0.95)
+    )
+  } catch {
+    return null
+  }
+}
+
+export async function dispatchOrderToWhatsAppWithPhotos(
+  payload: WhatsAppOrderPayload
+): Promise<"shared-files" | "clipboard" | "text-only"> {
+  const pngBlobs: { file: File; blob: Blob }[] = []
+  for (let i = 0; i < payload.items.length; i++) {
+    const item = payload.items[i]
+    const blob = await imageUrlToPngBlob(item.product.image)
+    if (blob) {
+      const safeName = `${item.product.model || `modele_${i + 1}`}`.replace(/[^a-zA-Z0-9_-]/g, "_")
+      pngBlobs.push({
+        file: new File([blob], `${safeName}.png`, { type: "image/png" }),
+        blob,
+      })
+    }
+  }
+
+  const text = buildMaisonWhatsAppOrderText(payload)
+  const files = pngBlobs.map((x) => x.file)
+
+  // 1. Web Share API avec fichiers réels (mobile / navigateurs compatibles)
+  if (
+    files.length > 0 &&
+    typeof navigator !== "undefined" &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function" &&
+    navigator.canShare({ files })
+  ) {
+    try {
+      await navigator.share({
+        title: `Fiche Confection ${payload.orderRef}`,
+        text,
+        files,
+      })
+      return "shared-files"
+    } catch {
+      /* si l'utilisateur annule ou navigateur refuse, on bascule sur presse-papier + wa.me */
+    }
+  }
+
+  // 2. Copie la photo du modèle dans le presse-papier (Ctrl+V dans WhatsApp) + ouvre wa.me
+  let copiedToClipboard = false
+  if (
+    pngBlobs.length > 0 &&
+    typeof navigator !== "undefined" &&
+    navigator.clipboard &&
+    typeof ClipboardItem !== "undefined"
+  ) {
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({ "image/png": pngBlobs[0].blob }),
+      ])
+      copiedToClipboard = true
+    } catch {
+      copiedToClipboard = false
+    }
+  }
+
+  const url = `https://wa.me/${MAISON_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`
+  window.open(url, "_blank", "noopener,noreferrer")
+  return copiedToClipboard ? "clipboard" : "text-only"
+}
+
+export async function downloadOrderModelImages(items: SharedCartItem[]) {
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i]
+    const blob = await imageUrlToPngBlob(item.product.image)
+    if (!blob) continue
+    const blobUrl = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    const safeName = `${item.product.model || `modele_${i + 1}`}`.replace(/[^a-zA-Z0-9_-]/g, "_")
+    a.href = blobUrl
+    a.download = `${safeName}.png`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(blobUrl)
+  }
+}
+
+export async function sendOrderEmailWithImages(
+  payload: WhatsAppOrderPayload
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch("/api/site/send-order-email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...payload,
+        items: payload.items.map((item) => {
+          const specs = getProductCoutureSpecs(item.product)
+          return {
+            name: item.product.name,
+            model: item.product.model,
+            category: item.product.category,
+            colorName: item.colorName,
+            size: item.size,
+            qty: item.qty,
+            price: item.product.price,
+            fabric: specs.fabric,
+            craftHours: specs.craftHours,
+            image: item.product.image,
+          }
+        }),
+      }),
+    })
+    const json = (await res.json()) as { ok?: boolean; error?: string }
+    return { ok: Boolean(json.ok), error: json.error }
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : "Erreur réseau" }
+  }
 }
