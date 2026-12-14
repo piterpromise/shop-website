@@ -1592,6 +1592,53 @@
   background: transparent;
 }
 
+.auth-page[data-theme="dark"] .auth-role-label {
+  color: #b8a898;
+}
+
+.auth-page[data-theme="dark"] .auth-role-trigger {
+  background: #1c1814;
+  border-color: rgba(216, 200, 184, 0.22);
+  color: #f4ece1;
+}
+
+.auth-page[data-theme="dark"] .auth-role-trigger:hover,
+.auth-page[data-theme="dark"] .auth-role-trigger.is-open {
+  border-color: #c97a54;
+  box-shadow: 0 0 0 3px rgba(201, 122, 84, 0.16);
+}
+
+.auth-page[data-theme="dark"] .auth-role-trigger-copy strong,
+[data-theme="dark"] .auth-role-menu-portal .auth-role-opt-copy strong {
+  color: #f4ece1;
+}
+
+.auth-page[data-theme="dark"] .auth-role-trigger-copy small,
+.auth-page[data-theme="dark"] .auth-role-caret,
+[data-theme="dark"] .auth-role-menu-portal .auth-role-opt-copy small {
+  color: #b8a898;
+}
+
+.auth-page[data-theme="dark"] .auth-role-trigger-ico,
+[data-theme="dark"] .auth-role-menu-portal .auth-role-opt-ico {
+  background: rgba(201, 122, 84, 0.18);
+  color: #e09a75;
+}
+
+[data-theme="dark"] .auth-role-menu.auth-role-menu-portal {
+  background: #1a1612;
+  border-color: rgba(216, 200, 184, 0.2);
+  box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.65);
+}
+
+[data-theme="dark"] .auth-role-menu-portal .auth-role-option {
+  color: #f4ece1;
+}
+
+[data-theme="dark"] .auth-role-hover-ribbon {
+  background: rgba(201, 122, 84, 0.16);
+}
+
 
 /* Espacement aéré en mode Create Account (évite toute compression lorsque le champ Code apparaît) */
 .auth-form-card.is-register-mode {

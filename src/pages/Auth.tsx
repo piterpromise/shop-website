@@ -396,6 +396,7 @@ export default function Auth() {
   useEffect(() => {
     if (typeof window !== "undefined") {
       window.localStorage.setItem("atelier-theme", theme)
+      document.documentElement.setAttribute("data-theme", theme)
     }
   }, [theme])
 

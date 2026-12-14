@@ -4034,3 +4034,173 @@
     font-size: 0.95rem;
   }
 }
+
+/* ============================================================================
+   THÈME SOMBRE COMPLET POUR LA PAGE PANIER & TOUTES SES ÉTAPES (/panier)
+   ============================================================================ */
+.cart-dedicated-page[data-theme="dark"] .cart-dedicated-dossier-card {
+  background-color: #161411;
+  border-color: rgba(216, 200, 184, 0.18);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+}
+
+.cart-dedicated-page[data-theme="dark"] .couture-cart-modal-header {
+  background-color: #1b1814;
+  border-bottom-color: rgba(216, 200, 184, 0.14);
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-modal-kicker {
+  color: #d8b48a;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-modal-main-title {
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-modal-count-pill {
+  background-color: #25201a;
+  border-color: rgba(216, 200, 184, 0.2);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-triptych-left {
+  background-color: #14120f;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-triptych-right {
+  background-color: #191612;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-triptych-seam-divider {
+  background: rgba(216, 200, 184, 0.14);
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-col-section-head h3 {
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-col-section-head p {
+  color: #b8a898;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-col-step-num {
+  background-color: #d8c8b8;
+  color: #14120f;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-selected-model-card,
+.cart-dedicated-page[data-theme="dark"] .cart-tailor-requirements-box,
+.cart-dedicated-page[data-theme="dark"] .cart-schedule-option-card,
+.cart-dedicated-page[data-theme="dark"] .cart-method-option-card,
+.cart-dedicated-page[data-theme="dark"] .cart-aggregator-panel,
+.cart-dedicated-page[data-theme="dark"] .cart-checkout-summary-box {
+  background-color: #211d18;
+  border-color: rgba(216, 200, 184, 0.18);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-schedule-option-card.active,
+.cart-dedicated-page[data-theme="dark"] .cart-method-option-card.active {
+  background-color: #362e26;
+  border-color: #d8b48a;
+  color: #faf7f2;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-model-title,
+.cart-dedicated-page[data-theme="dark"] .cart-model-price,
+.cart-dedicated-page[data-theme="dark"] .tailor-box-head,
+.cart-dedicated-page[data-theme="dark"] .summary-metric-item strong {
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-model-cat,
+.cart-dedicated-page[data-theme="dark"] .summary-metric-item span,
+.cart-dedicated-page[data-theme="dark"] .summary-xaf-sub {
+  color: #b8a898;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-spec-pill {
+  background-color: #2b251f;
+  border-color: rgba(216, 200, 184, 0.18);
+  color: #e4d8c8;
+}
+
+.cart-dedicated-page[data-theme="dark"] .effect-21 {
+  color: #f4ece1;
+  border-color: rgba(216, 200, 184, 0.25);
+}
+
+.cart-dedicated-page[data-theme="dark"] .effect-21 ~ label,
+.cart-dedicated-page[data-theme="dark"] .effect-21-icon {
+  color: #b8a898;
+}
+
+.cart-dedicated-page[data-theme="dark"] .cart-submit-atelier-btn {
+  background-color: #d8c8b8;
+  color: #14120f;
+}
+
+/* Étape 2 & 3 : Verrou de Paiement & Bordereau en thème sombre */
+.cart-dedicated-page[data-theme="dark"] .cart-payment-gate-stage,
+.cart-dedicated-page[data-theme="dark"] .couture-cart-receipt-stage,
+.cart-dedicated-page[data-theme="dark"] .couture-cart-empty-stage {
+  background-color: #161411;
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .payment-gate-lock-banner {
+  background-color: #231d17;
+  border-color: rgba(216, 180, 138, 0.28);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .payment-gate-lock-text h3,
+.cart-dedicated-page[data-theme="dark"] .flow-node-value,
+.cart-dedicated-page[data-theme="dark"] .receipt-section-title,
+.cart-dedicated-page[data-theme="dark"] .receipt-meta-row strong,
+.cart-dedicated-page[data-theme="dark"] .couture-cart-empty-stage h3 {
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .payment-gate-lock-text p,
+.cart-dedicated-page[data-theme="dark"] .flow-node-sub,
+.cart-dedicated-page[data-theme="dark"] .payment-gate-instruction,
+.cart-dedicated-page[data-theme="dark"] .receipt-meta-row span,
+.cart-dedicated-page[data-theme="dark"] .couture-cart-empty-stage p {
+  color: #b8a898;
+}
+
+.cart-dedicated-page[data-theme="dark"] .payment-gate-card,
+.cart-dedicated-page[data-theme="dark"] .payment-flow-diagram,
+.cart-dedicated-page[data-theme="dark"] .payment-flow-node,
+.cart-dedicated-page[data-theme="dark"] .receipt-summary-card,
+.cart-dedicated-page[data-theme="dark"] .receipt-notes-box,
+.cart-dedicated-page[data-theme="dark"] .receipt-item-card,
+.cart-dedicated-page[data-theme="dark"] .ussd-simulator-box {
+  background-color: #211d18;
+  border-color: rgba(216, 200, 184, 0.18);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .payment-api-status-box {
+  background-color: #262016;
+  border-color: rgba(216, 180, 138, 0.28);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .receipt-banner-box {
+  background-color: rgba(31, 122, 76, 0.16);
+  border-color: rgba(74, 222, 128, 0.28);
+  color: #e6f4ec;
+}
+
+.cart-dedicated-page[data-theme="dark"] .receipt-done-btn {
+  background-color: #211d18;
+  border-color: rgba(216, 200, 184, 0.25);
+  color: #f4ece1;
+}
+
+.cart-dedicated-page[data-theme="dark"] .receipt-done-btn:hover {
+  background-color: #2c261f;
+  border-color: #d8b48a;
+}
