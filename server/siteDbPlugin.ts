@@ -1513,6 +1513,47 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           return sendJson(res, 200, { ok: true, synced: added, thread: currentThread });
         }
 
+        // 5c-bis. Vérification temps réel d'un code secret Admin / Couturière (sans jamais exposer la liste)
+        if (pathname === "/api/site/auth/verify-access-code" && method === "POST") {
+          const body = (await readJsonBody(req)) as { role?: string; accessCode?: string };
+          const role = body.role === "admin" || body.role === "couturiere" ? body.role : "cliente";
+          const accessCode = String(body.accessCode ?? "").trim().toUpperCase();
+          if (role === "cliente" || !accessCode) {
+            return sendJson(res, 200, { ok: true, valid: false, hint: "" });
+          }
+          const codeRes = await pool.query(
+            `SELECT code, role, assigned_user_id FROM access_codes WHERE code = $1 LIMIT 1`,
+            [accessCode]
+          );
+          const row = codeRes.rows[0];
+          if (!row) {
+            return sendJson(res, 200, {
+              ok: true,
+              valid: false,
+              hint: "Code non reconnu par le système",
+            });
+          }
+          if (row.role !== role) {
+            return sendJson(res, 200, {
+              ok: true,
+              valid: false,
+              hint: "Code incompatible avec ce rôle",
+            });
+          }
+          if (row.assigned_user_id) {
+            return sendJson(res, 200, {
+              ok: true,
+              valid: false,
+              hint: "Code déjà attribué",
+            });
+          }
+          return sendJson(res, 200, {
+            ok: true,
+            valid: true,
+            hint: "Code reconnu",
+          });
+        }
+
         // 5d. Inscription utilisateur (Cliente, Couturière avec code COUT-, Admin avec code HOST-)
         if (pathname === "/api/site/auth/register" && method === "POST") {
           const body = (await readJsonBody(req)) as {

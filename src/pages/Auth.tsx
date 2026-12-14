@@ -400,6 +400,56 @@ export default function Auth() {
     }
   }, [theme])
 
+  const [serverCodeStatus, setServerCodeStatus] = useState<{ state: ValidationState; hint: string }>({
+    state: "neutral",
+    hint: "",
+  })
+
+  useEffect(() => {
+    if (isLogin || role === "cliente") {
+      setServerCodeStatus({ state: "neutral", hint: "" })
+      return
+    }
+    const up = accessCode.trim().toUpperCase()
+    if (!up) {
+      setServerCodeStatus({ state: "neutral", hint: "" })
+      return
+    }
+    if (up.length < 10) {
+      setServerCodeStatus({ state: "neutral", hint: "Saisissez le code complet" })
+      return
+    }
+    let cancelled = false
+    setServerCodeStatus({ state: "neutral", hint: "Vérification..." })
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch("/api/site/auth/verify-access-code", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role, accessCode: up }),
+        })
+        const json = (await res.json()) as { valid?: boolean; hint?: string }
+        if (cancelled) return
+        if (json.valid) {
+          setServerCodeStatus({ state: "valid", hint: json.hint || "Code reconnu" })
+        } else {
+          setServerCodeStatus({
+            state: "invalid",
+            hint: json.hint || "Code non reconnu par le système",
+          })
+        }
+      } catch {
+        if (!cancelled) {
+          setServerCodeStatus({ state: "warning", hint: "Vérification serveur impossible" })
+        }
+      }
+    }, 320)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [accessCode, role, isLogin])
+
   // Validation dynamique de la concordance des données saisies
   const getNameValidation = (): { state: ValidationState; hint: string } => {
     if (!name) return { state: "neutral", hint: "" }
@@ -445,12 +495,7 @@ export default function Auth() {
 
   const getAccessCodeValidation = (): { state: ValidationState; hint: string } => {
     if (role === "cliente" || !accessCode) return { state: "neutral", hint: "" }
-    const up = accessCode.trim().toUpperCase()
-    const expectedPrefix = role === "admin" ? "HOST-" : "COUT-"
-    if (!up.startsWith(expectedPrefix) || up.length !== 15) {
-      return { state: "invalid", hint: `Format ${expectedPrefix}XXXXXXXXXX` }
-    }
-    return { state: "valid", hint: "Format valide" }
+    return serverCodeStatus
   }
 
   const nameVal = getNameValidation()
