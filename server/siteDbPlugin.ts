@@ -1,3 +1,16 @@
+import {
+  applySecurityHeaders,
+  checkAndApplyCors,
+  checkRateLimit,
+  clearAuthCookies,
+  getClientIp,
+  getSessionFromRequest,
+  IS_PROD,
+  isValidEmail,
+  sanitizeText,
+  setAuthCookies,
+  verifyCsrfIfSessionPresent,
+} from "./security";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import crypto from "node:crypto";
 import dns from "node:dns";
@@ -244,12 +257,21 @@ function getPool(): Pool {
   if (!poolInstance) {
     poolInstance = new Pool({
       connectionString: loadDatabaseUrl(),
-      max: 10,
+      max: Number(process.env.PG_POOL_MAX || 40),
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 4_000,
+      connectionTimeoutMillis: 5_000,
+      statement_timeout: 8_000,
     });
   }
   return poolInstance;
+}
+
+// High-concurrency read cache (absorbs 10,000+ concurrent readers, invalidated on every write)
+let dashboardCache: { data: Awaited<ReturnType<typeof fetchFullDashboard>>; expiresAt: number } | null = null;
+let healthCache: { counts: Record<string, number>; expiresAt: number } | null = null;
+function invalidateReadCaches(): void {
+  dashboardCache = null;
+  healthCache = null;
 }
 
 let schemaInitPromise: Promise<void> | null = null;
@@ -269,7 +291,15 @@ async function ensureDatabaseInitialized(pool: Pool): Promise<void> {
           user_id TEXT PRIMARY KEY,
           items JSONB NOT NULL DEFAULT '[]'::jsonb,
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-        )
+        );
+        CREATE TABLE IF NOT EXISTS password_resets (
+          token_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          expires_at TIMESTAMPTZ NOT NULL,
+          used_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+        CREATE INDEX IF NOT EXISTS idx_password_resets_expires ON password_resets (expires_at);
       `);
     })().catch((err) => {
       schemaInitPromise = null;
@@ -279,17 +309,33 @@ async function ensureDatabaseInitialized(pool: Pool): Promise<void> {
   await schemaInitPromise;
 }
 
-function readJsonBody(req: IncomingMessage): Promise<unknown> {
+const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024; // 2 MB max payload size
+
+function readJsonBody(req: IncomingMessage, maxBytes = MAX_JSON_BODY_BYTES): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
-    req.on("data", (c) => chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c)));
+    let totalBytes = 0;
+    let aborted = false;
+    req.on("data", (c) => {
+      if (aborted) return;
+      const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
+      totalBytes += buf.length;
+      if (totalBytes > maxBytes) {
+        aborted = true;
+        req.resume();
+        reject(Object.assign(new Error("Payload trop volumineux (limite dépassée)."), { statusCode: 413 }));
+        return;
+      }
+      chunks.push(buf);
+    });
     req.on("end", () => {
+      if (aborted) return;
       const raw = Buffer.concat(chunks).toString("utf-8").trim();
       if (!raw) return resolve({});
       try {
         resolve(JSON.parse(raw));
       } catch (err) {
-        reject(err);
+        reject(Object.assign(err instanceof Error ? err : new Error("JSON invalide"), { statusCode: 400 }));
       }
     });
     req.on("error", reject);
@@ -559,11 +605,77 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
     const method = (req.method || "GET").toUpperCase();
     const pool = getPool();
 
+    applySecurityHeaders(req, res);
+    if (!checkAndApplyCors(req, res)) {
+      return sendJson(res, 403, { ok: false, error: "Origine CORS non autorisée." });
+    }
+    if (method === "OPTIONS") {
+      res.statusCode = 204;
+      res.end();
+      return;
+    }
+
+    const logSecurity = (summary: string) => {
+      void pool
+        .query(`INSERT INTO audit_logs (action, entity, summary) VALUES ('SECURITY', 'security', $1)`, [
+          `[${getClientIp(req)}] ${summary}`.slice(0, 500),
+        ])
+        .catch(() => {});
+    };
+
       try {
+        // Rate limiting par IP (anti-bruteforce & anti-DDoS — en RAM avant la BD)
+        const isAuthRoute = pathname.startsWith("/api/site/auth/");
+        const isActionRoute =
+          pathname === "/api/site/orders" ||
+          pathname.startsWith("/api/site/send-");
+        const rl = isAuthRoute
+          ? checkRateLimit(req, "auth", 25, 5 * 60_000)
+          : isActionRoute
+            ? checkRateLimit(req, "action", 30, 5 * 60_000)
+            : checkRateLimit(req, "api", 400, 60_000);
+        if (!rl.allowed) {
+          res.setHeader("Retry-After", String(rl.retryAfterSec));
+          logSecurity(`Rate limit atteint sur ${method} ${pathname}`);
+          return sendJson(res, 429, {
+            ok: false,
+            error: "Trop de requêtes. Veuillez patienter quelques instants.",
+          });
+        }
+
+        // Protection CSRF sur les requêtes mutantes avec session active
+        if (!verifyCsrfIfSessionPresent(req)) {
+          logSecurity(`Jeton CSRF invalide sur ${method} ${pathname}`);
+          return sendJson(res, 403, { ok: false, error: "Jeton de sécurité CSRF invalide." });
+        }
+
+        const session = getSessionFromRequest(req);
+        const isStaffSession = Boolean(session && (session.role === "admin" || session.role === "couturiere"));
+
+        // Verrouillage pré-BD des routes Admin/Staff/Authentifiées (protège la BD contre les requêtes non autorisées)
+        if (
+          (pathname === "/api/site/reset" && (!session || session.role !== "admin")) ||
+          ((pathname === "/api/site/users" ||
+            pathname === "/api/site/send-reply-email" ||
+            pathname === "/api/site/sync-replies") &&
+            !isStaffSession) ||
+          (pathname === "/api/site/orders" && method === "POST" && !session)
+        ) {
+          logSecurity(`Accès bloqué avant BD sur ${method} ${pathname} (role=${session?.role ?? "anonyme"})`);
+          return sendJson(res, session ? 403 : 401, {
+            ok: false,
+            error: session ? "Accès refusé." : "Authentification requise.",
+          });
+        }
+
         await ensureDatabaseInitialized(pool);
 
-        // 1. Health & live table counts
+        // 1. Health & live table counts (cache 3s pour haute charge)
         if (pathname === "/api/site/health" && method === "GET") {
+          const now = Date.now();
+          if (healthCache && healthCache.expiresAt > now) {
+            return sendJson(res, 200, { ok: true, database: "site", counts: healthCache.counts });
+          }
           const r = await pool.query(`
             SELECT
               (SELECT count(*)::int FROM creations) AS creations,
@@ -573,26 +685,64 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
               (SELECT count(*)::int FROM reviews) AS reviews,
               (SELECT count(*)::int FROM team_members) AS team
           `);
+          healthCache = { counts: r.rows[0], expiresAt: now + 3_000 };
           return sendJson(res, 200, { ok: true, database: "site", counts: r.rows[0] });
         }
 
-        // 2. Full Dashboard snapshot
+        // 2. Full Dashboard snapshot (cache lecture 3s -> absorbe 10 000+ connexions simultanées)
         if (pathname === "/api/site/dashboard" && method === "GET") {
+          const now = Date.now();
+          if (dashboardCache && dashboardCache.expiresAt > now) {
+            return sendJson(res, 200, { ok: true, data: dashboardCache.data });
+          }
           const data = await fetchFullDashboard(pool);
+          dashboardCache = { data, expiresAt: now + 3_000 };
           return sendJson(res, 200, { ok: true, data });
         }
 
-        // 3. Atomic collection sync (CRUD persistence)
+        // 3. Atomic collection sync (verrouillage des clés Admin/Couturière)
         const colMatch = pathname.match(/^\/api\/site\/dashboard\/([a-zA-Z]+)$/);
         if (colMatch && method === "PUT") {
           const key = colMatch[1];
+          const staffOnlyKeys = new Set([
+            "creations",
+            "orders",
+            "team",
+            "profile",
+            "showEventsSection",
+            "showSilhouetteSection",
+            "satisfaction",
+          ]);
+          const clientAllowedKeys = new Set(["fittings", "messages", "reviews"]);
+          if (!staffOnlyKeys.has(key) && !clientAllowedKeys.has(key)) {
+            return sendJson(res, 400, { ok: false, error: "Collection invalide." });
+          }
+          if (staffOnlyKeys.has(key) && !isStaffSession) {
+            logSecurity(`Tentative non autorisée PUT /dashboard/${key} (role=${session?.role ?? "anonyme"})`);
+            return sendJson(res, session ? 403 : 401, {
+              ok: false,
+              error: "Accès réservé à l'administration ou aux couturières de l'atelier.",
+            });
+          }
+          if (clientAllowedKeys.has(key) && !session) {
+            logSecurity(`Tentative anonyme PUT /dashboard/${key}`);
+            return sendJson(res, 401, {
+              ok: false,
+              error: "Veuillez vous connecter pour effectuer cette action.",
+            });
+          }
           const body = (await readJsonBody(req)) as { value: unknown };
           await persistCollection(pool, key, body.value);
+          invalidateReadCaches();
           return sendJson(res, 200, { ok: true, key });
         }
 
-        // 3b. Atomic creation of one or more orders (+ optional Conciergerie message) from Cart / Checkout
+        // 3b. Atomic creation of one or more orders (+ vérification serveur des prix & acomptes)
         if (pathname === "/api/site/orders" && method === "POST") {
+          if (!session) {
+            logSecurity("Tentative de commande sans session authentifiée");
+            return sendJson(res, 401, { ok: false, error: "Connexion requise pour enregistrer une commande." });
+          }
           const body = (await readJsonBody(req)) as {
             order?: Record<string, any>;
             orders?: Record<string, any>[];
@@ -604,8 +754,55 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             ? [body.order]
             : [];
 
-          if (incomingOrders.length === 0) {
-            return sendJson(res, 400, { ok: false, error: "Aucune commande à enregistrer." });
+          if (incomingOrders.length === 0 || incomingOrders.length > 50) {
+            return sendJson(res, 400, { ok: false, error: "Nombre de commandes invalide." });
+          }
+
+          // Vérification stricte des prix & acomptes côté serveur (anti-fraude)
+          const dbCreations = await pool.query(`SELECT model_ref, title, price::float AS price FROM creations`);
+          const priceByRef = new Map<string, number>();
+          for (const row of dbCreations.rows) {
+            if (row.model_ref && Number(row.price) > 0) {
+              priceByRef.set(String(row.model_ref).trim().toUpperCase(), Number(row.price));
+            }
+          }
+
+          for (const o of incomingOrders) {
+            const total = Number(o.total);
+            const deposit = Number(o.deposit);
+            const schedule = String(o.paymentSchedule ?? "").toUpperCase();
+            if (!Number.isFinite(total) || total <= 0 || total > 100_000_000) {
+              logSecurity(`Prix invalide détecté sur commande (${total})`);
+              return sendJson(res, 400, { ok: false, error: "Montant total de commande invalide." });
+            }
+            if (!Number.isFinite(deposit) || deposit < 0 || deposit > total) {
+              logSecurity(`Acompte invalide détecté sur commande (deposit=${deposit}, total=${total})`);
+              return sendJson(res, 400, { ok: false, error: "Montant d'acompte invalide." });
+            }
+            const expectedMinDeposit =
+              schedule === "AU_DEBUT"
+                ? total
+                : schedule === "DEUX_TRANCHES"
+                  ? Math.round(total * 0.5)
+                  : 0;
+            if (deposit + 10 < expectedMinDeposit) {
+              logSecurity(`Fraude acompte détectée (${deposit} < ${expectedMinDeposit}, schedule=${schedule})`);
+              return sendJson(res, 400, {
+                ok: false,
+                error: "Anomalie tarifaire détectée : l'acompte ne correspond pas à l'échéancier.",
+              });
+            }
+            const mRef = String(o.modelRef ?? "").trim().toUpperCase();
+            if (mRef && priceByRef.has(mRef)) {
+              const unitDbPrice = priceByRef.get(mRef)!;
+              if (total + 10 < unitDbPrice) {
+                logSecurity(`Fraude prix unitaire détectée (ref=${mRef}, total=${total} < db=${unitDbPrice})`);
+                return sendJson(res, 400, {
+                  ok: false,
+                  error: "Anomalie tarifaire détectée : le prix ne correspond pas au catalogue.",
+                });
+              }
+            }
           }
 
           const client = await pool.connect();
@@ -690,6 +887,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             }
 
             await client.query("COMMIT");
+            invalidateReadCaches();
             return sendJson(res, 201, { ok: true, count: incomingOrders.length });
           } catch (err) {
             await client.query("ROLLBACK");
@@ -1035,8 +1233,12 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           });
         }
 
-        // 5b. Envoi de réponse conciergerie par e-mail à la cliente
+        // 5b. Envoi de réponse conciergerie par e-mail à la cliente (Staff uniquement)
         if (pathname === "/api/site/send-reply-email" && method === "POST") {
+          if (!isStaffSession) {
+            logSecurity("Tentative non autorisée POST /api/site/send-reply-email");
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Accès réservé à l'atelier." });
+          }
           const body = (await readJsonBody(req)) as {
             to?: string;
             clientName?: string;
@@ -1044,9 +1246,9 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             replyText?: string;
           };
           const to = String(body.to ?? "").trim();
-          const clientName = String(body.clientName ?? "").trim();
-          const subject = String(body.subject ?? "Votre demande").trim();
-          const replyText = String(body.replyText ?? "").trim();
+          const clientName = sanitizeText(body.clientName ?? "", 120);
+          const subject = sanitizeText(body.subject ?? "Votre demande", 200);
+          const replyText = sanitizeText(body.replyText ?? "", 4000);
           const esc = (s: string) =>
             s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -1087,8 +1289,12 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           });
         }
 
-        // 5c. Synchronisation des réponses clientes par e-mail (Gmail IMAP)
+        // 5c. Synchronisation des réponses clientes par e-mail (Gmail IMAP — Staff uniquement)
         if (pathname === "/api/site/sync-replies" && method === "POST") {
+          if (!isStaffSession) {
+            logSecurity("Tentative non autorisée POST /api/site/sync-replies");
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Accès réservé à l'atelier." });
+          }
           const body = (await readJsonBody(req)) as {
             recordId?: string;
             clientEmail?: string;
@@ -1298,9 +1504,9 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             avatar?: string;
           };
 
-          const fullName = String(body.fullName ?? "").trim();
+          const fullName = sanitizeText(body.fullName ?? "", 120);
           const email = String(body.email ?? "").trim().toLowerCase();
-          const phone = String(body.phone ?? "").trim();
+          const phone = sanitizeText(body.phone ?? "", 32);
           const password = String(body.password ?? "");
           const role = body.role === "admin" || body.role === "couturiere" ? body.role : "cliente";
           const accessCode = String(body.accessCode ?? "").trim().toUpperCase();
@@ -1309,7 +1515,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           if (fullName.length < 2) {
             return sendJson(res, 400, { ok: false, error: "Veuillez saisir votre nom complet." });
           }
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          if (!isValidEmail(email)) {
             return sendJson(res, 400, { ok: false, error: "Adresse e-mail invalide." });
           }
           if (password.length < 6) {
@@ -1378,7 +1584,13 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             );
 
             await dbClient.query("COMMIT");
-            return sendJson(res, 201, { ok: true, user: inserted.rows[0] });
+            const createdUser = inserted.rows[0];
+            setAuthCookies(req, res, {
+              id: createdUser.id,
+              email: createdUser.email,
+              role: createdUser.role,
+            });
+            return sendJson(res, 201, { ok: true, user: createdUser });
           } catch (err) {
             await dbClient.query("ROLLBACK");
             throw err;
@@ -1412,6 +1624,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             crypto.timingSafeEqual(Buffer.from(storedHash, "hex"), Buffer.from(derived, "hex"));
 
           if (!valid) {
+            logSecurity(`Échec de connexion pour ${email}`);
             return sendJson(res, 401, { ok: false, error: "Mot de passe incorrect." });
           }
 
@@ -1421,15 +1634,103 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             [row.id]
           );
 
-          return sendJson(res, 200, { ok: true, user: updated.rows[0] });
+          const loggedUser = updated.rows[0];
+          setAuthCookies(req, res, {
+            id: loggedUser.id,
+            email: loggedUser.email,
+            role: loggedUser.role,
+          });
+          return sendJson(res, 200, { ok: true, user: loggedUser });
         }
 
-        // 5e-bis. Mise à jour photo de profil utilisateur
+        // 5e-ter. Déconnexion & Vérification de session + Réinitialisation mot de passe expirante (15 min)
+        if (pathname === "/api/site/auth/logout" && method === "POST") {
+          clearAuthCookies(req, res);
+          return sendJson(res, 200, { ok: true });
+        }
+
+        if (pathname === "/api/site/auth/session" && method === "GET") {
+          if (!session) return sendJson(res, 200, { ok: true, user: null });
+          const r = await pool.query(
+            `SELECT id, full_name AS "fullName", email, phone, role, access_code AS "accessCode", avatar, created_at AS "createdAt", last_login_at AS "lastLoginAt"
+             FROM users WHERE id = $1 LIMIT 1`,
+            [session.id]
+          );
+          return sendJson(res, 200, { ok: true, user: r.rows[0] ?? null });
+        }
+
+        if (pathname === "/api/site/auth/forgot-password" && method === "POST") {
+          const body = (await readJsonBody(req)) as { email?: string };
+          const email = String(body.email ?? "").trim().toLowerCase();
+          if (!isValidEmail(email)) {
+            return sendJson(res, 400, { ok: false, error: "Adresse e-mail invalide." });
+          }
+          const u = await pool.query(`SELECT id, full_name AS "fullName" FROM users WHERE lower(email) = $1 LIMIT 1`, [email]);
+          if (u.rows[0]) {
+            const rawToken = crypto.randomBytes(32).toString("hex");
+            const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+            await pool.query(
+              `INSERT INTO password_resets (token_hash, user_id, expires_at)
+               VALUES ($1, $2, NOW() + INTERVAL '15 minutes')`,
+              [tokenHash, u.rows[0].id]
+            );
+            const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+            const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+            const resetUrl = host ? `${proto}://${host}/auth?reset=${rawToken}` : `/auth?reset=${rawToken}`;
+            void sendMailFast({
+              to: email,
+              subject: "Réinitialisation de votre mot de passe — Maison Incandescence",
+              html: `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:14px;">
+                <h2 style="margin:0 0 10px;color:#1a1714;">Réinitialisation de mot de passe</h2>
+                <p style="color:#4a4035;line-height:1.6;">Bonjour ${sanitizeText(u.rows[0].fullName, 80)}, vous avez demandé à réinitialiser votre mot de passe. Ce lien expire dans <strong>15 minutes</strong> et ne peut être utilisé qu'une seule fois :</p>
+                <p style="margin:20px 0;"><a href="${resetUrl}" style="display:inline-block;padding:12px 22px;background:#1c1917;color:#fff;text-decoration:none;border-radius:999px;font-weight:700;">Réinitialiser mon mot de passe</a></p>
+                <p style="font-size:12px;color:#74634f;">Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.</p>
+              </div>`,
+            }).catch(() => {});
+          }
+          return sendJson(res, 200, {
+            ok: true,
+            message: "Si un compte existe avec cette adresse, un lien valable 15 minutes vient d'être envoyé.",
+          });
+        }
+
+        if (pathname === "/api/site/auth/reset-password" && method === "POST") {
+          const body = (await readJsonBody(req)) as { token?: string; password?: string };
+          const rawToken = String(body.token ?? "").trim();
+          const newPassword = String(body.password ?? "");
+          if (!rawToken || newPassword.length < 6) {
+            return sendJson(res, 400, { ok: false, error: "Jeton ou mot de passe invalide (6 caractères minimum)." });
+          }
+          const tokenHash = crypto.createHash("sha256").update(rawToken).digest("hex");
+          const resTok = await pool.query(
+            `SELECT token_hash, user_id FROM password_resets
+             WHERE token_hash = $1 AND used_at IS NULL AND expires_at > NOW() LIMIT 1`,
+            [tokenHash]
+          );
+          if (!resTok.rows[0]) {
+            logSecurity("Tentative d'utilisation d'un lien de réinitialisation expiré ou invalide");
+            return sendJson(res, 400, { ok: false, error: "Lien expiré ou déjà utilisé." });
+          }
+          const salt = crypto.randomBytes(16).toString("hex");
+          const hash = crypto.scryptSync(newPassword, salt, 64).toString("hex");
+          await pool.query(`UPDATE users SET password_hash = $2 WHERE id = $1`, [
+            resTok.rows[0].user_id,
+            `${salt}:${hash}`,
+          ]);
+          await pool.query(`UPDATE password_resets SET used_at = NOW() WHERE token_hash = $1`, [tokenHash]);
+          return sendJson(res, 200, { ok: true, message: "Mot de passe mis à jour avec succès." });
+        }
+
+        // 5e-bis. Mise à jour photo de profil utilisateur (session propriétaire ou admin)
         if (pathname === "/api/site/auth/update-avatar" && method === "POST") {
           const body = (await readJsonBody(req)) as { userId?: string; avatar?: string };
           const userId = String(body.userId ?? "").trim();
           const avatar = String(body.avatar ?? "");
           if (!userId) return sendJson(res, 400, { ok: false, error: "userId requis" });
+          if (!session || (session.id !== userId && session.role !== "admin")) {
+            logSecurity(`Tentative non autorisée update-avatar pour ${userId}`);
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Action non autorisée." });
+          }
 
           const updated = await pool.query(
             `UPDATE users SET avatar = $2 WHERE id = $1
@@ -1442,8 +1743,12 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           return sendJson(res, 200, { ok: true, user: updated.rows[0] });
         }
 
-        // 5f. Liste complète des utilisateurs/clientes pour le tableau Dashboard (SANS mot de passe)
+        // 5f. Liste complète des utilisateurs/clientes (Staff Admin/Couturière uniquement — SANS mot de passe)
         if (pathname === "/api/site/users" && method === "GET") {
+          if (!isStaffSession) {
+            logSecurity("Tentative non autorisée GET /api/site/users");
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Accès réservé à l'administration." });
+          }
           const [usersRes, fittingsRes, ordersRes, messagesRes, codesRes] = await Promise.all([
             pool.query(
               `SELECT id, full_name AS "fullName", email, phone, role, access_code AS "accessCode",
@@ -1496,10 +1801,13 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           return sendJson(res, 200, { ok: true, users: enriched, accessCodes: codesRes.rows });
         }
 
-        // 5g. Synchronisation multi-appareils du panier utilisateur
+        // 5g. Synchronisation multi-appareils du panier utilisateur (propriétaire authentifié uniquement)
         if (pathname === "/api/site/cart" && method === "GET") {
           const userId = String(parsed.searchParams.get("userId") ?? "").trim();
           if (!userId) return sendJson(res, 200, { ok: true, items: [] });
+          if (!session || (session.id !== userId && session.role !== "admin")) {
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Session requise." });
+          }
           const r = await pool.query(`SELECT items FROM user_carts WHERE user_id = $1 LIMIT 1`, [userId]);
           const items = Array.isArray(r.rows[0]?.items) ? r.rows[0].items : [];
           return sendJson(res, 200, { ok: true, items });
@@ -1509,6 +1817,9 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           const body = (await readJsonBody(req)) as { userId?: string; items?: unknown[] };
           const userId = String(body.userId ?? "").trim();
           if (!userId) return sendJson(res, 400, { ok: false, error: "userId requis" });
+          if (!session || (session.id !== userId && session.role !== "admin")) {
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Session requise." });
+          }
           const items = Array.isArray(body.items) ? body.items : [];
           await pool.query(
             `INSERT INTO user_carts (user_id, items, updated_at)
@@ -1519,8 +1830,12 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           return sendJson(res, 200, { ok: true, items });
         }
 
-        // 6. Clean reset (empties all tables, zero fake data)
+        // 6. Clean reset (Admin uniquement — empties all tables, zero fake data)
         if (pathname === "/api/site/reset" && method === "POST") {
+          if (!session || session.role !== "admin") {
+            logSecurity(`Tentative non autorisée POST /api/site/reset (role=${session?.role ?? "anonyme"})`);
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Action réservée à l'administrateur." });
+          }
           await pool.query(`
             TRUNCATE TABLE creations, orders, fittings, messages, reviews, team_members, audit_logs RESTART IDENTITY CASCADE;
             UPDATE atelier_settings
@@ -1529,13 +1844,21 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
                 show_events_section = FALSE, satisfaction = '[0,0,0,0,0]'::jsonb, updated_at = NOW()
             WHERE id = 'default';
           `);
+          invalidateReadCaches();
           return sendJson(res, 200, { ok: true });
         }
 
         return sendJson(res, 404, { ok: false, error: "Endpoint introuvable" });
       } catch (err) {
+        const status = (err as { statusCode?: number })?.statusCode || 500;
         const msg = err instanceof Error ? err.message : String(err);
-        return sendJson(res, 500, { ok: false, error: msg });
+        if (status >= 500) {
+          console.error(`[site-db] ${method} ${pathname} error:`, msg);
+        }
+        return sendJson(res, status, {
+          ok: false,
+          error: status < 500 || !IS_PROD ? msg : "Une erreur interne est survenue.",
+        });
       }
     })();
   return true;

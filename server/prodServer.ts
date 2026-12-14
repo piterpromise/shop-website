@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
+import zlib from "node:zlib";
+import { applySecurityHeaders, enforceHttpsInProduction, IS_PROD } from "./security";
 import { handleSiteApiRequest } from "./siteDbPlugin";
 
 /**
@@ -54,27 +56,53 @@ const MIME_TYPES: Record<string, string> = {
   ".pdf": "application/pdf",
 };
 
+const COMPRESSIBLE_EXTS = new Set([".html", ".js", ".mjs", ".css", ".json", ".svg", ".txt", ".xml"]);
 const DIST_DIR = path.resolve(process.cwd(), "dist");
 const INDEX_HTML_PATH = path.join(DIST_DIR, "index.html");
 
-function serveStaticFile(filePath: string, res: http.ServerResponse, isHead: boolean, cacheControl: string): void {
+function serveStaticFile(
+  filePath: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  isHead: boolean,
+  cacheControl: string
+): void {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || "application/octet-stream";
   const stat = fs.statSync(filePath);
-  res.writeHead(200, {
+  const acceptEnc = String(req.headers["accept-encoding"] || "");
+  const shouldGzip = COMPRESSIBLE_EXTS.has(ext) && stat.size > 1024 && /\bgzip\b/i.test(acceptEnc);
+
+  const headers: Record<string, string | number> = {
     "Content-Type": contentType,
-    "Content-Length": stat.size,
     "Cache-Control": cacheControl,
-  });
+  };
+  if (shouldGzip) {
+    headers["Content-Encoding"] = "gzip";
+    headers["Vary"] = "Accept-Encoding";
+  } else {
+    headers["Content-Length"] = stat.size;
+  }
+
+  res.writeHead(200, headers);
   if (isHead) {
     res.end();
     return;
   }
-  fs.createReadStream(filePath).pipe(res);
+
+  const stream = fs.createReadStream(filePath);
+  if (shouldGzip) {
+    stream.pipe(zlib.createGzip({ level: 6 })).pipe(res);
+  } else {
+    stream.pipe(res);
+  }
 }
 
 const server = http.createServer(async (req, res) => {
   try {
+    if (enforceHttpsInProduction(req, res)) return;
+    applySecurityHeaders(req, res);
+
     const handled = await handleSiteApiRequest(req, res);
     if (handled) return;
 
@@ -89,6 +117,13 @@ const server = http.createServer(async (req, res) => {
     let pathname = decodeURIComponent(parsed.pathname);
     if (pathname === "/") pathname = "/index.html";
 
+    // Block hidden dotfiles/env access on static path
+    if (pathname.split("/").some((seg) => seg.startsWith("."))) {
+      res.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      res.end("Forbidden");
+      return;
+    }
+
     const candidatePath = path.resolve(DIST_DIR, `.${pathname}`);
     const isInsideDist = candidatePath === DIST_DIR || candidatePath.startsWith(DIST_DIR + path.sep);
 
@@ -98,30 +133,48 @@ const server = http.createServer(async (req, res) => {
         : pathname === "/index.html"
           ? "no-cache"
           : "public, max-age=3600";
-      serveStaticFile(candidatePath, res, method === "HEAD", cacheControl);
+      serveStaticFile(candidatePath, req, res, method === "HEAD", cacheControl);
       return;
     }
 
     // SPA fallback for client routes (/home, /catalogue, /panier, /auth, /dashboard, etc.)
     if (fs.existsSync(INDEX_HTML_PATH)) {
-      serveStaticFile(INDEX_HTML_PATH, res, method === "HEAD", "no-cache");
+      serveStaticFile(INDEX_HTML_PATH, req, res, method === "HEAD", "no-cache");
       return;
     }
 
     res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-    res.end("Not Found (dist/index.html missing — run npm run build)");
+    res.end("Not Found");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
+    console.error("[prodServer] unhandled error:", msg);
     if (!res.headersSent) {
       res.writeHead(500, { "Content-Type": "application/json; charset=utf-8" });
-      res.end(JSON.stringify({ ok: false, error: msg }));
+      res.end(
+        JSON.stringify({
+          ok: false,
+          error: IS_PROD ? "Une erreur interne est survenue." : msg,
+        })
+      );
     } else {
       res.end();
     }
   }
 });
 
+// High-concurrency HTTP server tuning (10,000+ concurrent connections)
+server.keepAliveTimeout = 65_000;
+server.headersTimeout = 66_000;
+server.requestTimeout = 30_000;
+
 const port = Number(process.env.PORT || 8443);
 server.listen(port, "0.0.0.0", () => {
   console.log(`[maison-incandescence] Production server listening on http://0.0.0.0:${port}`);
 });
+
+const shutdown = () => {
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 5_000).unref();
+};
+process.on("SIGTERM", shutdown);
+process.on("SIGINT", shutdown);

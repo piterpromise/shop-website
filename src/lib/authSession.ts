@@ -55,6 +55,7 @@ export function clearAuthUser() {
     window.localStorage.removeItem(SESSION_KEY)
     window.dispatchEvent(new CustomEvent(AUTH_SESSION_EVENT, { detail: null }))
     window.dispatchEvent(new CustomEvent("maison-cart-updated"))
+    void fetch("/api/site/auth/logout", { method: "POST", keepalive: true }).catch(() => {})
   } catch {
     /* ignore */
   }

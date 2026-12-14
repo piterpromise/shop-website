@@ -11,6 +11,27 @@ import VisitorWelcomeModal from "./components/VisitorWelcomeModal.tsx"
 import { initUnifiedSmoothScroll } from "./lib/smoothScroll.ts"
 import "./index.css"
 
+if (typeof window !== "undefined") {
+  const origFetch = window.fetch.bind(window)
+  window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url
+    if (url.startsWith("/api/site")) {
+      const match = document.cookie.match(/(?:^|;\s*)maison_csrf=([^;]+)/)
+      const csrf = match ? decodeURIComponent(match[1]) : ""
+      const headers = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined))
+      if (csrf && !headers.has("X-CSRF-Token")) {
+        headers.set("X-CSRF-Token", csrf)
+      }
+      return origFetch(input, {
+        ...init,
+        credentials: init?.credentials ?? "same-origin",
+        headers,
+      })
+    }
+    return origFetch(input, init)
+  }
+}
+
 initUnifiedSmoothScroll()
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
