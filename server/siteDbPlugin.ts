@@ -301,6 +301,27 @@ async function ensureDatabaseInitialized(pool: Pool): Promise<void> {
         );
         CREATE INDEX IF NOT EXISTS idx_password_resets_expires ON password_resets (expires_at);
       `);
+      const envCodes = getEnvValue("ATELIER_ACCESS_CODES");
+      if (envCodes) {
+        for (const entry of envCodes.split(",")) {
+          const raw = entry.trim();
+          if (!raw) continue;
+          const [codePart, rolePart] = raw.split(":");
+          const code = (codePart || "").trim().toUpperCase();
+          if (!code) continue;
+          const role =
+            rolePart === "admin" || code.startsWith("HOST-")
+              ? "admin"
+              : rolePart === "couturiere" || code.startsWith("COUT-")
+                ? "couturiere"
+                : null;
+          if (!role) continue;
+          await pool.query(
+            `INSERT INTO access_codes (code, role) VALUES ($1, $2) ON CONFLICT (code) DO NOTHING`,
+            [code, role]
+          );
+        }
+      }
     })().catch((err) => {
       schemaInitPromise = null;
       throw err;
