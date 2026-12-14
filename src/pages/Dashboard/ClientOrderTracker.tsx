@@ -468,60 +468,60 @@ export default function ClientOrderTracker({
     return () => ctx.revert()
   }, [])
 
-  // GSAP ScrollTrigger bidirectionnel (scroll-down & scroll-up) sur les cartes en bas de page
+  // GSAP ScrollTrigger fiable sur desktop & mobile (révélation fluide sans jamais faire disparaître les cartes)
   useLayoutEffect(() => {
     const el = rootRef.current
     if (!el) return
     const ctx = gsap.context(() => {
       el.querySelectorAll<HTMLElement>(".cot-section").forEach((sec) => {
         const head = sec.querySelector<HTMLElement>(".cot-section-head")
-        const cards = sec.querySelectorAll<HTMLElement>(".cot-order-card, .cot-fitting-card, .cot-empty-card")
+        const cards = Array.from(
+          sec.querySelectorAll<HTMLElement>(".cot-order-card, .cot-fitting-card, .cot-empty-card")
+        )
 
         if (head) {
           gsap.fromTo(
             head,
-            { y: 28, opacity: 0 },
+            { y: 20, opacity: 0 },
             {
               y: 0,
               opacity: 1,
-              duration: 0.42,
+              duration: 0.38,
               ease: "power3.out",
               force3D: true,
+              clearProps: "transform",
               scrollTrigger: {
                 trigger: head,
-                start: "top 92%",
-                end: "bottom 6%",
-                toggleActions: "play reverse play reverse",
-                fastScrollEnd: true,
-                invalidateOnRefresh: true,
+                start: "top 95%",
+                toggleActions: "play none none none",
+                once: true,
               },
             }
           )
         }
 
-        if (cards.length > 0) {
+        cards.forEach((card, idx) => {
           gsap.fromTo(
-            cards,
-            { y: 44, scale: 0.955, opacity: 0 },
+            card,
+            { y: 28, scale: 0.97, opacity: 0 },
             {
               y: 0,
               scale: 1,
               opacity: 1,
-              duration: 0.46,
-              stagger: 0.07,
+              duration: 0.4,
+              delay: Math.min(idx * 0.05, 0.2),
               ease: "power3.out",
               force3D: true,
+              clearProps: "transform",
               scrollTrigger: {
-                trigger: cards[0],
-                start: "top 92%",
-                end: "bottom 5%",
-                toggleActions: "play reverse play reverse",
-                fastScrollEnd: true,
-                invalidateOnRefresh: true,
+                trigger: card,
+                start: "top 96%",
+                toggleActions: "play none none none",
+                once: true,
               },
             }
           )
-        }
+        })
       })
 
       // Animation des jauges circulaires SVG synchronisée au scroll
@@ -539,11 +539,9 @@ export default function ClientOrderTracker({
             scrollTrigger: card
               ? {
                   trigger: card,
-                  start: "top 92%",
-                  end: "bottom 5%",
-                  toggleActions: "play reverse play reverse",
-                  fastScrollEnd: true,
-                  invalidateOnRefresh: true,
+                  start: "top 96%",
+                  toggleActions: "play none none none",
+                  once: true,
                 }
               : undefined,
           }
@@ -551,7 +549,7 @@ export default function ClientOrderTracker({
       })
     }, rootRef)
 
-    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 120)
+    const refreshId = window.setTimeout(() => ScrollTrigger.refresh(), 140)
     return () => {
       window.clearTimeout(refreshId)
       ctx.revert()

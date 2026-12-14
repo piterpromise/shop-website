@@ -678,6 +678,7 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           (pathname === "/api/site/reset" && (!session || session.role !== "admin")) ||
           ((pathname === "/api/site/users" ||
             pathname === "/api/site/send-reply-email" ||
+            pathname === "/api/site/send-order-update-email" ||
             pathname === "/api/site/sync-replies") &&
             !isStaffSession) ||
           (pathname === "/api/site/orders" && method === "POST" && !session)
@@ -1254,7 +1255,180 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           });
         }
 
-        // 5b. Envoi de réponse conciergerie par e-mail à la cliente (Staff uniquement)
+        // 5b. Envoi d'e-mail personnalisé d'évolution de commande (+ fil de discussion Conciergerie)
+        if (pathname === "/api/site/send-order-update-email" && method === "POST") {
+          if (!isStaffSession) {
+            logSecurity("Tentative non autorisée POST /api/site/send-order-update-email");
+            return sendJson(res, session ? 403 : 401, { ok: false, error: "Accès réservé à l'atelier." });
+          }
+          const body = (await readJsonBody(req)) as {
+            order?: Record<string, any>;
+            previousStep?: string;
+            previousStatus?: string;
+            previousDelayDays?: number;
+          };
+          const o = body.order || {};
+          const to = String(o.email ?? "").trim();
+          const clientName = sanitizeText(o.client ?? "Cliente", 120);
+          const orderRef = sanitizeText(o.ref ?? o.id ?? "", 60);
+          const creation = sanitizeText(o.creation ?? "Création sur-mesure", 200);
+          const step = String(o.step ?? "ESQUISSE").toUpperCase();
+          const status = String(o.status ?? "EN_CONFECTION").toUpperCase();
+          const dueDate = sanitizeText(o.dueDate ?? "", 40);
+          const delayDays = Math.max(0, Math.min(14, Number(o.delayDays) || 0));
+          const delayReason = sanitizeText(o.delayReason ?? "", 400);
+
+          if (!isValidEmail(to)) {
+            return sendJson(res, 200, { ok: true, dispatched: false, reason: "E-mail cliente absent" });
+          }
+
+          const STEP_MAP: Record<string, { label: string; pct: number; msg: string; action: string }> = {
+            ESQUISSE: {
+              label: "Esquisse & Mesures",
+              pct: 20,
+              msg: "L'esquisse et vos mensurations sont validées. Nos modélistes lancent le patronage sur-mesure de votre silhouette.",
+              action: "Vérifiez vos mensurations ou précisez toute envie particulière en répondant directement à cet e-mail.",
+            },
+            TOILE: {
+              label: "Toile d'Essai",
+              pct: 40,
+              msg: "La toile d'essai de votre création est en cours de montage afin de garantir un tombé irréprochable.",
+              action: "Préparez votre disponibilité pour votre prochaine séance d'essayage à l'atelier de Yaoundé.",
+            },
+            COUPE: {
+              label: "Coupe & Moulage",
+              pct: 60,
+              msg: "La coupe et le moulage dans votre étoffe noble ont débuté sous la supervision de notre couturière phare.",
+              action: "Répondez à cet e-mail si vous souhaitez ajuster un détail (longueur, décolleté, manches) avant l'assemblage.",
+            },
+            BRODERIE: {
+              label: "Broderie & Perles",
+              pct: 80,
+              msg: "Votre pièce est entre les mains de nos brodeuses : perlage, dentelle et finitions main sont en cours.",
+              action: "Votre échéance approche : vous pouvez déjà planifier votre passage final.",
+            },
+            FINITIONS: {
+              label: "Finitions & Contrôle",
+              pct: 95,
+              msg: "Dernières finitions main, repassage vapeur et contrôle qualité haute couture en cours.",
+              action: "Votre tenue est quasiment prête : confirmez votre créneau de remise en répondant à ce message.",
+            },
+          };
+
+          const STATUS_MAP: Record<string, { label: string; msg?: string; action?: string }> = {
+            EN_CONFECTION: { label: "En confection" },
+            ESSAYAGE: {
+              label: "Prête pour essayage",
+              msg: "Votre tenue vient d'atteindre l'étape d'essayage privé à l'atelier.",
+              action: "Répondez à cet e-mail avec votre jour et heure préférés pour votre essayage à Yaoundé.",
+            },
+            PRETE: {
+              label: "Prête (Atelier)",
+              msg: "Excellente nouvelle : votre création est terminée et prête à être remise ou livrée !",
+              action: "Indiquez-nous en réponse à cet e-mail quand vous souhaitez la récupérer ou organiser la livraison.",
+            },
+            LIVREE: {
+              label: "Livrée",
+              msg: "Votre création a été remise. Toute la Maison Incandescence vous remercie pour votre confiance.",
+              action: "N'hésitez pas à nous répondre pour partager votre ressenti ou vos photos.",
+            },
+          };
+
+          const stepInfo = STEP_MAP[step] ?? STEP_MAP.ESQUISSE;
+          const statusInfo = STATUS_MAP[status] ?? STATUS_MAP.EN_CONFECTION;
+          const customMsg = statusInfo.msg || stepInfo.msg;
+          const customAction = statusInfo.action || stepInfo.action;
+          const pct = status === "LIVREE" ? 100 : status === "PRETE" ? 100 : stepInfo.pct;
+
+          const esc = (s: string) =>
+            s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+          const proto = String(req.headers["x-forwarded-proto"] || "https").split(",")[0].trim();
+          const host = String(req.headers["x-forwarded-host"] || req.headers.host || "").split(",")[0].trim();
+          const rawImg = String(o.image ?? "").trim();
+          const imgUrl = /^https?:\/\//i.test(rawImg)
+            ? rawImg
+            : host && rawImg.startsWith("/")
+              ? `${proto}://${host}${rawImg}`
+              : "";
+
+          const delayBlock =
+            delayDays > 0
+              ? `<div style="margin:14px 0;padding:12px 14px;border-radius:12px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:13px;line-height:1.55;">
+                   <strong>Ajustement de calendrier (+${delayDays} jour${delayDays > 1 ? "s" : ""}) :</strong> ${esc(delayReason || "Soin supplémentaire apporté aux finitions par notre couturière phare.")}
+                 </div>`
+              : "";
+
+          const htmlBody = `
+            <div style="font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+              <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Suivi Confection Yaoundé</p>
+              <h2 style="margin:0 0 10px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
+              <p style="margin:0 0 16px;font-size:14px;line-height:1.65;color:#2b241d;">${esc(customMsg)}</p>
+              ${
+                imgUrl
+                  ? `<div style="margin:0 0 16px;border-radius:14px;overflow:hidden;border:1px solid #e4d8c8;background:#f4ece1;">
+                       <img src="${esc(imgUrl)}" alt="${esc(creation)}" style="display:block;width:100%;max-height:360px;object-fit:cover;border:0;" />
+                     </div>`
+                  : ""
+              }
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;background:#ffffff;border:1px solid #eadfd2;border-radius:12px;font-size:13.5px;">
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;width:38%;">Dossier &amp; Création</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${esc(orderRef)}</strong> · ${esc(creation)}</td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Étape atelier</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#9b522c;"><strong>${esc(stepInfo.label)} (${pct}%)</strong></td></tr>
+                <tr><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#74634f;font-weight:600;">Statut</td><td style="padding:9px 14px;border-bottom:1px solid #eadfd2;color:#1a1714;"><strong>${esc(statusInfo.label)}</strong></td></tr>
+                <tr><td style="padding:9px 14px;color:#74634f;font-weight:600;">Échéance prévue</td><td style="padding:9px 14px;color:#1a1714;">${esc(dueDate || "À confirmer")}</td></tr>
+              </table>
+              ${delayBlock}
+              <div style="margin:16px 0 0;padding:13px 15px;border-radius:12px;background:#ffffff;border:1px solid #eadfd2;font-size:13.5px;line-height:1.6;color:#1a1714;">
+                <strong style="color:#9b522c;">Action suggérée :</strong> ${esc(customAction)}
+              </div>
+              <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.<br/><em>Répondez directement à cet e-mail : votre message arrivera dans votre fil de discussion atelier.</em></p>
+            </div>
+          `;
+
+          const subject = `[Suivi ${orderRef}] ${creation} — ${stepInfo.label} (${pct}%)`;
+          const mailRes = await sendMailFast({
+            to,
+            subject,
+            text: `Bonjour ${clientName},\n\n${customMsg}\n\nDossier : ${orderRef} (${creation})\nÉtape : ${stepInfo.label} (${pct}%)\nStatut : ${statusInfo.label}\nÉchéance : ${dueDate || "À confirmer"}\n\nAction suggérée : ${customAction}`,
+            html: htmlBody,
+          });
+
+          // Crée ou met à jour le fil de discussion Conciergerie lié à cette commande
+          const msgId = `msg_order_${String(o.id || orderRef).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+          const todayIso = new Date().toISOString().slice(0, 10);
+          const entry = {
+            id: `upd_${Date.now().toString(36)}`,
+            sender: "atelier",
+            senderName: "Maison Incandescence",
+            text: `[Mise à jour · ${stepInfo.label} (${pct}%) · ${statusInfo.label}]\n${customMsg}\nAction suggérée : ${customAction}`,
+            sentAt: new Date().toISOString(),
+            messageId: mailRes.id || undefined,
+          };
+
+          const existingMsg = await pool.query(`SELECT id, thread FROM messages WHERE id = $1 LIMIT 1`, [msgId]);
+          if (existingMsg.rows[0]) {
+            const prevThread = Array.isArray(existingMsg.rows[0].thread) ? existingMsg.rows[0].thread : [];
+            await pool.query(
+              `UPDATE messages SET subject = $2, thread = $3::jsonb, replied = TRUE, updated_at = NOW() WHERE id = $1`,
+              [msgId, subject, JSON.stringify([...prevThread, entry])]
+            );
+          } else {
+            await pool.query(
+              `INSERT INTO messages (id, name, email, subject, body, date, read, replied, thread, updated_at)
+               VALUES ($1, $2, $3, $4, $5, $6, TRUE, TRUE, $7::jsonb, NOW())`,
+              [msgId, clientName, to, subject, customMsg, todayIso, JSON.stringify([entry])]
+            );
+          }
+          invalidateReadCaches();
+
+          return sendJson(res, 200, {
+            ok: true,
+            dispatched: mailRes.ok,
+            error: mailRes.ok ? undefined : mailRes.error,
+          });
+        }
+
+        // 5b-bis. Envoi de réponse conciergerie par e-mail à la cliente (Staff uniquement — MÊME CORPS Maison Incandescence)
         if (pathname === "/api/site/send-reply-email" && method === "POST") {
           if (!isStaffSession) {
             logSecurity("Tentative non autorisée POST /api/site/send-reply-email");
@@ -1279,14 +1453,14 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
           if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) {
             const r = await sendMailFast({
               to,
-              subject: `Re : ${subject}`,
+              subject: subject.startsWith("Re :") ? subject : `Re : ${subject}`,
               text: replyText,
               html: `
-                <div style="font-family:'Poppins',Arial,sans-serif;max-width:600px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
+                <div style="font-family:'Google Sans',Roboto,'Segoe UI',Helvetica,Arial,sans-serif;max-width:620px;margin:0 auto;background:#fbf8f3;border:1px solid #e4d8c8;border-radius:18px;padding:28px;color:#1a1714;">
                   <p style="margin:0 0 6px;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#9b522c;font-weight:700;">Maison Incandescence · Conciergerie Yaoundé</p>
-                  <h2 style="margin:0 0 12px;font-family:Georgia,serif;font-size:22px;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
-                  <div style="font-size:14px;line-height:1.7;color:#2b241d;white-space:pre-line;">${esc(replyText)}</div>
-                  <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.</p>
+                  <h2 style="margin:0 0 12px;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:700;color:#1a1714;">Bonjour ${esc(clientName)},</h2>
+                  <div style="padding:15px 17px;border-radius:12px;background:#ffffff;border:1px solid #eadfd2;font-size:14px;line-height:1.7;color:#1a1714;white-space:pre-line;">${esc(replyText)}</div>
+                  <p style="margin:22px 0 0;font-size:12px;color:#74634f;">Avec toute notre attention,<br/>L'Atelier Maison Incandescence — Yaoundé, Cameroun.<br/><em>Répondez directement à cet e-mail : votre message arrivera dans votre fil de discussion atelier.</em></p>
                 </div>
               `,
             });

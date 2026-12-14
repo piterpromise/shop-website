@@ -137,12 +137,39 @@ export default function Orders() {
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   }, [data.orders, filter, query]);
 
+  const notifyOrderEvolution = async (updatedOrder: Order) => {
+    if (!updatedOrder.email?.trim()) return;
+    try {
+      const res = await fetch("/api/site/send-order-update-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ order: updatedOrder }),
+      });
+      const json = (await res.json()) as { dispatched?: boolean };
+      if (json.dispatched) {
+        notify(`E-mail personnalisé d'évolution envoyé à ${updatedOrder.client}`);
+      }
+    } catch {
+      /* ignore transient */
+    }
+  };
+
   const save = () => {
     if (!form.client.trim()) return notify("Le nom de la cliente est requis", "warn");
     if (form.deposit > form.total) return notify("L'acompte ne peut pas dépasser le montant total", "warn");
     if (editing) {
-      update("orders", (l) => l.map((o) => (o.id === editing.id ? { ...editing, ...form } : o)));
+      const nextOrder: Order = { ...editing, ...form };
+      const evolved =
+        editing.step !== nextOrder.step ||
+        editing.status !== nextOrder.status ||
+        editing.dueDate !== nextOrder.dueDate ||
+        (editing.delayDays ?? 0) !== (nextOrder.delayDays ?? 0) ||
+        (editing.delayReason ?? "") !== (nextOrder.delayReason ?? "");
+      update("orders", (l) => l.map((o) => (o.id === editing.id ? nextOrder : o)));
       notify(`Dossier ${form.ref} mis à jour`);
+      if (evolved) {
+        void notifyOrderEvolution(nextOrder);
+      }
     } else {
       update("orders", (l) => [{ id: uid("or"), ...form }, ...l]);
       notify(`Dossier ${form.ref} ouvert pour ${form.client}`);
@@ -154,11 +181,17 @@ export default function Orders() {
     const i = STEPS.indexOf(o.step);
     if (i >= STEPS.length - 1) {
       const status: OrderStatus = o.status === "EN_CONFECTION" ? "ESSAYAGE" : o.status === "ESSAYAGE" ? "PRETE" : "LIVREE";
-      update("orders", (l) => l.map((x) => (x.id === o.id ? { ...x, status } : x)));
-      return notify(`${o.ref} — ${STATUS_LABEL[status]}`);
+      const nextOrder: Order = { ...o, status };
+      update("orders", (l) => l.map((x) => (x.id === o.id ? nextOrder : x)));
+      notify(`${o.ref} — ${STATUS_LABEL[status]}`);
+      void notifyOrderEvolution(nextOrder);
+      return;
     }
-    update("orders", (l) => l.map((x) => (x.id === o.id ? { ...x, step: STEPS[i + 1] } : x)));
-    notify(`${o.ref} passe à l'étape « ${STEP_LABEL[STEPS[i + 1]]} »`);
+    const nextStep = STEPS[i + 1];
+    const nextOrder: Order = { ...o, step: nextStep };
+    update("orders", (l) => l.map((x) => (x.id === o.id ? nextOrder : x)));
+    notify(`${o.ref} passe à l'étape « ${STEP_LABEL[nextStep]} »`);
+    void notifyOrderEvolution(nextOrder);
   };
 
   const count = (f: Filter) => (f === "ALL" ? data.orders.length : data.orders.filter((o) => o.status === f).length);
