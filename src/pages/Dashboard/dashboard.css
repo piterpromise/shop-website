@@ -236,23 +236,23 @@
    ===================================================================== */
 .cd-header {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  width: 100%;
-  max-width: 100%;
+  width: calc(100% - 24px);
+  max-width: 1480px;
   min-width: 0;
-  padding: 12px 24px;
+  padding: 10px 18px;
   background: color-mix(in srgb, var(--cd-card) 92%, transparent);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--cd-line);
-  border-radius: 0;
+  border: 1px solid var(--cd-line);
+  border-radius: 22px;
   box-shadow: var(--cd-shadow);
   margin-bottom: 0;
 }
@@ -7414,17 +7414,23 @@
     justify-content: center;
   }
   .cd-mobile-menu {
-    position: relative;
+    position: fixed;
+    top: 68px;
+    left: 8px;
+    right: 8px;
+    z-index: 65;
+    max-height: calc(100dvh - 82px);
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 12px 10px 14px;
-    margin-bottom: 12px;
+    margin-bottom: 0;
     border: 1px solid var(--cd-line);
-    background: var(--cd-sub);
+    background: var(--cd-card);
     border-radius: 18px;
+    box-shadow: 0 24px 60px -12px rgba(18, 14, 10, 0.34);
     isolation: isolate;
-    overflow: hidden;
   }
   .cd-mobile-hover-indicator {
     position: absolute;
@@ -7662,7 +7668,18 @@
     padding: 78px 8px 24px;
   }
   .cd-header {
-    padding: 10px 12px;
+    top: 8px;
+    width: calc(100% - 16px);
+    border-radius: 18px;
+    padding: 8px 10px;
+  }
+  .cd-notif-panel {
+    top: 68px !important;
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: calc(100vw - 16px) !important;
+    max-height: calc(100dvh - 84px);
   }
   .cd-order {
     padding: 12px;
