@@ -1393,24 +1393,27 @@ export async function handleSiteApiRequest(req: IncomingMessage, res: ServerResp
             html: htmlBody,
           });
 
-          // Crée ou met à jour le fil de discussion Conciergerie lié à cette commande
+          // Crée ou met à jour l'UNIQUE fil de discussion Conciergerie de cette cliente (par e-mail)
           const msgId = `msg_order_${String(o.id || orderRef).replace(/[^a-zA-Z0-9_-]/g, "_")}`;
           const todayIso = new Date().toISOString().slice(0, 10);
           const entry = {
             id: `upd_${Date.now().toString(36)}`,
             sender: "atelier",
             senderName: "Maison Incandescence",
-            text: `[Mise à jour · ${stepInfo.label} (${pct}%) · ${statusInfo.label}]\n${customMsg}\nAction suggérée : ${customAction}`,
+            text: `[Mise à jour ${orderRef} · ${stepInfo.label} (${pct}%) · ${statusInfo.label}]\n${customMsg}\nAction suggérée : ${customAction}`,
             sentAt: new Date().toISOString(),
             messageId: mailRes.id || undefined,
           };
 
-          const existingMsg = await pool.query(`SELECT id, thread FROM messages WHERE id = $1 LIMIT 1`, [msgId]);
+          const existingMsg = await pool.query(
+            `SELECT id, thread FROM messages WHERE lower(email) = $1 ORDER BY updated_at DESC LIMIT 1`,
+            [to.toLowerCase()]
+          );
           if (existingMsg.rows[0]) {
             const prevThread = Array.isArray(existingMsg.rows[0].thread) ? existingMsg.rows[0].thread : [];
             await pool.query(
-              `UPDATE messages SET subject = $2, thread = $3::jsonb, replied = TRUE, updated_at = NOW() WHERE id = $1`,
-              [msgId, subject, JSON.stringify([...prevThread, entry])]
+              `UPDATE messages SET thread = $2::jsonb, replied = TRUE, updated_at = NOW() WHERE id = $1`,
+              [existingMsg.rows[0].id, JSON.stringify([...prevThread, entry])]
             );
           } else {
             await pool.query(

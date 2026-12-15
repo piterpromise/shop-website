@@ -7665,7 +7665,7 @@
     border-radius: 0;
     border-left: none;
     border-right: none;
-    padding: 78px 8px 24px;
+    padding: 88px 8px 24px;
   }
   .cd-header {
     top: 8px;
@@ -8152,6 +8152,26 @@
   display: none;
   width: 0;
   height: 0;
+}
+
+.cd-msg-composer-mobile {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .cd-msg-composer-desktop {
+    display: none;
+  }
+  .cd-msg-composer-mobile {
+    display: block;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--cd-line);
+    background: var(--cd-card);
+  }
+  .cd-chat-stream {
+    max-height: 44dvh;
+    min-height: 220px;
+  }
 }
 
 .cd-chat-empty {

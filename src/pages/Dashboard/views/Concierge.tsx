@@ -213,18 +213,40 @@ export default function Concierge() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intent]);
 
+  // Une seule conversation unifiée par personne (regroupement par e-mail ou nom)
+  const unifiedMessages = useMemo(() => {
+    const byPerson = new Map<string, Message>();
+    const sorted = [...data.messages].sort((a, b) => b.date.localeCompare(a.date));
+    for (const m of sorted) {
+      const key = (m.email || "").trim().toLowerCase() || `name:${(m.name || "").trim().toLowerCase()}`;
+      const existing = byPerson.get(key);
+      if (!existing) {
+        byPerson.set(key, { ...m, thread: Array.isArray(m.thread) ? [...m.thread] : [] });
+      } else {
+        const merged = new Map<string, MessageReply>();
+        for (const r of [...(existing.thread ?? []), ...(m.thread ?? [])]) {
+          merged.set(r.messageId || r.id, r);
+        }
+        existing.thread = Array.from(merged.values()).sort((a, b) => a.sentAt.localeCompare(b.sentAt));
+        existing.read = existing.read && m.read;
+        existing.replied = existing.replied || m.replied;
+      }
+    }
+    return Array.from(byPerson.values());
+  }, [data.messages]);
+
   const list = useMemo(() => {
     const lq = query.trim().toLowerCase();
-    return data.messages
+    return unifiedMessages
       .filter((m) => (filter === "ALL" ? true : filter === "UNREAD" ? !m.read : m.read))
       .filter((m) => `${m.name} ${m.email} ${m.subject} ${m.body}`.toLowerCase().includes(lq))
       .sort((a, b) => b.date.localeCompare(a.date));
-  }, [data.messages, filter, query]);
+  }, [unifiedMessages, filter, query]);
 
   const counts = {
-    ALL: data.messages.length,
-    UNREAD: data.messages.filter((m) => !m.read).length,
-    READ: data.messages.filter((m) => m.read).length,
+    ALL: unifiedMessages.length,
+    UNREAD: unifiedMessages.filter((m) => !m.read).length,
+    READ: unifiedMessages.filter((m) => m.read).length,
   };
 
   const sendReply = async () => {
@@ -473,7 +495,7 @@ export default function Concierge() {
                 <blockquote className="cd-quote">{active.body}</blockquote>
               )}
 
-              <div className="cd-msg-composer">
+              <div className="cd-msg-composer cd-msg-composer-desktop">
                 <div className="cd-inline" style={{ marginBottom: 10 }}>
                   <Reply size={14} /> <small className="cd-muted">Réponse e-mail à {active.name}</small>
                 </div>
@@ -528,6 +550,11 @@ export default function Concierge() {
                     })
                   )}
                   <div ref={chatEndRef} />
+                </div>
+
+                {/* Zone de saisie intégrée directement dans la discussion sur mobile uniquement */}
+                <div className="cd-msg-composer-mobile">
+                  <Field20 label={`Répondre à ${active.name}…`} value={reply} onChange={setReply} multiline rows={2} />
                 </div>
               </div>
             </div>
