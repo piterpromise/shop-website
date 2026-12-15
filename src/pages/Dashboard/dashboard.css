@@ -7680,8 +7680,14 @@
     object-position: top center;
   }
   .cd-order-actions {
-    justify-content: space-between;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
     width: 100%;
+  }
+  .cd-order-actions > :first-child:not(.cd-icon-btn) {
+    margin-right: auto;
   }
   .cd-btn-learn-more .button-text {
     font-size: 11px;
