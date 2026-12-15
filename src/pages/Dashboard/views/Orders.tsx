@@ -229,20 +229,12 @@ export default function Orders() {
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => e.key === "Enter" && openEdit(o)}
-                  style={{ display: "flex", alignItems: "center", gap: "0.9rem" }}
                 >
                   {o.image && (
                     <img
                       src={o.image}
                       alt={o.creation}
-                      style={{
-                        width: 56,
-                        height: 68,
-                        objectFit: "cover",
-                        borderRadius: "10px",
-                        flexShrink: 0,
-                        border: "1px solid rgba(116,99,79,0.22)",
-                      }}
+                      className="cd-order-thumb"
                     />
                   )}
                   <div>

@@ -99,7 +99,7 @@
   margin: 0 auto;
   background: var(--cd-shell);
   border-radius: var(--cd-r-shell);
-  padding: 22px 28px 34px;
+  padding: 96px 28px 34px;
   border: 1px solid var(--cd-line);
   box-shadow: 0 30px 70px -36px rgba(41, 37, 28, 0.22);
   overflow: hidden;
@@ -235,7 +235,11 @@
    HEADER & MENUS AU NIVEAU DU HEADER
    ===================================================================== */
 .cd-header {
-  position: relative;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -243,12 +247,14 @@
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  padding: 12px 18px;
-  background: var(--cd-card);
-  border: 1px solid var(--cd-line);
-  border-radius: 26px;
+  padding: 12px 24px;
+  background: color-mix(in srgb, var(--cd-card) 92%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--cd-line);
+  border-radius: 0;
   box-shadow: var(--cd-shadow);
-  margin-bottom: 20px;
+  margin-bottom: 0;
 }
 
 .cd-brand-wrap,
@@ -5968,6 +5974,18 @@
 
 .cd-order-main {
   cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.cd-order-thumb {
+  width: 56px;
+  height: 68px;
+  object-fit: cover;
+  border-radius: 10px;
+  flex-shrink: 0;
+  border: 1px solid rgba(116, 99, 79, 0.22);
 }
 
 .cd-order-ref {
@@ -7635,9 +7653,31 @@
   .cd-page-actions .cd-btn {
     width: 100%;
   }
+  .cd-frame {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: 78px 8px 24px;
+  }
+  .cd-header {
+    padding: 10px 12px;
+  }
   .cd-order {
-    padding: 14px;
+    padding: 12px;
     gap: 12px;
+  }
+  .cd-order-main {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.85rem;
+  }
+  .cd-order-thumb {
+    width: 100%;
+    height: 225px;
+    border-radius: 14px;
+    object-position: top center;
   }
   .cd-order-actions {
     justify-content: space-between;
@@ -8081,7 +8121,14 @@
   padding: 12px 14px;
   max-height: 230px;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.cd-chat-stream::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .cd-chat-empty {
